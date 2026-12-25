@@ -157,7 +157,7 @@
         "src/token-interaction/use-token-interaction.test.ts"
       ],
       "e2e": {
-        "hook": ["E2E-PORTAL-01", "E2E-PORTAL-02"],
+        "hook": ["E2E-PORTAL-01", "E2E-PORTAL-02", "E2E-PORTAL-03"],
         "full": []
       }
     }

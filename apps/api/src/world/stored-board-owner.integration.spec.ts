@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
-import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
@@ -21,17 +20,21 @@ import {
 import { createTestKit, type TestKit } from '../player/player-test-kit';
 import * as worldDocuments from './world-documents';
 import { readWorldIndex, writeWorldIndex } from './world-index';
-import { onHeldMap, placeHeroIn, readStoredWorld, storeHeroOn } from './world-test-support';
+import {
+  onHeldMap,
+  placeHeroIn,
+  readStoredWorld,
+  servedHeroCell,
+  storeHeroOn,
+} from './world-test-support';
 import { WorldService } from './world.service';
 
 interface Gate {
   mapId: string;
   at: IHexCoordinates;
   key: THexobjectKey;
-  overrides?: Record<string, unknown>;
 }
 
-const DELVE_ENTRANCE_AT = { columnIndex: 10, rowIndex: 3 };
 const OLD_DRAWING = { drawingHash: 'drawn-before' };
 
 describe.skipIf(!inject('dbAvailable'))('the owner map of a stored board (real Postgres)', () => {
@@ -97,18 +100,12 @@ describe.skipIf(!inject('dbAvailable'))('the owner map of a stored board (real P
       const gate = gates.find(({ mapId }) => mapId === input.mapId);
       if (!held || !gate) return held;
       testGame().load(held);
-      const { at, key, overrides } = gate;
-      const token = HexObjectFactory.create(fixtureTokenId(key, at), key, overrides);
+      const { at, key } = gate;
+      const token = HexObjectFactory.create(fixtureTokenId(key, at), key);
       putTestToken(held.map, held.map.tileAt(at)!, token);
       exploreCells(held.map, at);
       return held;
     });
-  }
-
-  async function dropGate({ expeditionId }: Player, { mapId, at }: Gate) {
-    const held = await readStoredWorld(kit.db, expeditionId, mapId);
-    putTestToken(held.map, held.map.tileAt(at)!, null);
-    await kit.db.transaction((tx) => worldDocuments.saveWorldDocument(tx, expeditionId, held));
   }
 
   const groundBeside = async ({ expeditionId }: Player, mapId: string, at: IHexCoordinates) => {
@@ -206,36 +203,19 @@ describe.skipIf(!inject('dbAvailable'))('the owner map of a stored board (real P
     expect((await kit.service.snapshot(userId, heroId)).aggregates.progress).toEqual(progress);
   });
 
-  it('REQ-BOARD-MAP-08 the hero enters a dungeon and leaves it', async () => {
+  it('REQ-BOARD-MAP-08 the hero leaves a dungeon for the board that he came from', async () => {
     const player = await heroIn('silesia');
-    const { userId, heroId, expeditionId, boardId } = player;
-    const stand = await groundBeside(player, boardId, DELVE_ENTRANCE_AT);
-    await storeHeroOn(kit.db, player, await readStoredWorld(kit.db, expeditionId, boardId), stand);
-    const gates: Gate[] = [
-      {
-        mapId: boardId,
-        at: DELVE_ENTRANCE_AT,
-        key: HEXOBJECT_KEYS.CAVE_ENTRANCE,
-        overrides: { delveProfileId: 'silesia-cave-north' },
-      },
-    ];
-    using loading = withGates(gates);
+    const silesiaId = player.boardId;
+    await placeHeroIn(world, player.userId, player.heroId, 'cave');
+    const cave = (await world.snapshot(player.userId, player.heroId)) as ClientWorldSnapshot;
+    const at = await groundBeside(player, cave.boardId, servedHeroCell(cave)!);
+    using loading = withGates([{ mapId: cave.boardId, at, key: HEXOBJECT_KEYS.CAVE_EXIT }]);
 
-    const entered = await travel(player, { kind: 'gate', coordinates: DELVE_ENTRANCE_AT });
-    const { presence } = (await kit.service.snapshot(userId, heroId)).aggregates.progress!
-      .state as ProgressState;
-    const { mapId, coordinates } = presence!;
-    const at = await groundBeside(player, mapId, coordinates);
-    await dropGate(player, gates[0]);
-    gates.splice(0, 1, { mapId, at, key: HEXOBJECT_KEYS.CAVE_EXIT });
     const left = await travel(player, { kind: 'gate', coordinates: at });
 
     expect(loading).toHaveBeenCalled();
-    expect(entered, entered.code).toMatchObject({
-      result: 'applied',
-      hero: { locationKey: 'cave' },
-    });
-    expect(left, left.code).toMatchObject({ result: 'applied', hero: { mapId: boardId } });
+    expect(cave.locationKey).toBe('cave');
+    expect(left, left.code).toMatchObject({ result: 'applied', hero: { mapId: silesiaId } });
   });
 
   it('REQ-BOARD-MAP-09 loads a board whose id is not in the index', async () => {

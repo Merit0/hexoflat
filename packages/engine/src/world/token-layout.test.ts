@@ -17,6 +17,8 @@ import {
 import { exploreCells, hideCells } from './exploration-test-setup';
 import { GameBoards } from './game-boards';
 import { productionGame, testGameOfKinds } from './game-boards-test-setup';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { coordinateKey } from '../utils/hex-utils';
 import { heroCellOf } from './hero-presence';
 import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 import { NO_GEAR } from './hero-sight-test-setup';
@@ -26,6 +28,34 @@ import { walkWorld } from './world-walk';
 import { PLAIN_WALK } from './world-walk-test-setup';
 
 const HERO = 'hero-1';
+interface DrawnEntrance {
+  readonly board: LocationKey;
+  readonly kind: THexobjectKey;
+  readonly at: IHexCoordinates;
+  readonly beside: IHexCoordinates;
+}
+
+const CAVES: readonly DrawnEntrance[] = [
+  {
+    board: 'silesia',
+    kind: 'cave-entrance',
+    at: { columnIndex: 10, rowIndex: 3 },
+    beside: { columnIndex: 9, rowIndex: 3 },
+  },
+  {
+    board: 'silesia-north',
+    kind: 'cave-entrance',
+    at: { columnIndex: 13, rowIndex: 11 },
+    beside: { columnIndex: 13, rowIndex: 10 },
+  },
+  {
+    board: 'silesia-south',
+    kind: 'cave-entrance',
+    at: { columnIndex: 11, rowIndex: 3 },
+    beside: { columnIndex: 12, rowIndex: 2 },
+  },
+];
+
 const PORTALS = [
   {
     board: 'camping',
@@ -42,7 +72,7 @@ const PORTALS = [
 ] as const;
 
 function boardBeside(
-  { board, beside }: (typeof PORTALS)[number],
+  { board, beside }: DrawnEntrance,
   game = productionGame(),
   choice: DrawnTokenChoice = 'DRAWN',
 ): ServerWorld {
@@ -58,11 +88,15 @@ function portalsOn({ map }: ServerWorld) {
     .map(({ id, hexobjectKey }) => ({ id, kind: hexobjectKey, at: tokens.placeOf(id)!.at }));
 }
 
+function drawnOn(world: ServerWorld, { at }: DrawnEntrance) {
+  return portalsOn(world).filter((token) => coordinateKey(token.at) === coordinateKey(at));
+}
+
 describe('REQ-GATE-038 the croupier lays the tokens that the drawing names', () => {
   it.each(PORTALS)('REQ-GATE-038 $kind stands on its drawn cell of $board', (portal) => {
     const world = boardBeside(portal);
 
-    expect(portalsOn(world)).toEqual([
+    expect(drawnOn(world, portal)).toEqual([
       {
         id: `${portal.board}-map:${portal.at.columnIndex}:${portal.at.rowIndex}`,
         kind: portal.kind,
@@ -78,7 +112,7 @@ describe('REQ-GATE-038 the croupier lays the tokens that the drawing names', () 
     const again = portalsOn(boardBeside(portal, game));
 
     expect(again).toEqual(first);
-    expect(game.tokens.size).toBe(2);
+    expect(game.tokens.size).toBe(first.length + 1);
   });
 
   it.each(PORTALS)(
@@ -177,7 +211,7 @@ describe('REQ-GATE-043 the replacement stands in the place of the portal', () =>
   it.each(PORTALS)('REQ-GATE-043 a tree with the same id stands for $kind', (portal) => {
     const world = replaced(portal);
 
-    expect(portalsOn(world)).toEqual([
+    expect(drawnOn(world, portal)).toEqual([
       {
         id: `${portal.board}-map:${portal.at.columnIndex}:${portal.at.rowIndex}`,
         kind: 'tree',
@@ -226,11 +260,11 @@ describe('REQ-GATE-043 the replacement stands in the place of the portal', () =>
 describe('REQ-GATE-044 no other drawn token lies on a board', () => {
   const BOARDS: readonly { board: LocationKey; places: string[] }[] = [
     { board: 'camping', places: ['camping-map:7:4'] },
-    { board: 'silesia', places: ['silesia-map:9:5'] },
-    { board: 'silesia-north', places: [] },
+    { board: 'silesia', places: ['silesia-map:10:3', 'silesia-map:9:5'] },
+    { board: 'silesia-north', places: ['silesia-north-map:13:11'] },
     { board: 'silesia-west', places: [] },
     { board: 'silesia-east', places: [] },
-    { board: 'silesia-south', places: [] },
+    { board: 'silesia-south', places: ['silesia-south-map:11:3'] },
   ];
   const CASES = BOARDS.flatMap((row) => [
     { ...row, choice: 'DRAWN' as const },
@@ -268,9 +302,9 @@ describe('REQ-GATE-046 the replacement of a portal', () => {
   );
 
   it('REQ-GATE-046 the static boards draw every portal kind', () => {
-    expect(PORTAL_ENTRIES.map(({ hexobjectKey }) => hexobjectKey).sort()).toEqual(
-      [...PORTAL_KINDS].sort(),
-    );
+    const drawnKinds = new Set(PORTAL_ENTRIES.map(({ hexobjectKey }) => hexobjectKey));
+
+    expect([...drawnKinds].sort()).toEqual([...PORTAL_KINDS].sort());
   });
 
   it.each(PORTAL_ENTRIES)(
@@ -281,4 +315,30 @@ describe('REQ-GATE-046 the replacement of a portal', () => {
       expect(tokenTypeLetsActorStand(token)).toBe(false);
     },
   );
+});
+
+describe('REQ-CAVE-001 the cave entrance stands on its drawn cell', () => {
+  const CASES = CAVES.flatMap((cave) => [
+    { ...cave, choice: 'DRAWN' as const, stands: 'cave-entrance' },
+    { ...cave, choice: 'REPLACEMENT' as const, stands: 'rock' },
+  ]);
+
+  it.each(CASES)('REQ-CAVE-001 with $choice a $stands stands on $board', (row) => {
+    const { board, at, choice, stands } = row;
+
+    const world = boardBeside(row, productionGame(), choice);
+
+    const id = `${board}-map:${at.columnIndex}:${at.rowIndex}`;
+    expect(drawnOn(world, row)).toEqual([{ id, kind: stands, at }]);
+  });
+
+  it.each(CASES)('REQ-CAVE-001 the hero cannot step onto the $stands of $board', (row) => {
+    const world = boardBeside(row, productionGame(), row.choice);
+    exploreCells(world.map, row.at);
+
+    const outcome = walkWorld(runOf(world), row.at, PLAIN_WALK);
+
+    expect(outcome).toMatchObject({ ok: false, code: 'NO_ROUTE' });
+    expect(heroCellOf(world)).toEqual(row.beside);
+  });
 });

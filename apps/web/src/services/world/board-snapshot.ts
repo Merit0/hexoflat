@@ -92,14 +92,28 @@ export function parseBoardSnapshot(input: unknown): BoardSnapshot {
   return readonly({ ...board, reach: reachTreeOf(reach, heroCellOn(board)) });
 }
 
-type BoardUpdate = Pick<WorldCommandResult, 'hero' | 'revealed' | 'engagement'> & {
+type BoardUpdate = Pick<
+  WorldCommandResult,
+  'hero' | 'revealed' | 'revealedTokens' | 'engagement'
+> & {
   reach: ReachTree;
 };
 export interface HeldBoardUpdate {
   place: { locationKey: string; mapId: string };
   heroCell: Cell | null;
   revealed: BoardUpdate['revealed'];
+  revealedTokens?: BoardUpdate['revealedTokens'];
   reach: WorldReach;
+}
+
+function withRevealedTokens(
+  board: BoardSnapshot,
+  revealed: BoardUpdate['revealedTokens'],
+): BoardSnapshot {
+  if (!revealed?.length) return board;
+  const ids = new Set(revealed.map(({ id }) => id));
+  const held = board.tokens.filter(({ id }) => !ids.has(id));
+  return { ...board, tokens: [...held, ...structuredClone(revealed)] };
 }
 
 function tokensAfter(board: BoardSnapshot, hero: BoardUpdate['hero']): BoardSnapshot['tokens'] {
@@ -126,17 +140,18 @@ export function updateBoardSnapshot(board: BoardSnapshot, result: BoardUpdate): 
     cells: revealed.size
       ? board.cells.map((cell) => revealed.get(coordinateKey(cell.coordinates)) ?? cell)
       : board.cells,
-    tokens: tokensAfter(board, hero),
+    tokens: tokensAfter(withRevealedTokens(board, result.revealedTokens), hero),
     engagement:
       result.engagement === undefined ? board.engagement : structuredClone(result.engagement),
   });
 }
 
 export function applyHeldUpdate(board: BoardSnapshot, update: HeldBoardUpdate): BoardSnapshot {
-  const { place, heroCell, revealed, reach } = update;
+  const { place, heroCell, revealed, revealedTokens, reach } = update;
   return updateBoardSnapshot(board, {
     hero: heroCell && { ...place, coordinates: { ...heroCell } },
     revealed,
+    revealedTokens,
     reach: reachTreeOf(reach, heroCell ?? heroCellOn(board)),
   });
 }

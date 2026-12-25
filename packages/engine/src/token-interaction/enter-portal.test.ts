@@ -37,6 +37,8 @@ const HANDS = [`${HERO}:hand:weapon`, `${HERO}:hand:shield`] as const;
 const CAMP_PORTAL = { columnIndex: 7, rowIndex: 4 };
 const SILESIA_PORTAL = { columnIndex: 9, rowIndex: 5 };
 const BESIDE_SILESIA_PORTAL = { columnIndex: 8, rowIndex: 5 };
+const CAVE_ENTRANCE = { columnIndex: 10, rowIndex: 3 };
+const BESIDE_CAVE_ENTRANCE = { columnIndex: 9, rowIndex: 3 };
 
 let game: GameBoards;
 let camp: ServerWorld;
@@ -300,4 +302,34 @@ describe('REQ-GATE-025 the target board must have a place to arrive', () => {
     expect(heroCellOf(silesia)).toEqual(BESIDE_SILESIA_PORTAL);
     expect(run.progress).toEqual(before);
   });
+});
+
+describe('REQ-CAVE-002 a free hand enters the cave entrance', () => {
+  const optionsOfEntrance = (...covered: ('weapon' | 'shield')[]) => {
+    exploreCells(silesia.map, CAVE_ENTRANCE);
+    const { equip } = inventoryWith(...covered);
+    const { tokens } = projectWorldSnapshot(silesia, 'PLAYER', [], equip);
+    return tokens.find(({ kind }) => kind === 'cave-entrance')?.options;
+  };
+
+  it('REQ-CAVE-002 both free hands get ENTER', () => {
+    expect(optionsOfEntrance()).toEqual(HANDS.map((toolId) => ({ toolId, action: 'ENTER' })));
+  });
+
+  it('REQ-CAVE-002 with both hands covered nothing is offered', () => {
+    expect(optionsOfEntrance('weapon', 'shield')).toEqual([]);
+  });
+});
+
+it('REQ-CAVE-003 ENTER on the cave entrance is refused and changes nothing', () => {
+  exploreCells(silesia.map, CAVE_ENTRANCE);
+  teleportHero(silesia, BESIDE_CAVE_ENTRANCE);
+  const run = travelRun(silesia);
+  const before = structuredClone(run.progress);
+
+  const outcome = enter(run, CAVE_ENTRANCE);
+
+  expect(outcome).toEqual({ ok: false, code: 'DUNGEON_CLOSED', events: [], effects: [] });
+  expect(run.progress).toEqual(before);
+  expect(heroCellOf(silesia)).toEqual(BESIDE_CAVE_ENTRANCE);
 });

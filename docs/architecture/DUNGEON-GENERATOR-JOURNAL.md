@@ -5,13 +5,14 @@
 <!-- prettier-ignore-start -->
 | Дата | Фаза | Результат | Відхилення | Борги |
 | --- | --- | --- | --- | --- |
+| 25.12.2026 | CAVE-1 | Вхід до підземелля стоїть на трьох дошках Silesia, рука дає ENTER, а сервер каже `DUNGEON_CLOSED` (REQ-CAVE-001..005, E2E-PORTAL-03). Крок повертає токени відкритих клітин у `revealedTokens` (REQ-CAVE-006). | `static-board-serializer.ts` переносить довгий запис легенди; тест входу REQ-BOARD-MAP-08 лишив тільки вихід. | Борг про далекий токен закрито. |
 | 25.12.2026 | PORTAL-AUDIT-FIX | Борги аудиту порталів закрито: `passGate` спершу перевіряє туман і на невидиму чи відсутню клітину завжди каже `HIDDEN` (REQ-GATE-032). Додано тести `WORLD_INTERACT`: чужий герой, дві команди разом, битва, прихована ціль, вимір. | 6 тестових файлів замість 5 (дозвіл Олега). | Один борг: «Деталі», PORTAL-AUDIT-FIX. |
 | 25.12.2026 | PORTAL-TOGGLE-2 | Перемикач «Портали» в Settings шле одну `SWITCH_PORTALS` і бере свіжий знімок: дерево чи портал видно одразу (REQ-GATE-048..051, E2E-PORTAL-02). Значення дає лише сервер. | 10 тестових файлів і `'DRAWN'` у трьох закритих файлах (дозвіл Олега). | Один борг: «Деталі», PORTAL-TOGGLE-2. |
 | 25.12.2026 | PORTAL-TOGGLE-1 | Команда `SWITCH_PORTALS` зберігає вибір `portals` у progress; з OFF на клітинах обох порталів стоїть дерево з тим самим id (REQ-GATE-043..047). Замінник записано в легенді місця, поле `replacement`. | Хеш креслення змінився: старе збереження йде шляхом нового креслення, герой і клітини лишаються. | Немає; перемикача у вебі ще немає. |
 | 25.12.2026 | PORTAL-4 | Рука з кільця показує на дверях «Входити», один клік проводить героя в Сілезію й назад (REQ-GATE-012, 016..019, 022, E2E-PORTAL-01). Дію дають лише `options` сервера. | Кільце закриває його наявне правило зміни дошки, другого немає. | Один борг: «Деталі», PORTAL-4. |
 | 25.12.2026 | TOKEN-FIX | Рядок `...PORTAL_KINDS` в `ENABLED_TOKEN_KINDS` вмикає всі портали. Правило викладки разом зі стартовою клітиною героя живе один раз у рушії: `withTokensLaidOut` (`token-layout.ts`), його кличуть API і тести (REQ-GATE-034, 038). | У `SaveDocumentInvalidError` тепер id дошки без `srv-world:`. | Один борг: «Деталі», TOKEN-FIX. |
 | 25.12.2026 | PORTAL-3 | Шлях «два токени → дії → команда → портал» зібрано в `token-interaction/`, спільний кінець зміни дошки в `world/change-board.ts`. Правила ті самі, код відмови тепер `NO_PORTAL_BACK`. | `hero-tools.ts` і `hero-placement.ts` повернуто до стану перед PORTAL-2. | Старі дії й ворота підземель ще порівнює `resolveActions`. |
-| 25.12.2026 | PORTAL-2 | Команда `WORLD_INTERACT` проводить героя крізь двоє дверей на вільну клітину біля зворотних воріт; токени знімка несуть `options` (REQ-GATE-010..012, 015, 020..027, 032). | З `WORLD_ACTION` прибрано `ENTER`; API-тести дверей у `token-layout.integration.spec.ts`. | Крок не повертає далекий токен; `options` не оновлює екіпірування; веб команди не шле. |
+| 25.12.2026 | PORTAL-2 | Команда `WORLD_INTERACT` проводить героя крізь двоє дверей на вільну клітину біля зворотних воріт; токени знімка несуть `options` (REQ-GATE-010..012, 015, 020..027, 032). | З `WORLD_ACTION` прибрано `ENTER`; API-тести дверей у `token-layout.integration.spec.ts`. | `options` не оновлює екіпірування; веб команди не шле. |
 | 24.12.2026 | PORTAL-1 | Двоє дверей стоять як токени: `token-layout.ts` читає малюнок, сервер кличе крупʼє при кожному відкритті дошки, двері не зберігаються (REQ-GATE-004, 032, 034, 038). | Пункти 3 і 4 вилучено (рішення Олега). Стартову клітину під дверима замінює сусідня. | Токен без позначки прохідний; двері, відкриті кроком, видно після перезавантаження. |
 | 24.12.2026 | TOOL-12 | Кільце закривається, коли у слоті, з якого взято токен, лежить уже не він; обмін слотів не виняток (REQ-TOOL-67). Одне правило в `use-map-tool-ring.ts`, перевірку id у `tool-ring.ts` видалено. | Тест REQ-TOOL-62 у `tool-ring.test.ts` видалено разом із правилом; REQ-TOOL-62 лишається в `use-map-tool-ring.test.ts`. | Немає. |
 | 24.12.2026 | TOOL-11 | Кільце бере токен, що лежить у слоті руки: Inventory і мапа читають ті самі два слоти, предмет накриває руку (REQ-TOOL-64..67, E2E-TOOL-04). Картинку гекса дає токен слота. | Змінено `tool-hex-tile.vue`, з `tool-ring.ts` прибрано `kind` (дозвіл Олега). | Борг про `tools` у відповіді на екіпірування закрито; перевірка сервером: §13, TOOL-2c. |
@@ -208,7 +209,7 @@
 
 Порядок той самий: новіші зверху.
 
-- **PORTAL-AUDIT-FIX, борг: невідкриті входи до підземель.** До повернення входу в печеру клієнт не отримує жодної клітини невідкритого входу (рішення Олега). Два джерела: `registry.ts:32` → `delve-projection.ts:47` і креслення дошок, які веб імпортує з каталогом дошок.
+- **PORTAL-AUDIT-FIX, борг: невідкриті входи до підземель.** До відкриття підземелля зробити так, щоб клієнт не отримував жодної клітини невідкритого входу (рішення Олега). Два джерела: `registry.ts:32` → `delve-projection.ts:47` і креслення дошок, які веб імпортує з каталогом дошок.
 
 - **PORTAL-AUDIT-FIX, борг: `handItems`.** До повернення першого предмета зробити `handItems` обов'язковим параметром (`client-projection.ts:144`).
 
@@ -297,6 +298,7 @@
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- TOOL-11: the ring takes the token that lies in a hand slot. `composables/use-hand-slots.ts` alone says what lies there (the equipped item, else the hand from `tools`); Inventory, the ring and the picture of the hex read it (REQ-TOOL-64..67).
 - TOOL-10: `ENABLED_TOOL_KINDS` is deleted; an actor always has its two hands, and only the Settings toggle switches the ring.
 - TOOL-9: the ring keeps only the id and the cell of the tool that is out; its picture is read by that id from the two hand slots, and a tool that leaves them does not come back by itself (REQ-TOOL-60..62).
 - TOOL-8: the ring is web state like the mouse pointer: no request, nothing saved. The server gives only `tools`; a hand is never on a board, a token has no level, and saves are `placement-v1` again (`placement-v2` is refused). The server ring last exists at `e0a50d4b` (REQ-TOOL-57..59).

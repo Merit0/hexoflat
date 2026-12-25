@@ -60,4 +60,16 @@ test.describe('portal', { tag: ['@portal'] }, () => {
     await board.verifyUrl('silesia');
     await new VerifyHeroPositionFeature().verifyStandsAt({ locationKey: 'silesia' });
   });
+
+  test('E2E-PORTAL-03 the hand on the cave entrance reads that the dungeon is closed', async () => {
+    const moveHero = new MoveHeroFeature();
+    await new BoardExitFeature().standInSilesia();
+    await moveHero.moveAdjacentTo('caveEntrance');
+    const beside = await moveHero.readPlace();
+
+    await new ToolRingFeature().takeWithWheel(MapTokens.caveEntrance);
+    await new EnterPortalFeature().findDungeonClosed('caveEntrance');
+
+    await new VerifyHeroPositionFeature().verifyStandsAt(beside);
+  });
 });

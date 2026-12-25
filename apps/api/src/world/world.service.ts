@@ -70,10 +70,11 @@ import {
   type ClientTokenEvent,
   type SquadEventProjection,
 } from '@hexoflat/engine/world/client-token-events';
+import { revealedTokensOf } from '@hexoflat/engine/world/client-projection';
+import type { DelveAccessConfig } from '@hexoflat/engine/delves/delve-access';
 import { presenceOn, requireArrival } from '@hexoflat/engine/world/board-arrival';
 import { heroCellOf, moveHero } from '@hexoflat/engine/world/hero-presence';
 import { withTokensLaidOut } from '@hexoflat/engine/world/token-layout';
-import { readDevDelveAccess } from '../common/dev-delve-access';
 import { boardView, e2eFixturesEnabled } from '../common/e2e-fixtures';
 import { DB, type Db } from '../db/db.module';
 import { commandJournal, itemLedger } from '../db/schema';
@@ -130,6 +131,7 @@ const baseWorldResponseSchema = revealedCellsResponseSchema.extend({
   code: z.string().optional(),
   replayed: z.boolean().optional(),
   events: z.array(z.strictObject({ type: z.string(), payload: z.unknown() })),
+  revealedTokens: clientWorldSnapshotSchema.shape.tokens.optional(),
   tokenEvents: z.array(z.custom<ClientTokenEvent>()).optional(),
   effects: z.array(z.custom<WorldEffect>()),
   touched: z.array(responseBoardSchema).optional(),
@@ -160,6 +162,7 @@ const noWorldResponseSchema = worldOutcomeResponseSchema.extend({
   hero: z.null(),
   reach: z.never().optional(),
   walk: z.never().optional(),
+  revealedTokens: z.never().optional(),
   tokenEvents: z.never().optional(),
   touched: z.never().optional(),
   travel: z.never().optional(),
@@ -264,10 +267,17 @@ function isCrossingCommand(command: WorldPlayerCommand): command is CrossingComm
   return command.type === 'WORLD_TRAVEL' || command.type === 'WORLD_INTERACT';
 }
 
+function everyDelveBlockedOn(locationKey: LocationKey): DelveAccessConfig {
+  return { [locationKey]: { blocked: true, blockedEntrances: [] } };
+}
+
 function crossingOutcome(run: TravelRun, command: CrossingCommand): TravelOutcome {
   switch (command.type) {
     case 'WORLD_TRAVEL':
-      return travelWorld({ ...run, delveAccess: readDevDelveAccess() }, command.payload.via);
+      return travelWorld(
+        { ...run, delveAccess: everyDelveBlockedOn(run.world.locationKey) },
+        command.payload.via,
+      );
     case 'WORLD_INTERACT':
       return interact(run, command.payload);
     default:
@@ -953,10 +963,13 @@ export class WorldService {
     });
     await saveWorld(tx, expeditionId, outcome.world);
     const hero = presenceOn(outcome.world);
-    const revealed = revealedCellsOf(
+    const explored = explorerOf(outcome.world.map).cellsSince(revealCount);
+    const revealed = revealedCellsOf(outcome.world, explored, boardView());
+    const revealedTokens = revealedTokensOf(
       outcome.world,
-      explorerOf(outcome.world.map).cellsSince(revealCount),
+      explored,
       boardView(),
+      outcome.inventory.equip,
     );
     const walk =
       crossed?.ok === false && walked
@@ -969,6 +982,7 @@ export class WorldService {
       result: 'applied' as const,
       events: projectSquadEvents(outcome.events, projection),
       revealed,
+      revealedTokens,
       effects: outcome.effects,
       engagement: projectEngagementForClient(outcome.world.engagement),
       hero,

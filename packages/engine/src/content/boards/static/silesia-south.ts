@@ -9,7 +9,11 @@ export const SILESIA_SOUTH_BOARD = {
     A: { hexobjectKey: 'tree', overrides: { regrowMs: 25000 } },
     K: { hexobjectKey: 'mountain' },
     R: { hexobjectKey: 'rock' },
-    V: { hexobjectKey: 'cave-entrance', overrides: { delveProfileId: 'silesia-cave-south' } },
+    V: {
+      hexobjectKey: 'cave-entrance',
+      replacement: 'rock',
+      overrides: { delveProfileId: 'silesia-cave-south' },
+    },
   },
   // 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17
   rows: [

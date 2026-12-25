@@ -5,11 +5,19 @@ import {
   projectWorldForClient,
   projectWorldSnapshot,
   revealedCellsOf,
+  revealedTokensOf,
 } from './client-projection';
 import { clientWorldSnapshotSchema } from './server-world';
 import { createServerWorld } from './hero-presence-test-setup';
 import { NO_GEAR } from './hero-sight-test-setup';
-import { coverTestToken, placeNewTestToken, testGame } from './game-boards-test-setup';
+import { withTokensLaidOut } from './token-layout';
+import { emptyInventoryState, mintItem } from '../inventory/inventory-state';
+import {
+  coverTestToken,
+  placeNewTestToken,
+  productionGame,
+  testGame,
+} from './game-boards-test-setup';
 import { heroCellOf } from './hero-presence';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { coordinateKey } from '../utils/hex-utils';
@@ -260,5 +268,50 @@ describe('the token views of a snapshot', () => {
     coverTestToken(world.map, world.map.tileAt(coordinates)!, secret);
 
     expect(projectWorldForClient(world, 'PLAYER').tokens).toEqual(tokens);
+  });
+});
+
+describe('REQ-CAVE-006 a reveal returns the tokens of the revealed cells', () => {
+  const ENTRANCE = { columnIndex: 10, rowIndex: 3 };
+  const BARE = emptyInventoryState('hero').equip;
+  const silesia = () => {
+    const game = productionGame();
+    const world = createServerWorld('silesia', 'reveal', 'seed', 'hero', NO_GEAR, game);
+    exploreCells(world.map, ENTRANCE);
+    return withTokensLaidOut(world, 'DRAWN');
+  };
+
+  it('REQ-CAVE-006 the entrance comes with the options of the snapshot', () => {
+    const world = silesia();
+
+    const tokens = revealedTokensOf(world, [ENTRANCE], 'PLAYER', BARE);
+
+    const served = projectWorldSnapshot(world, 'PLAYER', [], BARE).tokens;
+    expect(tokens).toEqual(served.filter(({ kind }) => kind === 'cave-entrance'));
+    expect(tokens).toMatchObject([
+      { id: 'reveal:10:3', options: [{ action: 'ENTER' }, { action: 'ENTER' }] },
+    ]);
+  });
+
+  it('REQ-CAVE-006 a covered hand gets no option', () => {
+    const inventory = emptyInventoryState('hero');
+    inventory.equip.weapon = mintItem(inventory, 'axe', 1);
+
+    const [entrance] = revealedTokensOf(silesia(), [ENTRANCE], 'PLAYER', inventory.equip);
+
+    expect(entrance.options).toEqual([{ toolId: 'hero:hand:shield', action: 'ENTER' }]);
+  });
+
+  it('REQ-CAVE-006 a token under fog is not returned', () => {
+    const world = silesia();
+    hideCells(world.map, ENTRANCE);
+
+    expect(revealedTokensOf(world, [ENTRANCE], 'PLAYER', BARE)).toEqual([]);
+  });
+
+  it('REQ-CAVE-006 a token of a cell that was not revealed now is not returned', () => {
+    const other = { columnIndex: 9, rowIndex: 3 };
+
+    expect(revealedTokensOf(silesia(), [other], 'PLAYER', BARE)).toEqual([]);
   });
 });

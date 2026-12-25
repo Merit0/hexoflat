@@ -27,7 +27,7 @@ export function enterPortal(
   const transition = resolveTransition(map, portal, { locationKey, mapId: map.id, delves });
   if (!transition.ok) return refuse(transition.code);
   const { contract, source } = transition;
-  if (contract.to.source !== 'BOARD' || source.kind !== 'BOARD') return refuse('NOT_A_GATE');
+  if (contract.to.source !== 'BOARD' || source.kind !== 'BOARD') return refuse('DUNGEON_CLOSED');
   const to = source.board;
   const forbidden = transitionCrossingRefusal(contract, locationKey, to);
   if (forbidden) return refuse(forbidden);

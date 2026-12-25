@@ -61,6 +61,28 @@ const PORTALS = [
   },
 ] as const;
 
+const CAVES = [
+  {
+    board: 'silesia',
+    kind: 'cave-entrance',
+    at: { columnIndex: 10, rowIndex: 3 },
+    beside: { columnIndex: 9, rowIndex: 3 },
+  },
+  {
+    board: 'silesia-north',
+    kind: 'cave-entrance',
+    at: { columnIndex: 13, rowIndex: 11 },
+    beside: { columnIndex: 13, rowIndex: 10 },
+  },
+  {
+    board: 'silesia-south',
+    kind: 'cave-entrance',
+    at: { columnIndex: 11, rowIndex: 3 },
+    beside: { columnIndex: 12, rowIndex: 2 },
+  },
+] as const;
+type Entrance = (typeof PORTALS)[number] | (typeof CAVES)[number];
+
 const kinds = ENABLED_TOKEN_KINDS as Set<string>;
 const enabled = [...kinds];
 
@@ -98,7 +120,7 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
     await kit.close();
   });
 
-  async function heroBeside({ board, beside }: (typeof PORTALS)[number]) {
+  async function heroBeside({ board, beside }: Pick<Entrance, 'board' | 'beside'>) {
     const { userId, heroId } = await kit.newPlayer();
     await placeHeroIn(world, userId, heroId, board);
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
@@ -120,19 +142,23 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
     return (await kit.service.snapshot(userId, heroId)).aggregates.progress!;
   }
 
-  async function walkTo(userId: string, heroId: string, target: Hex) {
+  async function send(
+    { userId, heroId }: { userId: string; heroId: string },
+    type: string,
+    payload: Record<string, unknown>,
+  ) {
     const { revision, state } = await progressOf(userId, heroId);
     return world.execute(userId, {
       commandId: randomUUID(),
       heroId,
       aggregate: 'progress',
       expectedRevision: revision,
-      command: {
-        type: 'WORLD_MOVE_TO',
-        payload: { heroId, ...onHeldMap('WORLD_MOVE_TO', { target }, state) },
-      },
+      command: { type, payload: { heroId, ...onHeldMap(type, payload, state) } },
     });
   }
+
+  const walkTo = (userId: string, heroId: string, target: Hex) =>
+    send({ userId, heroId }, 'WORLD_MOVE_TO', { target });
 
   it.each(PORTALS)(
     'REQ-GATE-038 $board serves one $kind with one id on every load',
@@ -213,7 +239,7 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
   type Portal = (typeof PORTALS)[number];
   const [CAMP, SILESIA] = PORTALS;
 
-  const optionOn = ({ heroId, boardId }: Player, { at }: Portal) => ({
+  const optionOn = ({ heroId, boardId }: Player, { at }: Entrance) => ({
     toolId: `${heroId}:hand:weapon`,
     targetId: `${boardId}:${at.columnIndex}:${at.rowIndex}`,
     action: 'ENTER',
@@ -503,7 +529,10 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
 
     const opened = save.mock.calls.map(([, , board]) => board);
     const silesia = opened.find(({ locationKey }) => locationKey === 'silesia')!;
-    expect(tokensOnBoard(silesia.map).map(({ hexobjectKey }) => hexobjectKey)).toEqual(['tree']);
+    expect(tokensOnBoard(silesia.map).map(({ hexobjectKey }) => hexobjectKey)).toEqual([
+      'rock',
+      'tree',
+    ]);
   });
 
   it.each(PORTALS)(
@@ -584,6 +613,162 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
     expect(await readServerDocument(kit.db, expeditionId, 'srv-exploration')).toEqual(revealed);
   });
 
+  it.each(CAVES)('REQ-CAVE-001 $board serves the entrance on its drawn cell', async (cave) => {
+    const player = await heroBeside(cave);
+
+    expect(await portalsServed(player.userId, player.heroId)).toEqual([
+      {
+        id: `${player.boardId}:${cave.at.columnIndex}:${cave.at.rowIndex}`,
+        kind: 'cave-entrance',
+        coordinates: cave.at,
+        options: ['weapon', 'shield'].map((slot) => ({
+          toolId: `${player.heroId}:hand:${slot}`,
+          action: 'ENTER',
+        })),
+      },
+    ]);
+  });
+
+  it.each(CAVES)('REQ-CAVE-001 with OFF $board serves a rock for the entrance', async (cave) => {
+    const player = await heroBeside(cave);
+
+    await switchPortals(player, 'OFF');
+
+    expect(await portalsServed(player.userId, player.heroId)).toEqual([
+      {
+        id: `${player.boardId}:${cave.at.columnIndex}:${cave.at.rowIndex}`,
+        kind: 'rock',
+        coordinates: cave.at,
+        options: [],
+      },
+    ]);
+  });
+
+  it.each(
+    CAVES.flatMap((cave) => (['ON', 'OFF'] as const).map((portals) => ({ ...cave, portals }))),
+  )('REQ-CAVE-001 with $portals a step onto the cell in $board is refused', async (cave) => {
+    const player = await heroBeside(cave);
+    await switchPortals(player, cave.portals);
+
+    const refused = await walkTo(player.userId, player.heroId, cave.at);
+
+    expect(refused).toMatchObject({
+      result: 'rejected',
+      code: 'NO_ROUTE',
+      hero: { coordinates: cave.beside },
+    });
+  });
+
+  describe('REQ-CAVE-004 no other command takes the hero into a dungeon', () => {
+    it.each(CAVES)('REQ-CAVE-004 the gate command is refused in $board', async (cave) => {
+      const player = await heroBeside(cave);
+      const before = await storedState(player);
+
+      const refused = await send(player, 'WORLD_TRAVEL', {
+        via: { kind: 'gate', coordinates: cave.at },
+      });
+
+      expect(refused).toMatchObject({ result: 'rejected', code: 'DELVE_DISABLED' });
+      expect(await storedState(player)).toEqual(before);
+    });
+
+    it('REQ-CAVE-004 the gate command under fog says HIDDEN', async () => {
+      const player = await heroBeside(CAVES[0]);
+      whenLoaded(player.boardId, ({ map }) => hideCells(map, CAVES[0].at));
+
+      const refused = await send(player, 'WORLD_TRAVEL', {
+        via: { kind: 'gate', coordinates: CAVES[0].at },
+      });
+
+      expect(refused).toMatchObject({ result: 'rejected', code: 'HIDDEN' });
+    });
+
+    it('REQ-CAVE-004 WORLD_ENTER does not open a cave', async () => {
+      const player = await heroBeside(CAVES[0]);
+      const before = await storedState(player);
+
+      const refused = await send(player, 'WORLD_ENTER', { locationKey: 'cave' });
+
+      expect(refused.result).toBe('rejected');
+      expect(await storedState(player)).toEqual(before);
+    });
+
+    it('REQ-CAVE-004 WORLD_ACTION with ENTER is refused', async () => {
+      const player = await heroBeside(CAVES[0]);
+      const before = await storedState(player);
+
+      const refused = send(player, 'WORLD_ACTION', {
+        coordinates: CAVES[0].at,
+        actionType: 'ENTER',
+        toolKey: 'hand',
+      });
+
+      await expect(refused).rejects.toMatchObject({ code: 'INVALID_COMMAND' });
+      expect(await storedState(player)).toEqual(before);
+    });
+  });
+
+  describe('REQ-CAVE-006 a step returns the tokens that it reveals', () => {
+    const FAR = { columnIndex: 7, rowIndex: 3 };
+    const NEAR = { columnIndex: 8, rowIndex: 3 };
+    const [{ beside: BESIDE }] = CAVES;
+    const heroAt = (beside: Hex) =>
+      heroBeside({ board: 'silesia', beside } as Pick<Entrance, 'board' | 'beside'>);
+    const entranceServed = async ({ userId, heroId }: Player) =>
+      (await portalsServed(userId, heroId)).filter(({ kind }) => kind === 'cave-entrance');
+
+    it('REQ-CAVE-006 WORLD_MOVE_TO returns the entrance as the next snapshot serves it', async () => {
+      const player = await heroAt(NEAR);
+      const before = await entranceServed(player);
+
+      const stepped = await walkTo(player.userId, player.heroId, BESIDE);
+
+      expect(before).toEqual([]);
+      expect(stepped.revealedTokens).toMatchObject([
+        { kind: 'cave-entrance', options: [{ action: 'ENTER' }, { action: 'ENTER' }] },
+      ]);
+      expect(stepped.revealedTokens).toEqual(await entranceServed(player));
+    });
+
+    it('REQ-CAVE-006 covered hands get no option in the answer', async () => {
+      const player = await heroAt(NEAR);
+      await equip(player, 'weapon', 'shield');
+
+      const stepped = await walkTo(player.userId, player.heroId, BESIDE);
+
+      expect(stepped.revealedTokens).toMatchObject([{ kind: 'cave-entrance', options: [] }]);
+    });
+
+    it('REQ-CAVE-006 a step that leaves the entrance under fog does not return it', async () => {
+      const player = await heroAt(FAR);
+
+      const stepped = await walkTo(player.userId, player.heroId, NEAR);
+
+      expect(stepped).toMatchObject({ result: 'applied', revealedTokens: [] });
+      expect(stepped.revealed.length).toBeGreaterThan(0);
+    });
+
+    it('REQ-CAVE-006 a step with KNOWLEDGE returns the entrance', async () => {
+      const player = await heroAt(NEAR);
+      const { userId, heroId } = player;
+      const { revision, state } = await progressOf(userId, heroId);
+      const { knowledge } = state as ProgressState;
+      const action = { kind: 'step', target: BESIDE };
+
+      const stepped = await kit.service.execute(userId, {
+        commandId: randomUUID(),
+        heroId,
+        aggregate: 'progress',
+        expectedRevision: revision,
+        command: { type: 'KNOWLEDGE', payload: { heroId, revision: knowledge.revision, action } },
+      });
+
+      const entrance = await entranceServed(player);
+      expect(entrance).toHaveLength(1);
+      expect(stepped).toMatchObject({ result: 'applied', revealedTokens: entrance });
+    });
+  });
+
   describe('REQ-GATE-026 a refusal changes nothing', () => {
     async function expectRefused(
       player: Player,
@@ -603,6 +788,12 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
         .where(eq(commandJournal.commandId, commandId));
       expect(entry).toMatchObject({ result: 'rejected', reason: code, newRevision: null });
     }
+
+    it.each(CAVES)('REQ-CAVE-003 DUNGEON_CLOSED for the entrance of $board', async (cave) => {
+      const player = await heroBeside(cave);
+
+      await expectRefused(player, optionOn(player, cave), 'DUNGEON_CLOSED');
+    });
 
     it('REQ-GATE-026 HIDDEN for a target that does not exist', async () => {
       const { player } = await besideSilesiaPortalWithCamp();

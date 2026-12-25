@@ -29,6 +29,7 @@ const refusalMessages = new Map<string, RefusalMessage>([
   ['WILL_NOT_EMPTY', { text: effortGone }],
   ['EFFORT_CHALLENGE_NOT_FOUND', { text: effortGone }],
   ['IN_CAMPING', { text: effortGone }],
+  ['DUNGEON_CLOSED', { text: () => t('moveBlocked.dungeonClosed') }],
 ]);
 
 const CONFLICT_CODES: ReadonlySet<string> = new Set(['REVISION_CONFLICT', 'conflict']);

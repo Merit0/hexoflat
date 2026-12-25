@@ -4,7 +4,12 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { cellCoordinatesSchema, worldReachSchema } from '@hexoflat/engine/world/server-world';
+import { revealedTokensOf } from '@hexoflat/engine/world/client-projection';
+import {
+  cellCoordinatesSchema,
+  clientWorldSnapshotSchema,
+  worldReachSchema,
+} from '@hexoflat/engine/world/server-world';
 import { explorerOf } from '@hexoflat/engine/world/game-boards';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { stepByKnowledgeCommand } from '@hexoflat/engine/world/world-commands';
@@ -81,7 +86,10 @@ import {
   type ProjectedAggregates,
 } from './player-command.types';
 
-const playerReachSchema = revealedCellsResponseSchema.extend({ reach: worldReachSchema });
+const playerReachSchema = revealedCellsResponseSchema.extend({
+  reach: worldReachSchema,
+  revealedTokens: clientWorldSnapshotSchema.shape.tokens,
+});
 const fogEventSchema = z.object({
   mapId: z.string(),
   coords: z.array(cellCoordinatesSchema),
@@ -121,6 +129,7 @@ function playerReach(
   return playerReachSchema.parse({
     reach: reachOnHeldWorld(world, mover),
     revealed: revealedCellsOf(world, explored, boardView()),
+    revealedTokens: revealedTokensOf(world, explored, boardView(), mover.inventory.equip),
   });
 }
 

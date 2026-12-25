@@ -29,7 +29,8 @@
     "blockedTile": "You can't walk there",
     "tooFar": "Too far, or the way is blocked",
     "noWill": "Not enough Will",
-    "inBattle": "A battle is on — finish it first"
+    "inBattle": "A battle is on — finish it first",
+    "dungeonClosed": "The dungeon is closed for now"
   },
   "tool": {
     "read": "Read",

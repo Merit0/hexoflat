@@ -6,7 +6,7 @@ import type { ClientCellView, ClientTokenView, ServerWorld, WorldReach } from '.
 import type HexMapModel from '../map/models/hex-map-model';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import { CONTENT_VERSION } from '../content/content-version';
-import { toolsOf } from '../tools/hero-tools';
+import { toolsOf, type ActorTool } from '../tools/hero-tools';
 import {
   interactionOptions,
   slotTokensOf,
@@ -110,10 +110,39 @@ export function visibleTokensOf(
     );
 }
 
+function withOptions(
+  tokens: readonly Omit<ClientTokenView, 'options'>[],
+  tools: readonly ActorTool[],
+  handItems: HandItems,
+): ClientTokenView[] {
+  const slotTokens = slotTokensOf(tools, handItems);
+  return tokens.map((token) => ({ ...token, options: interactionOptions(token.kind, slotTokens) }));
+}
+
+function actorToolsOn(map: HexMapModel): readonly ActorTool[] {
+  const actor = tokensOnBoard(map).find(isHeroToken);
+  return actor ? toolsOf(actor.id) : [];
+}
+
+export function revealedTokensOf(
+  world: ServerWorld,
+  cells: readonly IHexCoordinates[],
+  view: BoardView,
+  handItems: HandItems,
+): ClientTokenView[] {
+  const board = projectedBoardOf(world, view);
+  if (board !== 'FOGGED') return [];
+  const { map } = world;
+  const revealed = new Set(cells.map(coordinateKey));
+  const tokens = visibleTokensOf(map, board).filter(({ coordinates }) =>
+    revealed.has(coordinateKey(coordinates)),
+  );
+  return withOptions(tokens, actorToolsOn(map), handItems);
+}
+
 export function projectWorldForClient(world: ServerWorld, view: BoardView) {
   const { map, background, questEntrances } = world;
   const board = projectedBoardOf(world, view);
-  const actor = tokensOnBoard(map).find(isHeroToken);
   const cells = map.cells.map((tile): ClientCellView => {
     if (isCellShown(map, tile.coordinates, board))
       return projectRevealedCell(map.id, tile, background);
@@ -123,7 +152,7 @@ export function projectWorldForClient(world: ServerWorld, view: BoardView) {
     boardId: map.id,
     cells,
     tokens: visibleTokensOf(map, board),
-    tools: actor ? toolsOf(actor.id) : [],
+    tools: actorToolsOn(map),
     contentVersion: CONTENT_VERSION,
     locationKey: world.locationKey,
     descriptor: projectDescriptorForClient(world.descriptor),
@@ -144,10 +173,6 @@ export function projectWorldSnapshot(
   handItems: HandItems = BARE_HANDS,
 ) {
   const projected = projectWorldForClient(world, view);
-  const slotTokens = slotTokensOf(projected.tools, handItems);
-  const tokens = projected.tokens.map((token): ClientTokenView => ({
-    ...token,
-    options: interactionOptions(token.kind, slotTokens),
-  }));
+  const tokens = withOptions(projected.tokens, projected.tools, handItems);
   return { ...projected, tokens, reach };
 }

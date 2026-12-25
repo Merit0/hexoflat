@@ -30,13 +30,17 @@ function serializeJsValue(value: unknown): string {
   return 'undefined';
 }
 
-function serializeLegendEntry(entry: LegendEntry): string {
+const MAX_LINE_WIDTH = 100;
+
+function serializeLegendLine(letter: string, entry: LegendEntry): string {
   const parts = [`hexobjectKey: '${entry.hexobjectKey}'`];
   if (entry.replacement) parts.push(`replacement: '${entry.replacement}'`);
   if (entry.overrides && Object.keys(entry.overrides).length > 0) {
     parts.push(`overrides: ${serializeJsValue(entry.overrides)}`);
   }
-  return `{ ${parts.join(', ')} }`;
+  const line = `    ${letter}: { ${parts.join(', ')} },`;
+  if (line.length <= MAX_LINE_WIDTH) return line;
+  return [`    ${letter}: {`, ...parts.map((part) => `      ${part},`), '    },'].join('\n');
 }
 
 function usedLegendLetters(grid: string[][]): Set<string> {
@@ -62,7 +66,7 @@ export function serializeStaticBoardDrawing(drawing: StaticBoardDrawing): string
     .sort();
 
   const legendBody = legendLetters
-    .map((letter) => `    ${letter}: ${serializeLegendEntry(drawing.legend[letter])},`)
+    .map((letter) => serializeLegendLine(letter, drawing.legend[letter]))
     .join('\n');
 
   const width = grid[0]?.length ?? 0;

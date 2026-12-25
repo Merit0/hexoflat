@@ -311,7 +311,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const { player, held } = await reachProof();
     const { expeditionId, heroId } = player;
     const tile = held.map.tileAt(proofStep)!;
-    putTestToken(held.map, tile, HexObjectFactory.create('rock', HEXOBJECT_KEYS.ROCK));
+    putTestToken(held.map, tile, HexObjectFactory.create('mountain', HEXOBJECT_KEYS.MOUNTAIN));
     await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
 
     const loading = kit.db.transaction((tx) =>

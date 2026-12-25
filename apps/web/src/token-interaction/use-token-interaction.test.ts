@@ -212,3 +212,34 @@ it('REQ-GATE-019 a crossing without a walk installs the new board and its route'
   expect(world.heroCell).not.toBeNull();
   expect(useBannerMessageStore().text).toBeNull();
 });
+
+describe('REQ-CAVE-005 the closed dungeon has its own message', () => {
+  const ENTRANCE = { columnIndex: 10, rowIndex: 3 };
+  const BESIDE_ENTRANCE = { columnIndex: 9, rowIndex: 3 };
+
+  const startLocale = i18n.global.locale.value;
+
+  afterEach(() => {
+    i18n.global.locale.value = startLocale;
+  });
+
+  it.each([
+    { locale: 'uk', text: 'Підземелля поки що закрите' },
+    { locale: 'en', text: 'The dungeon is closed for now' },
+  ] as const)('REQ-CAVE-005 ENTER shows "$text" and keeps the ring open', async (row) => {
+    i18n.global.locale.value = row.locale;
+    fakeStandAt('silesia', BESIDE_ENTRANCE);
+    world.goToLocation('silesia');
+    await nextTick();
+    await pointHandAt(ENTRANCE);
+    const before = world.snapshot;
+
+    enterButton()!.click();
+    await vi.waitFor(() => expect(useBannerMessageStore().text).not.toBeNull());
+
+    expect(useBannerMessageStore().text).toBe(row.text);
+    expect(world.snapshot).toBe(before);
+    expect(world.heroCell).toEqual(BESIDE_ENTRANCE);
+    expect(ring.shown.value).toEqual({ toolId: HAND, cell: ENTRANCE });
+  });
+});
