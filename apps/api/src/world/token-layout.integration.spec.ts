@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 import { catalogueBoardSource, openBoard } from '@hexoflat/engine';
-import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
+import type { PortalSwitch, ProgressState } from '@hexoflat/engine/aggregates/progress-state';
 import { getHexNeighbors, hexDistance } from '@hexoflat/engine/utils/hex-utils';
 import { ENABLED_TOKEN_KINDS } from '@hexoflat/engine/world/enabled-token-kinds';
 import {
@@ -15,10 +15,15 @@ import { emptyInventoryState, mintItem } from '@hexoflat/engine/inventory/invent
 import { hideCells } from '@hexoflat/engine/world/exploration-test-setup';
 import type { ServerWorld } from '@hexoflat/engine';
 import { NO_GEAR } from '@hexoflat/engine/world/hero-sight-test-setup';
+import { tokensOnBoard } from '@hexoflat/engine/world/token-commands';
 import type { ClientWorldSnapshot } from '@hexoflat/engine/world/server-world';
 import { commandJournal, expeditionBlobs } from '../db/schema';
 import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
-import { ensureExpedition, readServerDocument } from '../expedition/expedition-store';
+import {
+  ensureExpedition,
+  readServerDocument,
+  writeServerDocument,
+} from '../expedition/expedition-store';
 import { createTestKit, type TestKit } from '../player/player-test-kit';
 import {
   findStoredWorld,
@@ -34,10 +39,12 @@ import { WorldService } from './world.service';
 
 vi.mock('@hexoflat/engine/world/enabled-token-kinds', async (importOriginal) => {
   const original = await importOriginal<{ ENABLED_TOKEN_KINDS: ReadonlySet<string> }>();
-  return { ENABLED_TOKEN_KINDS: new Set(original.ENABLED_TOKEN_KINDS) };
+  return { ...original, ENABLED_TOKEN_KINDS: new Set(original.ENABLED_TOKEN_KINDS) };
 });
 
 type Hex = { columnIndex: number; rowIndex: number };
+const CAMPING_HASH_BEFORE_REPLACEMENT =
+  '9dea754ac0cd128e748653d0c9753cf60e53564122e4cde8c10c8bf2797c9548';
 const CAMP_PORTAL: Hex = { columnIndex: 7, rowIndex: 4 };
 const PORTALS = [
   {
@@ -380,6 +387,127 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
     expect(JSON.stringify(portal)).not.toContain('silesia');
     expect(code).toBe('INVALID_ACTION');
     expect(JSON.stringify({ events, effects, hero })).not.toContain('silesia');
+  });
+
+  async function switchPortals(
+    { userId, heroId }: Pick<Player, 'userId' | 'heroId'>,
+    portals: PortalSwitch,
+  ) {
+    const { revision } = await progressOf(userId, heroId);
+    return kit.service.execute(userId, {
+      commandId: randomUUID(),
+      heroId,
+      aggregate: 'progress',
+      expectedRevision: revision,
+      command: { type: 'SWITCH_PORTALS', payload: { heroId, portals } },
+    });
+  }
+
+  it.each(PORTALS)('REQ-GATE-043 with OFF $board serves a tree for $kind', async (portal) => {
+    const player = await heroBeside(portal);
+
+    await switchPortals(player, 'OFF');
+
+    expect(await portalsServed(player.userId, player.heroId)).toEqual([
+      {
+        id: `${player.boardId}:${portal.at.columnIndex}:${portal.at.rowIndex}`,
+        kind: 'tree',
+        coordinates: portal.at,
+        options: [],
+      },
+    ]);
+  });
+
+  it('REQ-GATE-043 a board opened for the first time with OFF gets the tree', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    await placeHeroIn(world, userId, heroId, 'camping');
+    await switchPortals({ userId, heroId }, 'OFF');
+
+    const save = vi.spyOn(worldDocuments, 'saveWorldDocument');
+
+    await world.ensure(userId, heroId, 'silesia');
+
+    const opened = save.mock.calls.map(([, , board]) => board);
+    const silesia = opened.find(({ locationKey }) => locationKey === 'silesia')!;
+    expect(tokensOnBoard(silesia.map).map(({ hexobjectKey }) => hexobjectKey)).toEqual(['tree']);
+  });
+
+  it.each(PORTALS)(
+    'REQ-GATE-043 with OFF a step onto the tree of $board is free',
+    async (portal) => {
+      const player = await heroBeside(portal);
+      await switchPortals(player, 'OFF');
+      const before = (await progressOf(player.userId, player.heroId)).state;
+
+      const refused = await walkTo(player.userId, player.heroId, portal.at);
+
+      expect(refused).toMatchObject({ result: 'rejected', code: 'NO_ROUTE' });
+      expect((await progressOf(player.userId, player.heroId)).state).toEqual(before);
+    },
+  );
+
+  it('REQ-GATE-043 with OFF the hand cannot ENTER the tree', async () => {
+    const player = await heroBeside(CAMP);
+    await switchPortals(player, 'OFF');
+
+    const refused = await enter(player, optionOn(player, CAMP));
+
+    expect(refused).toMatchObject({ result: 'rejected', code: 'INVALID_ACTION' });
+  });
+
+  it('REQ-GATE-045 OFF stays after a reload', async () => {
+    const player = await heroBeside(CAMP);
+    await switchPortals(player, 'OFF');
+
+    const reloaded = (await new WorldService(kit.db, kit.heroes).snapshot(
+      player.userId,
+      player.heroId,
+    )) as ClientWorldSnapshot;
+
+    expect(reloaded.tokens.map(({ kind }) => kind).sort()).toEqual(['hero', 'tree']);
+  });
+
+  it('REQ-GATE-045 a save without the field opens with the portal', async () => {
+    const player = await heroBeside(CAMP);
+
+    const { state } = await progressOf(player.userId, player.heroId);
+
+    expect(state).not.toHaveProperty('portals');
+    expect(await portalsServed(player.userId, player.heroId)).toMatchObject([
+      { kind: 'homeland-gate' },
+    ]);
+  });
+
+  it('REQ-GATE-045 ON, OFF, ON gives the same portal and ENTER works', async () => {
+    const player = await heroBeside(CAMP);
+    const first = await portalsServed(player.userId, player.heroId);
+
+    await switchPortals(player, 'OFF');
+    await switchPortals(player, 'ON');
+
+    expect(await portalsServed(player.userId, player.heroId)).toEqual(first);
+    expect(await enter(player, optionOn(player, CAMP))).toMatchObject({
+      result: 'applied',
+      travel: { locationKey: 'silesia' },
+    });
+  });
+
+  it('REQ-GATE-047 a camping save of the older drawing keeps the hero and the revealed cells', async () => {
+    const { userId, heroId, expeditionId, boardId } = await heroBeside(CAMP);
+    const key = `srv-world:${boardId}`;
+    const saved = JSON.parse((await readServerDocument(kit.db, expeditionId, key))!) as {
+      drawingHash: string;
+    };
+    const older = JSON.stringify({ ...saved, drawingHash: CAMPING_HASH_BEFORE_REPLACEMENT });
+    await kit.db.transaction((tx) => writeServerDocument(tx, expeditionId, key, older));
+    const revealed = await readServerDocument(kit.db, expeditionId, 'srv-exploration');
+
+    await world.ensure(userId, heroId, 'camping');
+
+    expect(saved.drawingHash).not.toBe(CAMPING_HASH_BEFORE_REPLACEMENT);
+    expect(servedHeroCell(await served(userId, heroId))).toEqual(CAMP.beside);
+    expect(revealed).toContain(boardId);
+    expect(await readServerDocument(kit.db, expeditionId, 'srv-exploration')).toEqual(revealed);
   });
 
   describe('REQ-GATE-026 a refusal changes nothing', () => {

@@ -34,6 +34,7 @@ import {
 } from '../quests/quest-commands';
 import type { TAggregateKind } from './aggregate-kinds';
 import { tokenSpecSchema } from '../tokens/token-spec';
+import { portalSwitchSchema } from './progress-state';
 
 const base = { heroId: z.string().min(1), revision: z.number().int().nonnegative() };
 
@@ -113,6 +114,11 @@ export const AckGraveExitWarningCommandSchema = z.object({
   payload: z.object({ heroId: z.string().min(1) }),
 });
 
+export const SwitchPortalsCommandSchema = z.object({
+  type: z.literal('SWITCH_PORTALS'),
+  payload: z.object({ heroId: z.string().min(1), portals: portalSwitchSchema }),
+});
+
 function strict<T extends z.ZodLiteral<string>, P extends z.ZodRawShape>(
   schema: z.ZodObject<{ type: T; payload: z.ZodObject<P> }>,
 ) {
@@ -150,6 +156,7 @@ export const PLAYER_COMMAND_SCHEMAS = {
   QUEST_BOARD_SYNC: strict(QuestBoardSyncCommandSchema),
   QUEST_BOARD_REFRESH: strict(QuestBoardRefreshCommandSchema),
   ACK_GRAVE_EXIT_WARNING: strict(AckGraveExitWarningCommandSchema),
+  SWITCH_PORTALS: strict(SwitchPortalsCommandSchema),
 } as const;
 
 export type TPlayerCommandType = keyof typeof PLAYER_COMMAND_SCHEMAS;
@@ -186,6 +193,7 @@ export const PLAYER_COMMAND_AGGREGATES: Record<TPlayerCommandType, readonly TAgg
   QUEST_BOARD_SYNC: ['progress'],
   QUEST_BOARD_REFRESH: ['progress'],
   ACK_GRAVE_EXIT_WARNING: ['progress'],
+  SWITCH_PORTALS: ['progress'],
 };
 
 /** Read dependencies stay in lock order; KNOWLEDGE still targets the progress revision. */
@@ -227,6 +235,7 @@ export const PLAYER_COMMAND_REVISION: Record<
   QUEST_BOARD_SYNC: 'aggregate',
   QUEST_BOARD_REFRESH: 'aggregate',
   ACK_GRAVE_EXIT_WARNING: 'none',
+  SWITCH_PORTALS: 'none',
 };
 
 export function isPlayerCommandType(type: string): type is TPlayerCommandType {

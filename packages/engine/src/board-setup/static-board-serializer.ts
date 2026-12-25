@@ -32,6 +32,7 @@ function serializeJsValue(value: unknown): string {
 
 function serializeLegendEntry(entry: LegendEntry): string {
   const parts = [`hexobjectKey: '${entry.hexobjectKey}'`];
+  if (entry.replacement) parts.push(`replacement: '${entry.replacement}'`);
   if (entry.overrides && Object.keys(entry.overrides).length > 0) {
     parts.push(`overrides: ${serializeJsValue(entry.overrides)}`);
   }

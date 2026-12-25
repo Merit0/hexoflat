@@ -5,8 +5,9 @@
 <!-- prettier-ignore-start -->
 | Дата | Фаза | Результат | Відхилення | Борги |
 | --- | --- | --- | --- | --- |
+| 25.12.2026 | PORTAL-TOGGLE-1 | Команда `SWITCH_PORTALS` зберігає вибір `portals` у progress; з OFF на клітинах обох порталів стоїть дерево з тим самим id (REQ-GATE-043..047). Замінник записано в легенді місця, поле `replacement`. | Хеш креслення змінився: старе збереження йде шляхом нового креслення, герой і клітини лишаються. | Немає; перемикача у вебі ще немає. |
 | 25.12.2026 | PORTAL-4 | Рука з кільця показує на дверях «Входити», один клік проводить героя в Сілезію й назад (REQ-GATE-012, 016..019, 022, E2E-PORTAL-01). Дію дають лише `options` сервера. | Кільце закриває його наявне правило зміни дошки, другого немає. | Один борг: «Деталі», PORTAL-4. |
-| 25.12.2026 | TOKEN-FIX | Рядок `...PORTAL_KINDS` в `ENABLED_TOKEN_KINDS` вмикає всі портали. Правило викладки разом зі стартовою клітиною героя живе один раз у рушії: `withTokensLaidOut` (`token-layout.ts`), його кличуть API і тести (REQ-GATE-034, 038). | У `SaveDocumentInvalidError` тепер id дошки без `srv-world:`. | Два борги: «Деталі», TOKEN-FIX. |
+| 25.12.2026 | TOKEN-FIX | Рядок `...PORTAL_KINDS` в `ENABLED_TOKEN_KINDS` вмикає всі портали. Правило викладки разом зі стартовою клітиною героя живе один раз у рушії: `withTokensLaidOut` (`token-layout.ts`), його кличуть API і тести (REQ-GATE-034, 038). | У `SaveDocumentInvalidError` тепер id дошки без `srv-world:`. | Один борг: «Деталі», TOKEN-FIX. |
 | 25.12.2026 | PORTAL-3 | Шлях «два токени → дії → команда → портал» зібрано в `token-interaction/`, спільний кінець зміни дошки в `world/change-board.ts`. Правила ті самі, код відмови тепер `NO_PORTAL_BACK`. | `hero-tools.ts` і `hero-placement.ts` повернуто до стану перед PORTAL-2. | Старі дії й ворота підземель ще порівнює `resolveActions`. |
 | 25.12.2026 | PORTAL-2 | Команда `WORLD_INTERACT` проводить героя крізь двоє дверей на вільну клітину біля зворотних воріт; токени знімка несуть `options` (REQ-GATE-010..012, 015, 020..027, 032). | З `WORLD_ACTION` прибрано `ENTER`; API-тести дверей у `token-layout.integration.spec.ts`. | Крок не повертає далекий токен; `options` не оновлює екіпірування; веб команди не шле. |
 | 24.12.2026 | PORTAL-1 | Двоє дверей стоять як токени: `token-layout.ts` читає малюнок, сервер кличе крупʼє при кожному відкритті дошки, двері не зберігаються (REQ-GATE-004, 032, 034, 038). | Пункти 3 і 4 вилучено (рішення Олега). Стартову клітину під дверима замінює сусідня. | Токен без позначки прохідний; двері, відкриті кроком, видно після перезавантаження. |
@@ -207,9 +208,7 @@
 
 - **PORTAL-4, борг: рух кільця 120 мс записано двічі.** У `tool-hex-tile.vue:59` і в `--tool-glide` екрана мапи (`world-map-board.vue`). Об'єднати, коли кільце наступного разу відкриють для змін.
 
-- **TOKEN-FIX, борг 1: запасний вид під порталом.** Коли повернеться камінь, викладка називає для клітини порталу запасний вид токена. Якщо вид порталу вимкнено, Croupier кладе там запасний токен. Одна клітина отримує один токен, тож Croupier не змінюється. До того вмикання порталів, коли герой стоїть на клітині дверей, потребує скидання збереження.
-
-- **TOKEN-FIX, борг 2: токен без місця.** До повернення першого предмета реєстр має вміти тримати токен, який не лежить на жодній дошці.
+- **TOKEN-FIX, борг: токен без місця.** До повернення першого предмета реєстр має вміти тримати токен, який не лежить на жодній дошці.
 
 - **TEST-TAGS, розширення gate.** Фаза, що вмикає групу в `enabledTokenKinds`, додає її unit та e2e до `scripts/board-hero-gate.json` і знімає їхні пропуски з `@needs-tokens:<kind>`. Фаза завершується, коли ці тести проходять у gate.
 
@@ -290,6 +289,7 @@
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- TOOL-8: the ring is web state like the mouse pointer: no request, nothing saved. The server gives only `tools`; a hand is never on a board, a token has no level, and saves are `placement-v1` again (`placement-v2` is refused). The server ring last exists at `e0a50d4b` (REQ-TOOL-57..59).
 - TOOL-7: a dev toggle in Settings (`toolRingEnabled`) switches the ring, not the hands. Only `use-map-tool-ring.ts` reads it; a tool on the map goes at once (REQ-TOOL-51..53, 55).
 - TOOL-5: the Croupier accepts a token by its own kind (`ENABLED_TOKEN_KINDS`), never by its group; a taken tool closes an open step question (REQ-TOOL-42, 44, 45).
 - TOOL-3b: the wheel over the board or USE on a hand in Inventory puts the hand on the map; the pointer moves it, Esc or "-" puts it back. `apps/web/src/tool-ring/` holds the state, `use-map-tool-ring` connects it to the map screen (REQ-TOOL-31, 33..38).

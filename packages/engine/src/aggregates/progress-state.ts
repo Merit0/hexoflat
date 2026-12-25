@@ -32,6 +32,9 @@ export const heroHealthSchema = z
   })
   .strict();
 
+export const portalSwitchSchema = z.enum(['ON', 'OFF']);
+export type PortalSwitch = z.infer<typeof portalSwitchSchema>;
+
 export const progressStateSchema = z
   .object({
     claimedRewards: z.array(z.string().min(1)).max(1000),
@@ -50,6 +53,7 @@ export const progressStateSchema = z
     delves: delvesStateSchema.optional(),
     effort: effortStateSchema.optional(),
     graveExitWarningAcknowledged: z.boolean(),
+    portals: portalSwitchSchema.optional(),
   })
   .strict();
 export type ProgressState = z.infer<typeof progressStateSchema>;

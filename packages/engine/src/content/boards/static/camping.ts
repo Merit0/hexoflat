@@ -9,7 +9,7 @@ export const CAMPING_BOARD = {
   legend: {
     B: { hexobjectKey: 'knowledge-book' },
     F: { hexobjectKey: 'fireplace' },
-    G: { hexobjectKey: 'homeland-gate' },
+    G: { hexobjectKey: 'homeland-gate', replacement: 'tree' },
     P: { hexobjectKey: 'training-grounds' },
     Q: { hexobjectKey: 'quest-board' },
     S: { hexobjectKey: 'trader-stall' },

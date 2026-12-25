@@ -82,6 +82,7 @@ import { HeroesService } from '../heroes/heroes.service';
 import { explorerOf, type GameBoards } from '@hexoflat/engine/world/game-boards';
 import {
   deleteWorldDocuments,
+  drawnTokenChoiceFor,
   expeditionGame,
   gameBoardsOf,
   heroSightOf,
@@ -361,6 +362,7 @@ async function surfaceWorld(
       sight: await heroSightOf(tx, heroId),
       game: await expeditionGame(tx, expeditionId),
     }),
+    await drawnTokenChoiceFor(tx, heroId),
   );
 }
 
@@ -466,6 +468,7 @@ async function worldFinders(
   const worlds = await loadWorlds(tx, input, others);
   const seed = await expeditionSeed(tx, expeditionId);
   const sight = await heroSightOf(tx, heroId);
+  const choice = await drawnTokenChoiceFor(tx, heroId);
   const game = gameBoardsOf(tx);
   return {
     game,
@@ -475,6 +478,7 @@ async function worldFinders(
     create: (key) =>
       withTokensLaidOut(
         openBoard(catalogueBoardSource(key, randomUUID(), seed), { heroId, sight, game }),
+        choice,
       ),
   };
 }

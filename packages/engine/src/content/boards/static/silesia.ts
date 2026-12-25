@@ -7,7 +7,7 @@ export const SILESIA_BOARD = {
   background: '/hex-assets/board-hexes/grass-hex.png',
   legend: {
     A: { hexobjectKey: 'tree', overrides: { regrowMs: 25000 } },
-    C: { hexobjectKey: 'camping-entrance' },
+    C: { hexobjectKey: 'camping-entrance', replacement: 'tree' },
     H: { hexobjectKey: 'health-bottle' },
     K: { hexobjectKey: 'mountain' },
     R: { hexobjectKey: 'rock' },

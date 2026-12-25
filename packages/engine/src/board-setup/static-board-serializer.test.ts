@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { CAMPING_BOARD } from '../content/boards/static/camping';
 import { SILESIA_BOARD } from '../content/boards/static/silesia';
 import { serializeStaticBoardDrawing } from './static-board-serializer';
 
@@ -42,6 +43,11 @@ describe('static board serializer', () => {
   it('serializes overrides on one line, matching the plan doc example', () => {
     const text = serializeStaticBoardDrawing(SILESIA_BOARD);
     expect(text).toContain('overrides: { regrowMs: 25000 }');
+  });
+
+  it('REQ-GATE-046 writes the replacement of a place beside its token key', () => {
+    const text = serializeStaticBoardDrawing(CAMPING_BOARD);
+    expect(text).toContain("G: { hexobjectKey: 'homeland-gate', replacement: 'tree' },");
   });
 
   it('is byte-identical to the committed silesia.ts — an editor Save with no real change must produce no git diff', () => {

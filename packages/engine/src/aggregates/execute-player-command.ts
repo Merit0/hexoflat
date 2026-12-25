@@ -19,6 +19,7 @@ import { replaceInventory } from './replace-inventory';
 import { executeProgressCommand } from './execute-progress-command';
 import { claimCampChest } from './claim-camp-chest';
 import { ackGraveExitWarning } from './ack-grave-exit-warning';
+import { switchPortals } from './switch-portals';
 import { applyTradeCommand, type TradeContext } from './apply-trade-command';
 import { applyQuestCommand, type QuestApplyContext } from './apply-quest-command';
 import { foldQuestEvents } from '../quests/quest-hook';
@@ -203,6 +204,10 @@ function executeCore(
     case 'ACK_GRAVE_EXIT_WARNING': {
       const acknowledged = ackGraveExitWarning(progress);
       return { ok: true, changed: acknowledged.changed, events: acknowledged.events };
+    }
+    case 'SWITCH_PORTALS': {
+      const switched = switchPortals(progress, command.payload.portals);
+      return { ok: true, changed: switched.changed, events: switched.events };
     }
     case 'QUEST_ACCEPT':
     case 'QUEST_ABANDON':

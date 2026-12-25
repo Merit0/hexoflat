@@ -5,7 +5,10 @@ export const PORTAL_KINDS: readonly THexobjectKey[] = [
   HEXOBJECT_KEYS.CAMPING_ENTRANCE,
 ];
 
+export const DRAWN_TOKEN_KINDS: ReadonlySet<THexobjectKey> = new Set(PORTAL_KINDS);
+
 export const ENABLED_TOKEN_KINDS: ReadonlySet<THexobjectKey> = new Set([
   HEXOBJECT_KEYS.HERO,
-  ...PORTAL_KINDS,
+  HEXOBJECT_KEYS.TREE,
+  ...DRAWN_TOKEN_KINDS,
 ]);

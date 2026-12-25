@@ -10,7 +10,8 @@ import { isSurfaceLocation } from '@hexoflat/engine/registry/location-key';
 import type { HeroSight } from '@hexoflat/engine/world/hero-sight';
 import { ENABLED_TOKEN_KINDS } from '@hexoflat/engine/world/enabled-token-kinds';
 import type { Presence } from '@hexoflat/engine/aggregates/progress-state';
-import { withTokensLaidOut } from '@hexoflat/engine/world/token-layout';
+import { drawnTokenChoiceOf } from '@hexoflat/engine/aggregates/switch-portals';
+import { withTokensLaidOut, type DrawnTokenChoice } from '@hexoflat/engine/world/token-layout';
 import { GameBoards } from '@hexoflat/engine/world/game-boards';
 import { requireWorldDocumentFormat } from '@hexoflat/engine/world/static-board-document';
 import { BOARD_WORLD_FORMAT } from '@hexoflat/engine/world/world-document-format';
@@ -41,6 +42,12 @@ export async function heroSightOf(tx: Tx, heroId: string): Promise<HeroSight> {
   const { inventory } = await loadAggregates(tx, heroId, ['inventory']);
   if (!inventory) throw new Error(`Hero ${heroId} has no inventory aggregate`);
   return inventory.state;
+}
+
+export async function drawnTokenChoiceFor(tx: Tx, heroId: string): Promise<DrawnTokenChoice> {
+  const { progress } = await loadAggregates(tx, heroId, ['progress']);
+  if (!progress) throw new Error(`Hero ${heroId} has no progress aggregate`);
+  return drawnTokenChoiceOf(progress.state);
 }
 
 export const worldDocumentKey = (mapId: string) => `srv-world:${mapId}`;
@@ -125,6 +132,7 @@ export async function loadWorldDocument(
   if (!loaded) return null;
   const { document, stale } = loaded;
   const sight = await heroSightOf(tx, input.heroId);
+  const choice = await drawnTokenChoiceFor(tx, input.heroId);
   if (!stale) {
     const game = await expeditionGame(tx, input.expeditionId);
     const stacks = await readSavedStacks(tx, input.expeditionId, input.mapId);
@@ -140,6 +148,7 @@ export async function loadWorldDocument(
           presence: input.presence,
         },
       ),
+      choice,
     );
   }
   if (!isSurfaceLocation(stale.locationKey)) {
@@ -163,6 +172,7 @@ export async function loadWorldDocument(
         presence: input.presence,
       },
     ),
+    choice,
   );
   await saveWorldDocument(tx, input.expeditionId, fresh);
   return fresh;
