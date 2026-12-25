@@ -27,7 +27,7 @@ import { createTestKit, envelope, type TestKit } from './player-test-kit';
 
 const dbAvailable = inject('dbAvailable');
 
-const campDoorOn = (boardId: string) => ({
+const campPortalOn = (boardId: string) => ({
   id: `${boardId}:7:4`,
   kind: 'homeland-gate',
   coordinates: { columnIndex: 7, rowIndex: 4 },
@@ -207,7 +207,7 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
     expect(map.locationKey).toBe('camping');
     expect(map.tokens).toEqual([
       {
-        ...campDoorOn(map.boardId),
+        ...campPortalOn(map.boardId),
         options: map.tools.map(({ id }) => ({ toolId: id, action: 'ENTER' })),
       },
       { id: heroId, kind: 'hero', coordinates: answer.hero.coordinates, options: [] },
@@ -281,7 +281,7 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
         locationKey: 'camping',
         boardId: state.presence!.mapId,
         tokens: [
-          campDoorOn(state.presence!.mapId),
+          campPortalOn(state.presence!.mapId),
           { kind: 'hero', coordinates: state.presence!.coordinates },
         ],
       });

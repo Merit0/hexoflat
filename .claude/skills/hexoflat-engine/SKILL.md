@@ -59,25 +59,25 @@ Rule of thumb:
 
 ## Where things live (`packages/engine/src/`)
 
-| Folder                                               | What                                        |
-| ---------------------------------------------------- | ------------------------------------------- |
-| `commands/`                                          | Zod commands, `apply-command.ts`            |
-| `aggregates/`                                        | player aggregates and their command schemas |
-| `world/`                                             | server world, travel, presence, croupier    |
-| `content/`, `dimensions/`                            | Zod content, versions, `DIMENSIONS`         |
-| `boards/`, `map/models/`                             | the board: no tokens, no content (ESLint)   |
-| `board-creator/`                                     | builds the cells of a board, no tokens      |
-| `board-setup/`                                       | drawings and recipes built into a board     |
-| `map/`, `registry/`                                  | board model, object rules, registries       |
-| `delves/`, `effort/`, `game-day/`                    | cave entrances, effort steps, 500 Will day  |
-| `squads/`, `combat/`                                 | squad tokens, hearts and shields            |
-| `hero-movement/`, `portal/`, `skills/`, `knowledge/` | steps, portals, Path skills, Will and Hall  |
-| `inventory/`, `containers/`, `chests/`, `loot/`      | items, opening, loot rolls                  |
-| `tools/`                                             | the list of an actor's tools                |
-| `token-interaction/`                                 | two tokens → actions → command → portal     |
-| `tokens/`, `trade/`                                  | minted tokens, equipment, traders           |
-| `quests/`                                            | quest board, offers, Seeker cards           |
-| `utils/`                                             | seeded RNG, hashing, `assert-never`         |
+| Folder                                          | What                                        |
+| ----------------------------------------------- | ------------------------------------------- |
+| `commands/`                                     | Zod commands, `apply-command.ts`            |
+| `aggregates/`                                   | player aggregates and their command schemas |
+| `world/`                                        | server world, travel, presence, croupier    |
+| `content/`, `dimensions/`                       | Zod content, versions, `DIMENSIONS`         |
+| `boards/`, `map/models/`                        | the board: no tokens, no content (ESLint)   |
+| `board-creator/`                                | builds the cells of a board, no tokens      |
+| `board-setup/`                                  | drawings and recipes built into a board     |
+| `map/`, `registry/`                             | board model, object rules, registries       |
+| `delves/`, `effort/`, `game-day/`               | cave entrances, effort steps, 500 Will day  |
+| `squads/`, `combat/`                            | squad tokens, hearts and shields            |
+| `hero-movement/`, `skills/`, `knowledge/`       | steps, Path skills, Will and Hall           |
+| `inventory/`, `containers/`, `chests/`, `loot/` | items, opening, loot rolls                  |
+| `tools/`                                        | the list of an actor's tools                |
+| `token-interaction/`                            | two tokens → actions → command → portal     |
+| `tokens/`, `trade/`                             | minted tokens, equipment, traders           |
+| `quests/`                                       | quest board, offers, Seeker cards           |
+| `utils/`                                        | seeded RNG, hashing, `assert-never`         |
 
 ## Topics: read on demand
 

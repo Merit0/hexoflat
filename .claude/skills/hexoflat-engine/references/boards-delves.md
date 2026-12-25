@@ -43,7 +43,7 @@ Plans: `docs/architecture/DUNGEON-GENERATOR-PLAN.md` (D0–D9) on top of `docs/B
 - `delve-access.content.ts` defines authored blocks by map and entrance id. The shared check rejects ENTER_DELVE and adds a blocked flag to the public projection without changing the hero’s record or cooldown.
 - Only ENTER_DELVE and DESCEND_DELVE create a level (`createDelveWorld`, from the record: profile, level kind, seed). Leaving, respawn and portals create none. Seed = `deriveStream(worldSeed of the surface, 'delve:<hero>:<entrance>:<counter>')`: the server secret keeps it unpredictable. `delveMapId` is UUID-shaped and new for each opening (token ids and stale-answer guards need that, and the API document key accepts only 36 characters).
 - An OPEN delve loads its level by `mapId` (`loadById`) and never compares `recipeVersion`. A missing document starts a new opening (`LEVEL_LOST`).
-- D4: the Return Scroll portal pair is deleted until the portal token group returns (last at `9ee192ec`).
+- D4: the Return Scroll portal pair is deleted (last at `9ee192ec`). The portal token group is back; the scroll returns with items.
 - Zero Will is never a defeat (R23, REQ-DELVE-020): no exhaustion, no arrival-hex rule. `WORLD_STEP` at 0 Will answers INSUFFICIENT_WILL; the hero moves by effort steps (below).
 - `willCapacityOf` clamps to `KNOWLEDGE_RULES.maxCapacity` (500) after all bonuses.
 - `world/travel-types.ts` holds the travel types so that `respawn` and `travel` do not import each other in a cycle.

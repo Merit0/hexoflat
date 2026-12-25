@@ -28,6 +28,7 @@ import { findArrivalHex, findEntryHex, seamArrivalHex } from './hero-placement';
 import { requireArrival } from './board-arrival';
 import { heroJourneyOf, levelUpOf, visitExitOf, type JourneyFrame } from './journey';
 import { heroCellOf } from './hero-presence';
+import { explorerOf } from './game-boards';
 import type { ServerWorld } from './server-world';
 import type { WorldEffect } from './server-ports';
 import type { TravelOutcome, TravelRefusal, TravelRun, TravelVia } from './travel-types';
@@ -132,11 +133,9 @@ function passGate(
   const tile = world.map.cells.find(
     (candidate) => coordinateKey(candidate.coordinates) === coordinateKey(coordinates),
   );
-  const enter = objectActionDestination(
-    tile ? tokenOn(world.map, tile) : undefined,
-    EHexActionType.ENTER,
-  );
-  if (!tile || enter?.type !== 'WORLD') return refuse('NOT_A_GATE');
+  if (!tile || !explorerOf(world.map).isExplored(tile.coordinates)) return refuse('HIDDEN');
+  const enter = objectActionDestination(tokenOn(world.map, tile), EHexActionType.ENTER);
+  if (enter?.type !== 'WORLD') return refuse('NOT_A_GATE');
   const blocked = objectTransitionRefusal(
     world.map,
     tile,

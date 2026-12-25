@@ -1073,7 +1073,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       await send(userId, heroId, 'WORLD_TRAVEL', {
         via: { kind: 'gate', coordinates: { columnIndex: 0, rowIndex: 0 } },
       }),
-    ).toMatchObject({ result: 'rejected', code: 'NOT_A_GATE' });
+    ).toMatchObject({ result: 'rejected', code: 'HIDDEN' });
     expect((await presenceOf(userId, heroId)).presence.locationKey).toBe('silesia');
   });
 

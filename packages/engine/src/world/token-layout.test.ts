@@ -26,7 +26,7 @@ import { walkWorld } from './world-walk';
 import { PLAIN_WALK } from './world-walk-test-setup';
 
 const HERO = 'hero-1';
-const DOORS = [
+const PORTALS = [
   {
     board: 'camping',
     kind: 'homeland-gate',
@@ -42,7 +42,7 @@ const DOORS = [
 ] as const;
 
 function boardBeside(
-  { board, beside }: (typeof DOORS)[number],
+  { board, beside }: (typeof PORTALS)[number],
   game = productionGame(),
   choice: DrawnTokenChoice = 'DRAWN',
 ): ServerWorld {
@@ -51,7 +51,7 @@ function boardBeside(
   return withTokensLaidOut(world, choice);
 }
 
-function doorsOn({ map }: ServerWorld) {
+function portalsOn({ map }: ServerWorld) {
   const { tokens } = GameBoards.ofBoard(map);
   return tokensOnBoard(map)
     .filter(({ id }) => id !== HERO)
@@ -59,44 +59,47 @@ function doorsOn({ map }: ServerWorld) {
 }
 
 describe('REQ-GATE-038 the croupier lays the tokens that the drawing names', () => {
-  it.each(DOORS)('REQ-GATE-038 $kind stands on its drawn cell of $board', (door) => {
-    const world = boardBeside(door);
+  it.each(PORTALS)('REQ-GATE-038 $kind stands on its drawn cell of $board', (portal) => {
+    const world = boardBeside(portal);
 
-    expect(doorsOn(world)).toEqual([
+    expect(portalsOn(world)).toEqual([
       {
-        id: `${door.board}-map:${door.at.columnIndex}:${door.at.rowIndex}`,
-        kind: door.kind,
-        at: door.at,
+        id: `${portal.board}-map:${portal.at.columnIndex}:${portal.at.rowIndex}`,
+        kind: portal.kind,
+        at: portal.at,
       },
     ]);
   });
 
-  it.each(DOORS)('REQ-GATE-038 $board opened twice in a game holds one $kind', (door) => {
+  it.each(PORTALS)('REQ-GATE-038 $board opened twice in a game holds one $kind', (portal) => {
     const game = productionGame();
-    const first = doorsOn(boardBeside(door, game));
+    const first = portalsOn(boardBeside(portal, game));
 
-    const again = doorsOn(boardBeside(door, game));
+    const again = portalsOn(boardBeside(portal, game));
 
     expect(again).toEqual(first);
     expect(game.tokens.size).toBe(2);
   });
 
-  it.each(DOORS)('REQ-GATE-038 laying $kind twice places nothing and tells no event', (door) => {
-    const world = boardBeside(door);
-    const { tokenEvents } = GameBoards.ofBoard(world.map);
-    const before = doorsOn(world);
-    tokenEvents.drain();
+  it.each(PORTALS)(
+    'REQ-GATE-038 laying $kind twice places nothing and tells no event',
+    (portal) => {
+      const world = boardBeside(portal);
+      const { tokenEvents } = GameBoards.ofBoard(world.map);
+      const before = portalsOn(world);
+      tokenEvents.drain();
 
-    withTokensLaidOut(world, 'DRAWN');
+      withTokensLaidOut(world, 'DRAWN');
 
-    expect(doorsOn(world)).toEqual(before);
-    expect(tokenEvents.drain()).toEqual([]);
-  });
+      expect(portalsOn(world)).toEqual(before);
+      expect(tokenEvents.drain()).toEqual([]);
+    },
+  );
 
-  it.each(DOORS)('REQ-GATE-038 the stacks to save of $board hold only the hero', (door) => {
-    const world = boardBeside(door);
+  it.each(PORTALS)('REQ-GATE-038 the stacks to save of $board hold only the hero', (portal) => {
+    const world = boardBeside(portal);
 
-    expect(stacksToSave(world)).toMatchObject([{ at: door.beside, tokens: [{ id: HERO }] }]);
+    expect(stacksToSave(world)).toMatchObject([{ at: portal.beside, tokens: [{ id: HERO }] }]);
   });
 
   it('REQ-GATE-038 any drawn kind gets the id of its cell and its overrides', () => {
@@ -120,31 +123,31 @@ describe('REQ-GATE-038 the croupier lays the tokens that the drawing names', () 
   });
 });
 
-it.each(DOORS)('REQ-GATE-034 $board holds no $kind when its kind is off', (door) => {
+it.each(PORTALS)('REQ-GATE-034 $board holds no $kind when its kind is off', (portal) => {
   const heroOnly: THexobjectKey = 'hero';
 
-  const world = boardBeside(door, testGameOfKinds(heroOnly));
+  const world = boardBeside(portal, testGameOfKinds(heroOnly));
 
-  expect(doorsOn(world)).toEqual([]);
+  expect(portalsOn(world)).toEqual([]);
 });
 
-it.each(DOORS)('REQ-GATE-004 a step onto $kind is refused and costs no Will', (door) => {
-  const world = boardBeside(door);
-  exploreCells(world.map, door.at);
+it.each(PORTALS)('REQ-GATE-004 a step onto $kind is refused and costs no Will', (portal) => {
+  const world = boardBeside(portal);
+  exploreCells(world.map, portal.at);
   const run = runOf(world);
   const progress = structuredClone(run.progress);
 
-  const outcome = walkWorld(run, door.at, PLAIN_WALK);
+  const outcome = walkWorld(run, portal.at, PLAIN_WALK);
 
   expect(outcome).toMatchObject({ ok: false, code: 'NO_ROUTE', events: [] });
   expect(run.progress).toEqual(progress);
-  expect(heroCellOf(world)).toEqual(door.beside);
+  expect(heroCellOf(world)).toEqual(portal.beside);
 });
 
-describe('REQ-GATE-032 the client learns of a door only by sight', () => {
-  const [, silesia] = DOORS;
+describe('REQ-GATE-032 the client learns of a portal only by sight', () => {
+  const [, silesia] = PORTALS;
 
-  it('REQ-GATE-032 a door under fog is not in the projection', () => {
+  it('REQ-GATE-032 a portal under fog is not in the projection', () => {
     const world = boardBeside(silesia);
     hideCells(world.map, silesia.at);
 
@@ -153,62 +156,62 @@ describe('REQ-GATE-032 the client learns of a door only by sight', () => {
     expect(tokens.map(({ kind }) => kind)).toEqual(['hero']);
   });
 
-  it.each(DOORS)('REQ-GATE-032 a visible $kind shows no target board', (door) => {
-    const world = boardBeside(door);
-    exploreCells(world.map, door.at);
+  it.each(PORTALS)('REQ-GATE-032 a visible $kind shows no target board', (portal) => {
+    const world = boardBeside(portal);
+    exploreCells(world.map, portal.at);
 
     const { tokens } = projectWorldForClient(world, 'PLAYER');
 
     expect(tokens).toContainEqual({
-      id: `${door.board}-map:${door.at.columnIndex}:${door.at.rowIndex}`,
-      kind: door.kind,
-      coordinates: door.at,
+      id: `${portal.board}-map:${portal.at.columnIndex}:${portal.at.rowIndex}`,
+      kind: portal.kind,
+      coordinates: portal.at,
     });
   });
 });
 
 describe('REQ-GATE-043 the replacement stands in the place of the portal', () => {
-  const replaced = (door: (typeof DOORS)[number]) =>
-    boardBeside(door, productionGame(), 'REPLACEMENT');
+  const replaced = (portal: (typeof PORTALS)[number]) =>
+    boardBeside(portal, productionGame(), 'REPLACEMENT');
 
-  it.each(DOORS)('REQ-GATE-043 a tree with the same id stands for $kind', (door) => {
-    const world = replaced(door);
+  it.each(PORTALS)('REQ-GATE-043 a tree with the same id stands for $kind', (portal) => {
+    const world = replaced(portal);
 
-    expect(doorsOn(world)).toEqual([
+    expect(portalsOn(world)).toEqual([
       {
-        id: `${door.board}-map:${door.at.columnIndex}:${door.at.rowIndex}`,
+        id: `${portal.board}-map:${portal.at.columnIndex}:${portal.at.rowIndex}`,
         kind: 'tree',
-        at: door.at,
+        at: portal.at,
       },
     ]);
   });
 
-  it.each(DOORS)('REQ-GATE-043 a step onto the tree of $board is refused for free', (door) => {
-    const world = replaced(door);
-    exploreCells(world.map, door.at);
+  it.each(PORTALS)('REQ-GATE-043 a step onto the tree of $board is refused for free', (portal) => {
+    const world = replaced(portal);
+    exploreCells(world.map, portal.at);
     const run = runOf(world);
     const progress = structuredClone(run.progress);
 
-    const outcome = walkWorld(run, door.at, PLAIN_WALK);
+    const outcome = walkWorld(run, portal.at, PLAIN_WALK);
 
     expect(outcome).toMatchObject({ ok: false, code: 'NO_ROUTE', events: [] });
     expect(run.progress).toEqual(progress);
-    expect(heroCellOf(world)).toEqual(door.beside);
+    expect(heroCellOf(world)).toEqual(portal.beside);
   });
 
-  it.each(DOORS)('REQ-GATE-043 the tree of $board offers nothing to a hand', (door) => {
-    const world = replaced(door);
-    exploreCells(world.map, door.at);
+  it.each(PORTALS)('REQ-GATE-043 the tree of $board offers nothing to a hand', (portal) => {
+    const world = replaced(portal);
+    exploreCells(world.map, portal.at);
 
     const { tokens } = projectWorldSnapshot(world, 'PLAYER', []);
 
     expect(tokens.find(({ kind }) => kind === 'tree')?.options).toEqual([]);
   });
 
-  it.each(DOORS)('REQ-GATE-043 the stacks to save of $board hold no tree', (door) => {
-    const world = replaced(door);
+  it.each(PORTALS)('REQ-GATE-043 the stacks to save of $board hold no tree', (portal) => {
+    const world = replaced(portal);
 
-    expect(stacksToSave(world)).toMatchObject([{ at: door.beside, tokens: [{ id: HERO }] }]);
+    expect(stacksToSave(world)).toMatchObject([{ at: portal.beside, tokens: [{ id: HERO }] }]);
   });
 
   it('REQ-GATE-043 an entry without a replacement keeps its drawn token', () => {
@@ -240,7 +243,7 @@ describe('REQ-GATE-044 no other drawn token lies on a board', () => {
 
     withTokensLaidOut(world, choice);
 
-    expect(doorsOn(world).map(({ id }) => id)).toEqual(places);
+    expect(portalsOn(world).map(({ id }) => id)).toEqual(places);
   });
 });
 

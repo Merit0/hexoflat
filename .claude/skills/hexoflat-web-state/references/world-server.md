@@ -54,7 +54,7 @@ Delve scroll (D4, D8): before victory the portal returns through camp to the sav
 
 `VITE_DEV_BOARD_PANEL=true` enables the dev board panel with its model preview and server diagnostics. The Delves simulator tab and the recipe rule editor last exist at 63ddafa2.
 
-Return Scroll use on a world board is deleted (last at `9ee192ec`) and returns with the portal token group.
+Return Scroll use on a world board is deleted (last at `9ee192ec`) and returns with items. The portal token group is already back.
 Health comes from the server: `bindHealthListener` restores `hero` from every `progress` answer. The client never reports health (battle and respawn change it on the server); only the e2e hook `setHeroHealth` pushes a fixture. The heal effect of a world answer is deliberately not replayed.
 
 ## Effort step (D2c-2, 2026-11-25)

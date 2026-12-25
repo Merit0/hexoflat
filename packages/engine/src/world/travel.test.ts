@@ -135,8 +135,31 @@ describe('a gate on the server', () => {
     expect(
       travelWorld(runOf(startWorld), {
         kind: 'gate',
-        coordinates: { columnIndex: 0, rowIndex: 0 },
+        coordinates: heroCellOf(startWorld)!,
       }),
     ).toMatchObject({ ok: false, code: 'NOT_A_GATE' });
+  });
+
+  it('REQ-GATE-032 a cell outside the board answers HIDDEN', () => {
+    const world = createServerWorld('silesia', 'map', SEED, HERO, NO_GEAR, testGame());
+    const outside = { columnIndex: 0, rowIndex: 0 };
+
+    const outcome = travelWorld(runOf(world), { kind: 'gate', coordinates: outside });
+
+    expect(world.map.tileAt(outside)).toBeUndefined();
+    expect(outcome).toMatchObject({ ok: false, code: 'HIDDEN' });
+  });
+
+  it('REQ-GATE-032 a cell under fog gives one answer with and without a portal', () => {
+    const world = createServerWorld('silesia', 'map', SEED, HERO, NO_GEAR, testGame());
+    const spot = placeBeside(world, HEXOBJECT_KEYS.CAMPING_ENTRANCE);
+    hideCells(world.map, spot);
+    const withPortal = travelWorld(runOf(world), { kind: 'gate', coordinates: spot });
+    putTestToken(world.map, world.map.tileAt(spot)!, null);
+
+    const withoutPortal = travelWorld(runOf(world), { kind: 'gate', coordinates: spot });
+
+    expect(withPortal).toMatchObject({ ok: false, code: 'HIDDEN' });
+    expect(withoutPortal).toEqual(withPortal);
   });
 });

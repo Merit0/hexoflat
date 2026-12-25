@@ -1,17 +1,21 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { putObject, runOf } from '../chests/chest-test-setup';
 import { contentKey } from '../content/content-keys';
 import type * as ContentMap from '../content/content-map';
+import { EDimension } from '../dimensions/dimensions';
 import { EHexActionType } from '../enums/hex-action-type';
+import { HexObjectFactory } from '../factory/hex-object-factory';
 import { emptyInventoryState, mintItem } from '../inventory/inventory-state';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { LOCATION_DIMENSIONS } from '../registry/location-key';
 import { getHexNeighbors, hexDistance } from '../utils/hex-utils';
 import { canEnter, HERO_ARRIVAL } from '../world/cell-entry';
 import { projectWorldForClient, projectWorldSnapshot } from '../world/client-projection';
+import { AMBUSH } from '../world/engagement-test-setup';
 import { PORTAL_KINDS } from '../world/enabled-token-kinds';
 import { exploreCells, hideCells, isExplored } from '../world/exploration-test-setup';
 import { GameBoards } from '../world/game-boards';
-import { testGameOfKinds } from '../world/game-boards-test-setup';
+import { coverTestToken, testGameOfKinds } from '../world/game-boards-test-setup';
 import { heroCellOf } from '../world/hero-presence';
 import { createServerWorldWithoutHero, teleportHero } from '../world/hero-presence-test-setup';
 import { NO_GEAR } from '../world/hero-sight-test-setup';
@@ -49,6 +53,10 @@ beforeEach(() => {
   camp = boardWithPortal('camping', CAMP_PORTAL);
   silesia = boardWithPortal('silesia', SILESIA_PORTAL);
   teleportHero(silesia, BESIDE_SILESIA_PORTAL);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 function travelRun(world: ServerWorld): TravelRun {
@@ -125,6 +133,33 @@ describe('REQ-GATE-010 ENTER works beside the portal', () => {
 
     expect(refusal(hidden)).toBe('HIDDEN');
     expect(missing).toEqual(hidden);
+  });
+});
+
+describe('REQ-GATE-010 the portal is closed to the hero', () => {
+  it('REQ-GATE-010 an open battle is refused', () => {
+    silesia.engagement = AMBUSH;
+
+    expect(refusal(enter(travelRun(silesia), SILESIA_PORTAL))).toBe('BATTLE_OPEN');
+  });
+
+  it('REQ-GATE-010 a concealed portal is refused like a missing one', () => {
+    const { map } = silesia;
+    const targetId = 'concealed-portal';
+    removePortal(silesia, SILESIA_PORTAL);
+    const portal = HexObjectFactory.create(targetId, 'camping-entrance');
+    coverTestToken(map, map.tileAt(SILESIA_PORTAL)!, portal);
+    const interaction = { toolId: HANDS[0], targetId, action: EHexActionType.ENTER } as const;
+
+    const outcome = interact(travelRun(silesia), interaction);
+
+    expect(refusal(outcome)).toBe('HIDDEN');
+  });
+
+  it('REQ-GATE-010 a portal to a closed dimension is refused', () => {
+    vi.spyOn(LOCATION_DIMENSIONS, 'camping', 'get').mockReturnValue(EDimension.UNDERWORLD);
+
+    expect(refusal(enter(travelRun(silesia), SILESIA_PORTAL))).toBe('DIMENSION_RELATION_FORBIDDEN');
   });
 });
 
