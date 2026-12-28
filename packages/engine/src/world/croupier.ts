@@ -5,17 +5,29 @@ import type HexMapModel from '../map/models/hex-map-model';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { actorMayStandOn } from './actor-stand';
 import { deepFreeze } from '../utils/freeze/deep-freeze';
-import { acceptedTokenState, changedFields, TokenStateRefusedError } from './token-mutation';
+import {
+  acceptedTokenState,
+  changedFields,
+  initialTokenState,
+  TokenStateRefusedError,
+} from './token-mutation';
 import { BoardNotLoadedError, TokenRegistry } from './token-registry';
 import type { TokenEventSink } from './token-events';
 import type { TokenPlace } from './placement';
 
 export type TokenRefusal =
   | { readonly kind: 'REFUSED'; readonly code: 'TOKEN_CELL_TAKEN' | 'TOKEN_ID_TAKEN' }
+  | {
+      readonly kind: 'REFUSED';
+      readonly code: 'TOKEN_STATE_REFUSED';
+      readonly reasons: readonly string[];
+    }
   | { readonly kind: 'REFUSED'; readonly tokenKind: THexobjectKey };
 export type TokenPlacement = { readonly kind: 'PLACED' } | TokenRefusal;
 export type NewTokenPlacement<T extends THexobject> =
   { readonly kind: 'PLACED'; readonly token: T } | TokenRefusal;
+
+type Admission = { readonly kind: 'ADMITTED'; readonly state: THexobject } | TokenRefusal;
 
 const PLACED: TokenPlacement = { kind: 'PLACED' };
 
@@ -145,10 +157,11 @@ export class Croupier {
       return { kind: 'REFUSED', code: 'TOKEN_CELL_TAKEN' } as const;
     const a = HexObjectFactory.create(`play:t${this.nextSerial}`, key);
     const b = HexObjectFactory.create(`play:t${this.nextSerial + 1}`, key);
-    const refusal = this.placementRefusal(first, a) ?? this.placementRefusal(second, b);
-    if (refusal) return refusal;
-    this.putOn(first, a);
-    this.putOn(second, b);
+    const [checkedA, checkedB] = [this.admissionOf(first, a), this.admissionOf(second, b)];
+    if (checkedA.kind === 'REFUSED') return checkedA;
+    if (checkedB.kind === 'REFUSED') return checkedB;
+    this.admit(first, a, checkedA.state);
+    this.admit(second, b, checkedB.state);
     this.nextSerial += 2;
     this.placed(first, a);
     this.placed(second, b);
@@ -173,19 +186,28 @@ export class Croupier {
   }
 
   restoreToken(board: HexMapModel, at: IHexCoordinates, token: THexobject): TokenPlacement {
-    const refusal = this.placementRefusal({ board, at }, token);
-    if (refusal) return refusal;
-    this.putOn({ board, at }, token);
+    const checked = this.admissionOf({ board, at }, token);
+    if (checked.kind === 'REFUSED') return checked;
+    this.admit({ board, at }, token, checked.state);
     return PLACED;
   }
 
-  private placementRefusal({ board, at }: TokenPlace, token: THexobject): TokenRefusal | undefined {
+  private admissionOf({ board, at }: TokenPlace, token: THexobject): Admission {
     if (!this.enabledTokenKinds.has(token.hexobjectKey))
       return { kind: 'REFUSED', tokenKind: token.hexobjectKey };
     const registry = registryOf(board);
     if (registry.get(token.id)) return { kind: 'REFUSED', code: 'TOKEN_ID_TAKEN' };
-    if (!mayLieOn(registry, board, at, token)) return { kind: 'REFUSED', code: 'TOKEN_CELL_TAKEN' };
-    return undefined;
+    const checked = initialTokenState(token);
+    if (checked.kind === 'REFUSED')
+      return { kind: 'REFUSED', code: 'TOKEN_STATE_REFUSED', reasons: checked.reasons };
+    if (!mayLieOn(registry, board, at, checked.state))
+      return { kind: 'REFUSED', code: 'TOKEN_CELL_TAKEN' };
+    return { kind: 'ADMITTED', state: checked.state };
+  }
+
+  private admit(place: TokenPlace, token: THexobject, state: THexobject): void {
+    writeState(token, state);
+    this.putOn(place, token);
   }
 
   removeToken(board: HexMapModel, id: string): THexobject {

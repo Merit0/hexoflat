@@ -63,6 +63,7 @@
         "src/world/static-board-document.test.ts",
         "src/world/static-board-fog.test.ts",
         "src/world/static-board-state.characterization.test.ts",
+        "src/world/token-admission.test.ts",
         "src/world/token-cells.test.ts",
         "src/world/token-commands.static.test.ts",
         "src/world/token-commands.test.ts",

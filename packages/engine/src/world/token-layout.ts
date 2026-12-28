@@ -18,6 +18,7 @@ import { SaveDocumentInvalidError } from './save-document-error';
 import type { ServerWorld } from './server-world';
 import { boardCellsWithTokens } from './token-commands';
 import { drawnTokenId } from './token-ids';
+import { TokenStateRefusedError } from './token-mutation';
 import { TokenRegistry } from './token-registry';
 
 const DRAWN_TOKEN_CHOICES = ['DRAWN', 'REPLACEMENT'] as const;
@@ -80,7 +81,10 @@ function layTokens(world: ServerWorld, choice: DrawnTokenChoice): void {
   const croupier = croupierOf(map);
   for (const { at, token } of tokensToLay(world, choice)) {
     const placement = croupier.restoreToken(map, at, token);
-    if ('code' in placement && placement.code === 'TOKEN_CELL_TAKEN')
+    if (!('code' in placement)) continue;
+    if (placement.code === 'TOKEN_STATE_REFUSED')
+      throw new TokenStateRefusedError(token.id, placement.reasons);
+    if (placement.code === 'TOKEN_CELL_TAKEN')
       throw new SaveDocumentInvalidError(
         map.id,
         new Error(`drawn token ${token.id} finds its cell taken`),

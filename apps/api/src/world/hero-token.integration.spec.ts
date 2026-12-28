@@ -326,6 +326,35 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
         resource: { amount: 3, isAvailable: false },
       });
     });
+
+    it('REQ-TF-035 REQ-TF-039 the database keeps an admitted token and never a refused one', async () => {
+      const { userId, heroId, hero } = await newHeroIn('silesia');
+      const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+      const { mapId } = hero as Presence;
+      const at = await freeStep(userId, heroId);
+      const held = await readStoredWorld(kit.db, expeditionId, mapId);
+      const croupier = croupierOf(held.map);
+      const serial = croupier.nextTokenSerial;
+      const place = (quantity: number) =>
+        croupier.placeNewToken(held.map, at, (id) => ({
+          ...HexObjectFactory.create(id, 'rock'),
+          quantity,
+        }));
+
+      expect(place(0)).toEqual({
+        kind: 'REFUSED',
+        code: 'TOKEN_STATE_REFUSED',
+        reasons: ['quantity'],
+      });
+      expect(croupier.nextTokenSerial).toBe(serial);
+      const placed = place(3);
+      if (placed.kind === 'REFUSED') throw new Error('the rock was refused');
+      await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
+
+      const again = await readStoredWorld(kit.db, expeditionId, mapId);
+      expect(placed.token.id).toBe(`play:t${serial}`);
+      expect(tokenOnBoard(again.map, placed.token.id)).toEqual(placed.token);
+    });
   });
 
   it('REQ-HERO-04 a fresh hero stands nowhere', async () => {

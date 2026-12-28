@@ -83,22 +83,36 @@ function withChanges({ live, changed }: StateLevel, checked: Fields): Fields {
   );
 }
 
-export function acceptedTokenState(live: THexobject, next: THexobject): THexobject {
-  const { id, groupType } = live;
+type CheckedTokenState =
+  | { readonly kind: 'ACCEPTED'; readonly state: THexobject }
+  | { readonly kind: 'REFUSED'; readonly reasons: readonly string[] };
+
+function checkedTokenState(live: THexobject, next: THexobject): CheckedTokenState {
+  const { groupType } = live;
   const prototype = getPrototype(live.hexobjectKey);
   const { own, group } = levelsOf(live, next, prototype);
   const refused = [own, group].flatMap((level) => refusedFields(level, prototype));
-  if (refused.length) throw new TokenStateRefusedError(id, refused);
+  if (refused.length) return { kind: 'REFUSED', reasons: refused };
 
   const checked = savedTokenSchema.safeParse(next);
-  if (!checked.success)
-    throw new TokenStateRefusedError(
-      id,
-      checked.error.issues.map(({ path, message }) => path.join('.') || message),
-    );
+  if (!checked.success) {
+    const reasons = checked.error.issues.map(({ path, message }) => path.join('.') || message);
+    return { kind: 'REFUSED', reasons };
+  }
 
   const state = fieldsOf(checked.data);
   const accepted = withChanges(own, state);
   if (group.changed.length) accepted[groupType] = withChanges(group, fieldsOf(state[groupType]));
-  return accepted as unknown as THexobject;
+  return { kind: 'ACCEPTED', state: accepted as unknown as THexobject };
+}
+
+export function acceptedTokenState(live: THexobject, next: THexobject): THexobject {
+  const checked = checkedTokenState(live, next);
+  if (checked.kind === 'REFUSED') throw new TokenStateRefusedError(live.id, checked.reasons);
+  return checked.state;
+}
+
+export function initialTokenState(token: THexobject): CheckedTokenState {
+  const content = structuredClone(getPrototype(token.hexobjectKey));
+  return checkedTokenState({ ...content, id: token.id }, token);
 }
