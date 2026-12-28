@@ -26,6 +26,7 @@ import {
   writeServerDocument,
 } from '../expedition/expedition-store';
 import { deleteExploredKeys, readExploredKeys, writeExploredKeys } from './exploration-documents';
+import { deleteDrawnChanges, readDrawnChanges, writeDrawnChanges } from './drawn-token-documents';
 import {
   deleteSavedStacks,
   readSavedStacks,
@@ -77,6 +78,7 @@ export async function deleteWorldDocuments(
 ): Promise<void> {
   if (!mapIds.length) return;
   await deleteSavedStacks(tx, expeditionId, mapIds);
+  await deleteDrawnChanges(tx, expeditionId, mapIds);
   await deleteExploredKeys(tx, expeditionId, mapIds);
   await deleteServerDocuments(tx, expeditionId, mapIds.map(worldDocumentKey));
 }
@@ -105,6 +107,7 @@ export async function saveWorldDocument(tx: Tx, expeditionId: string, world: Ser
   game.croupier.restoreTokenSerial(source.croupier.nextTokenSerial);
   game.load(world);
   await writeSavedStacks(tx, expeditionId, world);
+  await writeDrawnChanges(tx, expeditionId, world);
   await writeExploredKeys(tx, expeditionId, world);
   const nextTokenSerial = game.croupier.nextTokenSerial;
   if (nextTokenSerial > (await loadedCounters.get(tx)!)) {
@@ -137,9 +140,10 @@ export async function loadWorldDocument(
     const game = await expeditionGame(tx, input.expeditionId);
     const stacks = await readSavedStacks(tx, input.expeditionId, input.mapId);
     const explored = await readExploredKeys(tx, input.expeditionId, input.mapId);
+    const drawnChanges = await readDrawnChanges(tx, input.expeditionId, input.mapId);
     return withTokensLaidOut(
       openBoard(
-        { kind: 'STORED', document, stacks, explored },
+        { kind: 'STORED', document, stacks, explored, drawnChanges },
         {
           heroId: input.heroId,
           sight,

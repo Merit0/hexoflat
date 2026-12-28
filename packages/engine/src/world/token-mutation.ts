@@ -4,7 +4,13 @@ import {
   type THexobjectPrototype,
 } from '../abstraction/hexobject-abstraction';
 import { getPrototype } from '../content/content-accessors';
-import { GROUP_STATE, ownsItsLock, savedTokenSchema, TOKEN_STATE } from './token-state';
+import {
+  GROUP_STATE,
+  ownsItsLock,
+  savedTokenSchema,
+  TOKEN_STATE,
+  type TokenStateDelta,
+} from './token-state';
 
 type Fields = Record<string, unknown>;
 
@@ -115,4 +121,38 @@ export function acceptedTokenState(live: THexobject, next: THexobject): THexobje
 export function initialTokenState(token: THexobject): CheckedTokenState {
   const content = structuredClone(getPrototype(token.hexobjectKey));
   return checkedTokenState({ ...content, id: token.id }, token);
+}
+
+function pick(fields: Fields, names: readonly string[]): Fields {
+  return Object.fromEntries(names.map((name) => [name, fields[name]]));
+}
+
+export function tokenStateDelta(from: THexobject, to: THexobject): TokenStateDelta | null {
+  const { own, group } = levelsOf(from, to, getPrototype(from.hexobjectKey));
+  if (!own.changed.length) return null;
+  const { groupType } = from;
+  const cleared = group.changed.filter((field) => group.next[field] === undefined);
+  const written = group.changed.filter((field) => !cleared.includes(field));
+  const state = {
+    ...pick(
+      own.next,
+      own.changed.filter((field) => field !== String(groupType)),
+    ),
+    ...(written.length ? { [groupType]: pick(group.next, written) } : {}),
+  };
+  return {
+    ...(Object.keys(state).length ? { state } : {}),
+    ...(cleared.length ? { cleared } : {}),
+  };
+}
+
+export function withTokenStateDelta(
+  from: THexobject,
+  { state = {}, cleared = [] }: TokenStateDelta,
+): THexobject {
+  const { groupType } = from;
+  const group = { ...fieldsOf(fieldsOf(from)[groupType]), ...fieldsOf(state[groupType]) };
+  for (const field of cleared) delete group[field];
+  const next = { ...from, ...state, [groupType]: group };
+  return acceptedTokenState(from, next);
 }

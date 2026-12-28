@@ -21,6 +21,7 @@ import { teleportHero } from '@hexoflat/engine/world/hero-presence-test-setup';
 import { NO_GEAR } from '@hexoflat/engine/world/hero-sight-test-setup';
 import type { Db } from '../db/db.module';
 import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
+import { readDrawnChanges } from './drawn-token-documents';
 import { readExploredKeys } from './exploration-documents';
 import { readSavedStacks } from './placement-documents';
 import { readStoredWorldHeader, saveWorldDocument } from './world-documents';
@@ -69,8 +70,9 @@ export async function findStoredWorld(
     if (!header) return null;
     const stacks = await readSavedStacks(tx, expeditionId, mapId);
     const explored = await readExploredKeys(tx, expeditionId, mapId);
+    const drawnChanges = await readDrawnChanges(tx, expeditionId, mapId);
     const world = openBoard(
-      { kind: 'STORED', document: header.document, stacks, explored },
+      { kind: 'STORED', document: header.document, stacks, explored, drawnChanges },
       { heroId: 'test-reader', sight: NO_GEAR, game: testGame() },
     );
     productionGame().load(world);

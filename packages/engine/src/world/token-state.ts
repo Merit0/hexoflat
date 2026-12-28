@@ -103,6 +103,34 @@ const tokenRecordSchema = z.discriminatedUnion('groupType', [
   }),
 ]);
 
+export interface TokenStateDelta {
+  readonly state?: Readonly<Record<string, unknown>>;
+  readonly cleared?: readonly string[];
+}
+
+export function tokenStateDeltaIssues(
+  hexobjectKey: THexobjectKey,
+  { state = {}, cleared = [] }: TokenStateDelta,
+): string[] {
+  const { groupType } = getPrototype(hexobjectKey);
+  if (groupType === EHexobjectGroup.HERO) return ['a hero is no drawn token'];
+  const groupState = GROUP_STATE[groupType];
+  const checked = z
+    .strictObject({ ...TOKEN_STATE, [groupType]: groupState.strict().optional() })
+    .safeParse(state);
+  const written = state[groupType];
+  const wrongCleared = cleared.filter(
+    (field, index) =>
+      !Object.hasOwn(groupState.shape, field) ||
+      cleared.indexOf(field) !== index ||
+      (isObject(written) && Object.hasOwn(written, field)),
+  );
+  return [
+    ...(checked.error?.issues.map(({ path, message }) => `${path.join('.')}: ${message}`) ?? []),
+    ...wrongCleared.map((field) => `cleared field: ${field}`),
+  ];
+}
+
 export type SavedToken = z.infer<typeof tokenRecordSchema>;
 
 function isObject(value: unknown): value is object {

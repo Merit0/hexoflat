@@ -380,7 +380,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       const explored = await readExploredKeys(tx, expeditionId, held.map.id);
       const game = testGame();
       const world = openBoard(
-        { kind: 'STORED', document: stored!.document, stacks, explored },
+        { kind: 'STORED', document: stored!.document, stacks, explored, drawnChanges: [] },
         { heroId, sight: { equip: {} }, game },
       );
       return game.tokens.stackAt(world.map, proofStep).map(({ id }) => id);

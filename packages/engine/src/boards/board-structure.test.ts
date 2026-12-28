@@ -39,7 +39,7 @@ function caveDocument(change: (board: BoardDocument) => void) {
 
 const loadDocument = (document: unknown) => () =>
   deserializeWorldDocument(
-    { document, stacks: [], explored: [] },
+    { document, stacks: [], explored: [], drawnChanges: [] },
     { sight: NO_GEAR, game: testGame() },
   );
 

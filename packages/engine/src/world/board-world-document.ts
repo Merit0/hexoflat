@@ -61,12 +61,14 @@ export function writeBoardWorld(world: ServerWorld): BoardWorldDocument {
 }
 
 export function readBoardWorld(
-  { document, stacks, explored }: SavedBoard,
+  { document, stacks, explored, drawnChanges }: SavedBoard,
   game: GameBoards,
 ): ServerWorld {
   const doc = boardWorldDocumentSchema.parse(document);
   if (locationRow(doc.locationKey).origin === 'static')
     throw new BoardDocumentError(`map ${doc.locationKey} does not open generated boards`);
+  if (drawnChanges.length)
+    throw new BoardDocumentError(`generated board ${doc.mapId} has no drawn tokens to change`);
   const isDelve = isDelveLocation(doc.locationKey);
   const map = boardFromJson(
     boardJsonOf(doc.board),

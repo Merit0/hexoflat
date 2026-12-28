@@ -20,7 +20,7 @@ const READER = { heroId: HERO, sight: NO_GEAR };
 
 function reopened(document: unknown): ServerWorld {
   return openBoard(
-    { kind: 'STORED', document, stacks: [], explored: [] },
+    { kind: 'STORED', document, stacks: [], explored: [], drawnChanges: [] },
     { ...READER, game: testGame() },
   );
 }
