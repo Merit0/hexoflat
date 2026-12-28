@@ -105,7 +105,7 @@ describe('REQ-BOARD-FOG-01 the fog policy sets the start of exploration', () => 
 
 describe('REQ-BOARD-FOG-02 a restore keeps what the hero has explored', () => {
   it.each([
-    ['silesia', { columnIndex: 12, rowIndex: 12 }],
+    ['silesia', { columnIndex: 13, rowIndex: 12 }],
     ['cave', { columnIndex: 9, rowIndex: 9 }],
   ] as const)('REQ-BOARD-FOG-02 %s restores the same explored cells', (key, target) => {
     const world = opened(catalogueBoardSource(key, `${key}-1`, 'seed'));

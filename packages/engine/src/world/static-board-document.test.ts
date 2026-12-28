@@ -24,8 +24,10 @@ import type { SavedBoard } from './saved-board';
 import { savedBoardOf } from './saved-board-test-setup';
 import { NO_GEAR } from './hero-sight-test-setup';
 import { productionGame, testGame } from './game-boards-test-setup';
-import { boardCellsWithTokens } from './token-commands';
-import { createServerWorld, teleportHero } from './hero-presence-test-setup';
+import { boardCellsWithTokens, tokensOnBoard } from './token-commands';
+import { createServerWorld, takeHeroAway, teleportHero } from './hero-presence-test-setup';
+import { DRAWN_TOKEN_KINDS } from './enabled-token-kinds';
+import { stacksToSave, withTokensLaidOut, type DrawnTokenChoice } from './token-layout';
 
 const HERO = 'hero-s3';
 const BESIDE_TREE = { columnIndex: 4, rowIndex: 5 };
@@ -243,5 +245,194 @@ describe('STATIC-BOARD:state tokens created during play (M6)', () => {
     placeAndRemove(camp);
     placeAndRemove(world);
     expect(ids).toEqual(['play:t1', 'play:t2', 'play:t3']);
+  });
+});
+
+const TREE = { columnIndex: 5, rowIndex: 5 };
+const ROCK = { columnIndex: 10, rowIndex: 2 };
+const TREE_AMONG_TREES = { columnIndex: 6, rowIndex: 10 };
+const BOTTLE = { columnIndex: 7, rowIndex: 5 };
+const drawnKinds = DRAWN_TOKEN_KINDS as Set<string>;
+
+function savedAt(at: IHexCoordinates): SavedBoard {
+  const world = silesia();
+  teleportHero(world, at);
+  return savedBoardOf(world);
+}
+
+function savedWithout(returnHex: IHexCoordinates): SavedBoard {
+  const world = silesia();
+  takeHeroAway(world);
+  world.returnHex = returnHex;
+  return savedBoardOf(world);
+}
+
+const reopened = (
+  saved: SavedBoard,
+  options: LoadOptions = {},
+  choice: DrawnTokenChoice = 'DRAWN',
+) => withTokensLaidOut(load(saved, options), choice);
+
+const savedAgain = (world: ServerWorld): SavedBoard => ({
+  ...savedBoardOf(world),
+  stacks: structuredClone(stacksToSave(world)),
+});
+
+const stackOn = ({ map }: ServerWorld, at: IHexCoordinates) =>
+  GameBoards.ofBoard(map)
+    .tokens.stackAt(map, at)
+    .map(({ id, hexobjectKey }) => ({ id, kind: hexobjectKey }));
+
+function openCellsBesidesHero(world: ServerWorld): IHexCoordinates[] {
+  const board = boardCellsWithTokens(world.map);
+  const hero = heroTileOn(world.map, HERO);
+  return board.cells
+    .filter((cell) => cell === hero || canEnter(cell, HERO_ARRIVAL, board))
+    .map(({ coordinates }) => coordinates);
+}
+
+const savedRock = (at: IHexCoordinates): SavedStack => ({
+  at,
+  tokens: [HexObjectFactory.create(`rock-${coordinateKey(at)}`, HEXOBJECT_KEYS.ROCK)],
+});
+
+describe('REQ-TF a saved hero whose cell the drawn tokens now block', () => {
+  it.each([
+    { kind: 'tree', at: TREE, choice: 'DRAWN' },
+    { kind: 'tree', at: TREE, choice: 'REPLACEMENT' },
+    { kind: 'rock', at: ROCK, choice: 'DRAWN' },
+    { kind: 'rock', at: ROCK, choice: 'REPLACEMENT' },
+  ] as const)(
+    'REQ-TF-001 REQ-TF-002 with $choice the $kind keeps its cell and the hero stands beside it',
+    ({ kind, at, choice }) => {
+      const world = reopened(savedAt(at), {}, choice);
+
+      expect(stackOn(world, at)).toEqual([{ id: `silesia-map:${coordinateKey(at)}`, kind }]);
+      expect(hexDistance(heroCellOf(world)!, at)).toBe(1);
+      expect(isExplored(world.map, heroCellOf(world)!)).toBe(true);
+    },
+  );
+
+  it('REQ-TF-004 of equally near cells the hero takes the lowest row, then the lowest column', () => {
+    const world = reopened(savedAt(TREE));
+    const near = openCellsBesidesHero(world)
+      .filter((at) => hexDistance(at, TREE) === 1)
+      .map(coordinateKey);
+
+    expect(near.length).toBeGreaterThan(1);
+    expect(coordinateKey(heroCellOf(world)!)).toBe('5:4');
+  });
+
+  it('REQ-TF-003 a hero among blocked cells takes the nearest open cell behind them', () => {
+    const world = reopened(savedAt(TREE_AMONG_TREES));
+    const distances = openCellsBesidesHero(world).map((at) => hexDistance(at, TREE_AMONG_TREES));
+
+    expect(Math.min(...distances)).toBe(2);
+    expect(hexDistance(heroCellOf(world)!, TREE_AMONG_TREES)).toBe(2);
+  });
+
+  it('REQ-TF-003 a redrawn cell among drawn trees sends the hero to the nearest open cell', () => {
+    const at = { columnIndex: 5, rowIndex: 7 };
+    const saved = savedAt(at);
+    redrawSilesia([{ at, symbol: '^' }]);
+
+    expect(coordinateKey(heroCellOf(reopened(saved))!)).toBe('4:7');
+  });
+
+  it('REQ-TF-003 the return cell of an absent hero moves out from among blocked cells', () => {
+    const { returnHex } = reopened(savedWithout(TREE_AMONG_TREES));
+
+    expect(hexDistance(returnHex!, TREE_AMONG_TREES)).toBe(2);
+  });
+});
+
+describe('REQ-TF-005 a saved hero on a legal cell', () => {
+  afterEach(() => {
+    drawnKinds.delete('health-bottle');
+  });
+
+  it('REQ-TF-005 a hero on a legal cell keeps it and reveals nothing more', () => {
+    const saved = savedAt(BESIDE_TREE);
+
+    const world = reopened(saved);
+
+    expect(heroCellOf(world)).toEqual(BESIDE_TREE);
+    expect(savedBoardOf(world).explored).toEqual(saved.explored);
+  });
+
+  it('REQ-TF-005 a hero shares a cell with a drawn token that lets actors stand', () => {
+    drawnKinds.add('health-bottle');
+    const create = HexObjectFactory.create.bind(HexObjectFactory);
+    vi.spyOn(HexObjectFactory, 'create').mockImplementation((id, key, overrides) =>
+      create(id, key === HEXOBJECT_KEYS.HEALTH_BOTTLE ? HEXOBJECT_KEYS.GRAVE : key, overrides),
+    );
+
+    const world = reopened(savedAt(BOTTLE));
+
+    expect(heroCellOf(world)).toEqual(BOTTLE);
+    expect(stackOn(world, BOTTLE).map(({ kind }) => kind)).toEqual(['hero', 'grave']);
+  });
+
+  it('REQ-TF-005 a hero keeps a cell with a saved token that lets actors stand', () => {
+    const grave = HexObjectFactory.create('grave', HEXOBJECT_KEYS.GRAVE);
+
+    const world = reopened(savedAt(BESIDE_TREE), {
+      stacks: [{ at: BESIDE_TREE, tokens: [grave] }],
+    });
+
+    expect(stackOn(world, BESIDE_TREE).map(({ kind }) => kind)).toEqual(['hero', 'grave']);
+  });
+});
+
+describe('REQ-TF a restore that moves the hero stays safe', () => {
+  it('REQ-TF-006 REQ-TF-010 one hero token and no token event come out of the move', () => {
+    const game = testGame();
+
+    const { map } = reopened(savedAt(TREE), { game });
+
+    const untouched = reopened(savedAt(BESIDE_TREE));
+    const ids = (board: ServerWorld['map']) =>
+      tokensOnBoard(board)
+        .map(({ id }) => id)
+        .sort();
+    expect(ids(map)).toEqual(ids(untouched.map));
+    expect(new Set(ids(map)).size).toBe(ids(map).length);
+    expect(ids(map).filter((id) => id === HERO)).toHaveLength(1);
+    expect(game.tokenEvents.peek()).toEqual([]);
+  });
+
+  it('REQ-TF-007 the same save gives the same cell and a new save keeps it', () => {
+    const saved = savedAt(TREE);
+    const first = reopened(structuredClone(saved));
+    const second = reopened(structuredClone(saved));
+
+    const third = reopened(savedAgain(first));
+
+    expect(heroCellOf(second)).toEqual(heroCellOf(first));
+    expect(savedAgain(second)).toEqual(savedAgain(first));
+    expect(savedAgain(third)).toEqual(savedAgain(first));
+  });
+
+  it('REQ-TF-008 without an open cell the save is refused', () => {
+    const stacks = openCellsBesidesHero(reopened(savedWithout(BESIDE_TREE))).map(savedRock);
+
+    expect(() => reopened(savedAt(TREE), { stacks })).toThrow(SaveDocumentInvalidError);
+  });
+
+  it('REQ-TF-008 the hero passes over cells that saved tokens block', () => {
+    const stacks = [savedRock({ columnIndex: 5, rowIndex: 4 })];
+
+    const world = reopened(savedAt(TREE), { stacks });
+
+    expect(coordinateKey(heroCellOf(world)!)).toBe('6:4');
+  });
+
+  it.each([
+    { cell: 'an ordinary cell', at: BESIDE_TREE },
+    { cell: 'the cell of a drawn tree', at: TREE },
+  ])('REQ-TF-009 a hero saved with a rock on $cell is a damaged save', ({ at }) => {
+    expect(() => reopened(savedAt(at), { stacks: [savedRock(at)] })).toThrow(
+      SaveDocumentInvalidError,
+    );
   });
 });

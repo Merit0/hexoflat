@@ -26,6 +26,7 @@ import {
   readServerDocument,
   writeServerDocument,
 } from '../expedition/expedition-store';
+import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
 import { createTestKit, envelope, type TestKit } from '../player/player-test-kit';
 import {
   deleteWorldDocuments,
@@ -43,7 +44,10 @@ import {
 } from './world-test-support';
 import { WorldService, worldResponseSchema, type WorldResponse } from './world.service';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
-import { clientWorldSnapshotSchema } from '@hexoflat/engine/world/server-world';
+import {
+  clientWorldSnapshotSchema,
+  type ClientWorldSnapshot,
+} from '@hexoflat/engine/world/server-world';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { fixtureTokenId } from '@hexoflat/engine/world/token-ids-test-setup';
 import {
@@ -157,6 +161,78 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const other = (await world.ensure(userId, heroId, 'camping')) as { boardId: string };
     expect(other.boardId).not.toBe(first.hero!.mapId);
     expect((await enter(userId, heroId, 'camping')).code).toBe('HERO_ELSEWHERE');
+  });
+
+  describe('REQ-TF a save whose hero stands where a drawn token now lies', () => {
+    const at = (columnIndex: number, rowIndex: number) => ({ columnIndex, rowIndex });
+
+    async function heroSavedAt(cell: IHexCoordinates) {
+      const { userId, heroId } = await kit.newPlayer();
+      const mapId = (await arrive(userId, heroId, 'silesia')).hero!.mapId;
+      const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+      await kit.db.transaction(async (tx) => {
+        const raw = await readServerDocument(tx, expeditionId, 'srv-placement');
+        const placement = JSON.parse(raw!) as {
+          boards: Record<string, Record<string, { id: string }[]>>;
+        };
+        const hero = Object.values(placement.boards[mapId])
+          .flat()
+          .find(({ id }) => id === heroId)!;
+        placement.boards[mapId] = { [coordinateKey(cell)]: [hero] };
+        await writeServerDocument(tx, expeditionId, 'srv-placement', JSON.stringify(placement));
+        const { progress } = await loadAggregatesForUpdate(tx, heroId, ['progress']);
+        await saveAggregate(tx, heroId, 'progress', progress!.revision, {
+          ...progress!.state,
+          presence: { ...progress!.state.presence!, coordinates: cell },
+        });
+      });
+      return { userId, heroId, expeditionId, mapId };
+    }
+
+    const served = async (userId: string, heroId: string) =>
+      (await world.snapshot(userId, heroId)) as ClientWorldSnapshot;
+
+    it.each([
+      { kind: 'tree', cell: at(5, 5), stands: at(5, 4) },
+      { kind: 'rock', cell: at(10, 2), stands: at(9, 1) },
+    ])(
+      'REQ-TF-001 REQ-TF-002 the save opens, the $kind keeps its cell and the hero stands beside it',
+      async ({ kind, cell, stands }) => {
+        const { userId, heroId, mapId } = await heroSavedAt(cell);
+
+        const first = await served(userId, heroId);
+        const again = await served(userId, heroId);
+
+        expect(servedHeroCell(first)).toEqual(stands);
+        expect(first.tokens.filter(({ id }) => id === heroId)).toHaveLength(1);
+        expect(first.tokens).toContainEqual(
+          expect.objectContaining({
+            id: `${mapId}:${coordinateKey(cell)}`,
+            kind,
+            coordinates: cell,
+          }),
+        );
+        expect(again.tokens).toEqual(first.tokens);
+      },
+    );
+
+    it('REQ-TF-006 REQ-TF-007 the next step starts from the new cell and is saved once', async () => {
+      const { userId, heroId, expeditionId, mapId } = await heroSavedAt(at(5, 5));
+
+      const moved = await send(userId, heroId, 'WORLD_MOVE_TO', { target: at(4, 4) });
+
+      expect(moved).toMatchObject({ result: 'applied', hero: { coordinates: at(4, 4) } });
+      const stacks = await kit.db.transaction((tx) => readSavedStacks(tx, expeditionId, mapId));
+      expect(stacks).toMatchObject([{ at: at(4, 4), tokens: [{ id: heroId }] }]);
+      expect(servedHeroCell(await served(userId, heroId))).toEqual(at(4, 4));
+    });
+
+    it('REQ-TF-005 a hero on an open cell keeps it', async () => {
+      const { userId, heroId } = await kit.newPlayer();
+      const { coordinates } = (await arrive(userId, heroId, 'silesia')).hero!;
+
+      expect(servedHeroCell(await served(userId, heroId))).toEqual(coordinates);
+    });
   });
 
   it('keeps the server maps away from the browser: it can neither read nor write them', async () => {

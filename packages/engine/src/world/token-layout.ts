@@ -7,7 +7,8 @@ import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interfac
 import type HexMapModel from '../map/models/hex-map-model';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { locationRow, type LocationKey } from '../registry/location-key';
-import { parseCoordinateKey } from '../utils/hex-utils';
+import { coordinateKey, parseCoordinateKey } from '../utils/hex-utils';
+import { actorMayStandOn } from './actor-stand';
 import { requireArrival } from './board-arrival';
 import { arrivalCellAt } from './cell-entry';
 import { DRAWN_TOKEN_KINDS } from './enabled-token-kinds';
@@ -19,7 +20,8 @@ import { boardCellsWithTokens } from './token-commands';
 import { drawnTokenId } from './token-ids';
 import { TokenRegistry } from './token-registry';
 
-export type DrawnTokenChoice = 'DRAWN' | 'REPLACEMENT';
+const DRAWN_TOKEN_CHOICES = ['DRAWN', 'REPLACEMENT'] as const;
+export type DrawnTokenChoice = (typeof DRAWN_TOKEN_CHOICES)[number];
 
 interface DrawnToken {
   readonly at: IHexCoordinates;
@@ -61,11 +63,22 @@ function tokenLayoutOf({ map, locationKey }: DrawnBoard, choice: DrawnTokenChoic
   return drawing ? layoutOfDrawing(drawing, map.id, choice) : [];
 }
 
+function tokensToLay(board: DrawnBoard, choice: DrawnTokenChoice): DrawnToken[] {
+  return tokenLayoutOf(board, choice).filter(({ drawnKind }) => DRAWN_TOKEN_KINDS.has(drawnKind));
+}
+
+export function cellsBlockedByDrawing(board: DrawnBoard): ReadonlySet<string> {
+  return new Set(
+    DRAWN_TOKEN_CHOICES.flatMap((choice) => tokensToLay(board, choice))
+      .filter(({ token }) => !actorMayStandOn(token, 'PLAYER'))
+      .map(({ at }) => coordinateKey(at)),
+  );
+}
+
 function layTokens(world: ServerWorld, choice: DrawnTokenChoice): void {
   const { map } = world;
   const croupier = croupierOf(map);
-  for (const { at, drawnKind, token } of tokenLayoutOf(world, choice)) {
-    if (!DRAWN_TOKEN_KINDS.has(drawnKind)) continue;
+  for (const { at, token } of tokensToLay(world, choice)) {
     const placement = croupier.restoreToken(map, at, token);
     if ('code' in placement && placement.code === 'TOKEN_CELL_TAKEN')
       throw new SaveDocumentInvalidError(

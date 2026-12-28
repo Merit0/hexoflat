@@ -8,7 +8,7 @@ import { LOCATION_KEYS, type LocationKey } from '../registry/location-key';
 import { MapRegistry } from '../registry/world-map-registry';
 import { engagementSchema } from '../squads/engagement';
 import { dropContextSchema } from '../tokens/drop-context';
-import { hexDistance } from '../utils/hex-utils';
+import { coordinateKey, hexDistance } from '../utils/hex-utils';
 import { buildServerWorld, worldDropContext, type ServerWorld } from './server-world';
 import { boardOwnerSchema } from './board-owner';
 import { explorerOf, type GameBoards } from './game-boards';
@@ -22,6 +22,7 @@ import { assertCatalogueConnectors } from '../content/boards/board-connectors';
 import { restoreStacks, type SavedStack } from './restore-placement';
 import { refuseMissingCell, restoreExplored, type SavedBoard } from './saved-board';
 import { boardCellsWithTokens } from './token-commands';
+import { cellsBlockedByDrawing } from './token-layout';
 
 const coordinatesSchema = z.object({
   columnIndex: z.number().int(),
@@ -85,17 +86,23 @@ export function requireWorldDocumentFormat(raw: unknown) {
   throw new SaveFormatUnsupportedError(format);
 }
 
-function standingCell(map: HexMapModel, at: IHexCoordinates): IHexCoordinates {
+type BlockedCells = ReadonlySet<string>;
+
+function standingCell(
+  map: HexMapModel,
+  at: IHexCoordinates,
+  blocked: BlockedCells,
+): IHexCoordinates {
   const board = boardCellsWithTokens(map);
-  if (canEnter(map.tileAt(at), HERO_ARRIVAL, board)) return at;
-  const nearest = map.cells
-    .filter((tile) => canEnter(tile, HERO_ARRIVAL, board))
-    .sort(
-      (a, b) =>
-        hexDistance(at, a.coordinates) - hexDistance(at, b.coordinates) ||
-        a.coordinates.rowIndex - b.coordinates.rowIndex ||
-        a.coordinates.columnIndex - b.coordinates.columnIndex,
-    )[0];
+  const open = map.cells.filter(
+    (tile) => canEnter(tile, HERO_ARRIVAL, board) && !blocked.has(coordinateKey(tile.coordinates)),
+  );
+  const nearest = open.sort(
+    (a, b) =>
+      hexDistance(at, a.coordinates) - hexDistance(at, b.coordinates) ||
+      a.coordinates.rowIndex - b.coordinates.rowIndex ||
+      a.coordinates.columnIndex - b.coordinates.columnIndex,
+  )[0];
   return nearest ? { ...nearest.coordinates } : at;
 }
 
@@ -114,25 +121,51 @@ function stacksWith(
     .filter(({ tokens }) => tokens.length > 0);
 }
 
-function restoreOnNewDrawing(
+interface RestoreContext {
+  readonly sight: HeroSight;
+  readonly blocked: BlockedCells;
+  readonly onMissingCell: (reason: string) => void;
+}
+
+function restoreMovedHeroes(
   map: HexMapModel,
-  { stacks, explored }: SavedBoard,
-  sight: HeroSight,
-  drop: (reason: string) => void,
+  stacks: readonly SavedStack[],
+  { sight, blocked, onMissingCell }: RestoreContext,
 ): void {
-  restoreExplored(map, explored, drop);
-  const objects = stacksWith(stacks, (token) => !isHeroToken(token));
-  restoreStacks(map, objects, drop);
   for (const { at: savedAt, tokens: heroes } of stacksWith(stacks, isHeroToken)) {
-    const at = standingCell(map, savedAt);
-    restoreStacks(map, [{ at, tokens: heroes }], drop);
+    const at = standingCell(map, savedAt, blocked);
+    restoreStacks(map, [{ at, tokens: heroes }], onMissingCell);
     explorerOf(map).reveal(cellsInSight(map, at, sight), 'arrival');
   }
 }
 
-function restoreOnSameDrawing(map: HexMapModel, { stacks, explored }: SavedBoard): void {
-  restoreExplored(map, explored, refuseMissingCell);
-  restoreStacks(map, stacks, refuseMissingCell);
+const withoutHeroes = (stacks: readonly SavedStack[]) =>
+  stacksWith(stacks, (token) => !isHeroToken(token));
+
+function restoreOnNewDrawing(
+  map: HexMapModel,
+  { stacks, explored }: SavedBoard,
+  ctx: RestoreContext,
+): void {
+  restoreExplored(map, explored, ctx.onMissingCell);
+  restoreStacks(map, withoutHeroes(stacks), ctx.onMissingCell);
+  restoreMovedHeroes(map, stacks, ctx);
+}
+
+function restoreOnSameDrawing(
+  map: HexMapModel,
+  { stacks, explored }: SavedBoard,
+  ctx: RestoreContext,
+): void {
+  const isBlocked = ({ at }: SavedStack) => ctx.blocked.has(coordinateKey(at));
+  const covered = stacks.filter(isBlocked);
+  restoreExplored(map, explored, ctx.onMissingCell);
+  restoreStacks(
+    map,
+    [...stacks.filter((stack) => !isBlocked(stack)), ...withoutHeroes(covered)],
+    ctx.onMissingCell,
+  );
+  restoreMovedHeroes(map, covered, ctx);
 }
 
 function loadStaticWorld(
@@ -153,8 +186,10 @@ function loadStaticWorld(
     { locationKey, worldSeed, sight: { equip: {} }, background: recipe.background, fogPolicy },
     created,
   );
-  if (drawingChanged) restoreOnNewDrawing(map, saved, sight, drop);
-  else restoreOnSameDrawing(map, saved);
+  const blocked = cellsBlockedByDrawing({ map, locationKey });
+  if (drawingChanged) restoreOnNewDrawing(map, saved, { sight, blocked, onMissingCell: drop });
+  else restoreOnSameDrawing(map, saved, { sight, blocked, onMissingCell: refuseMissingCell });
+  const returnMoves = returnHex && (drawingChanged || blocked.has(coordinateKey(returnHex)));
   return {
     locationKey,
     owner,
@@ -162,7 +197,7 @@ function loadStaticWorld(
     background,
     descriptor,
     dropContext,
-    returnHex: drawingChanged && returnHex ? standingCell(map, returnHex) : returnHex,
+    returnHex: returnMoves ? standingCell(map, returnHex, blocked) : returnHex,
     worldSeed,
     engagement,
     questEntrances: { ...doc.questEntrances },
