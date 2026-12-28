@@ -52,6 +52,10 @@
 <script setup lang="ts">
 import { computed, inject, onBeforeUnmount, ref, type CSSProperties } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useWorldMapStore } from '@/stores/world-map-store';
+import { useBannerMessageStore } from '@/stores/banner-message-store';
+import { teleportProjection } from '@/services/world/portal-projection';
+import { isCampLocation } from '@hexoflat/engine/registry/location-key';
 import { TOOL_RING } from '@/tool-ring/tool-ring';
 import { showsCounter } from '@/composables/item-counter';
 import { useHeroInventoryStore, type InventoryItem } from '@/stores/hero-inventory-store';
@@ -67,6 +71,8 @@ const props = defineProps<{
 onBeforeUnmount(hideItemTooltip);
 
 const inventoryStore = useHeroInventoryStore();
+const world = useWorldMapStore();
+const banner = useBannerMessageStore();
 const dragHandle = useInventoryDragHandle(() => props.item.id);
 
 const { t } = useI18n();
@@ -122,7 +128,19 @@ function onFocusOut({ currentTarget, relatedTarget }: FocusEvent) {
 
 function useTool() {
   isUseOpen.value = false;
-  ring?.place(props.item.id);
+  if (props.item.key !== HEXOBJECT_KEYS.HERO_PORTAL) {
+    ring?.place(props.item.id);
+    return;
+  }
+  const board = world.snapshot;
+  if (board && isCampLocation(board.locationKey))
+    return banner.showMessage(t('moveBlocked.scrollInCamp'));
+  if (!teleportProjection.value) return banner.showMessage(t('moveBlocked.teleportLocked'));
+  if (board?.tokens.some((token) => token.kind === HEXOBJECT_KEYS.HERO_PORTAL_ENDPOINT))
+    return banner.showMessage(t('moveBlocked.portalAlreadyOpen'));
+  const target = board?.cellOptions?.find((option) => option.toolId === props.item.id)?.cell;
+  if (!target) return banner.showMessage(t('moveBlocked.noPortalSpace'));
+  ring?.place(props.item.id, target);
 }
 
 function onPointerDown(e: PointerEvent) {

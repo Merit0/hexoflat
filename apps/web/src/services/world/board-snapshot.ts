@@ -94,7 +94,7 @@ export function parseBoardSnapshot(input: unknown): BoardSnapshot {
 
 type BoardUpdate = Pick<
   WorldCommandResult,
-  'hero' | 'revealed' | 'revealedTokens' | 'engagement'
+  'hero' | 'revealed' | 'revealedTokens' | 'engagement' | 'cellOptions'
 > & {
   reach: ReachTree;
 };
@@ -103,6 +103,7 @@ export interface HeldBoardUpdate {
   heroCell: Cell | null;
   revealed: BoardUpdate['revealed'];
   revealedTokens?: BoardUpdate['revealedTokens'];
+  cellOptions?: BoardUpdate['cellOptions'];
   reach: WorldReach;
 }
 
@@ -136,6 +137,7 @@ export function updateBoardSnapshot(board: BoardSnapshot, result: BoardUpdate): 
   );
   return readonly({
     ...board,
+    ...(result.cellOptions ? { cellOptions: result.cellOptions } : {}),
     reach,
     cells: revealed.size
       ? board.cells.map((cell) => revealed.get(coordinateKey(cell.coordinates)) ?? cell)
@@ -147,11 +149,12 @@ export function updateBoardSnapshot(board: BoardSnapshot, result: BoardUpdate): 
 }
 
 export function applyHeldUpdate(board: BoardSnapshot, update: HeldBoardUpdate): BoardSnapshot {
-  const { place, heroCell, revealed, revealedTokens, reach } = update;
+  const { place, heroCell, revealed, revealedTokens, reach, cellOptions } = update;
   return updateBoardSnapshot(board, {
     hero: heroCell && { ...place, coordinates: { ...heroCell } },
     revealed,
     revealedTokens,
+    cellOptions,
     reach: reachTreeOf(reach, heroCell ?? heroCellOn(board)),
   });
 }

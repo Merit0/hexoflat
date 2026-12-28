@@ -43,7 +43,7 @@ Plans: `docs/architecture/DUNGEON-GENERATOR-PLAN.md` (D0–D9) on top of `docs/B
 - `delve-access.content.ts` defines authored blocks by map and entrance id. The shared check rejects ENTER_DELVE and adds a blocked flag to the public projection without changing the hero’s record or cooldown. ENTER by hand (`enter-delve.ts`) follows these rules. The old `WORLD_TRAVEL` ignores them and blocks every delve (`everyDelveBlockedOn`, `world.service.ts`).
 - Only ENTER_DELVE and DESCEND_DELVE create a level (`createDelveWorld`, from the record: profile, level kind, seed). It lays the `entryObject` of the delve location (`cave-exit`) on `returnHex` and moves `returnHex` to a free cell beside it. Leaving, respawn and portals create none. Seed = `deriveStream(worldSeed of the surface, 'delve:<hero>:<entrance>:<counter>')`: the server secret keeps it unpredictable. `delveMapId` is UUID-shaped and new for each opening (token ids and stale-answer guards need that, and the API document key accepts only 36 characters).
 - An OPEN delve loads its level by `mapId` (`loadById`) and never compares `recipeVersion`. A missing document starts a new opening (`LEVEL_LOST`).
-- D4: the Return Scroll portal pair is deleted (last at `9ee192ec`). The portal token group is back; the scroll returns with items.
+- Hero Portal: the pair uses the same rules in a delve as on a surface board. Its origin is the exact level map id. The visit remains open while the hero is in camp.
 - Zero Will is never a defeat (R23, REQ-DELVE-020): no exhaustion, no arrival-hex rule. `WORLD_STEP` at 0 Will answers INSUFFICIENT_WILL; the hero moves by effort steps (below).
 - `willCapacityOf` clamps to `KNOWLEDGE_RULES.maxCapacity` (500) after all bonuses.
 - `world/travel-types.ts` holds the travel types so that `respawn` and `travel` do not import each other in a cycle.
@@ -91,7 +91,7 @@ Plans: `docs/architecture/DUNGEON-GENERATOR-PLAN.md` (D0–D9) on top of `docs/B
 ## Boss and exit portal (D8, 2026-11-27)
 
 - `cave-boss` v3 places a hidden `delve-exit-portal`. Closing a won battle on that level marks the open record only if the engagement included `profile.boss.squad`. The same answer emits `DELVE_BOSS_DEFEATED` and applies `reveal-object`; the board reply projects revealed cells.
-- The exit portal uses `WORLD_TRAVEL` and the internal `EXIT_BOSS_DELVE` command. Its free ENTER returns the hero beside the drawn entrance. Ascent retains the victory. The entrance exit or actual Return Scroll travel also closes as `BOSS`, releases the levels and discards their keys.
+- The exit portal uses `WORLD_TRAVEL` and the internal `EXIT_BOSS_DELVE` command. Its free ENTER returns the hero beside the drawn entrance. Ascent retains the victory. The entrance exit or actual Hero Portal travel also closes as `BOSS`, releases the levels and discards their keys.
 - Old boss boards load in place with no migration (G3/GG13 removed the legacy portal cover and the departure victory; no saved boss level below recipe version 3 existed).
 
 ## Effort step (D2c-1, 2026-11-25)
@@ -106,7 +106,7 @@ Plans: `docs/architecture/DUNGEON-GENERATOR-PLAN.md` (D0–D9) on top of `docs/B
 
 The level 1 entry puzzle (`secret-path`), its `entryPuzzle` profile settings and the `clear-fog` effect are deleted since H-1 (last at `167b9bfa`). They return on `Placement` + `Croupier`, and reveal cells only through `BoardExplorer.reveal`.
 
-A wrong choice after the hints persists the failed route until its final step places a squad with world vision 0. The placement preserves a way back. Leaving through the cave exit or Return Scroll after a wrong guess closes the entrance for the cooldown.
+A wrong choice after the hints persists the failed route until its final step places a squad with world vision 0. The placement preserves a way back. Leaving through the cave exit or Hero Portal after a wrong guess closes the entrance for the cooldown.
 
 - A static recipe has no `version`. Its schema version is the drawing hash and it has no `boardGeneration`. The static save stores reveal state and cell changes. Generated boards save their cells. `boardGeneration.hash` comes from `cellAnchoredTokenIds(map)`. New runtime placement uses `placeNewToken` and a single Croupier sequence per game, persisted separately from the boards. Battle still has its own participant ID sequence.
 

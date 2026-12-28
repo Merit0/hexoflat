@@ -1,3 +1,5 @@
+import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
+import { mintItem, emptyInventoryState } from '@hexoflat/engine/inventory/inventory-state';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, h, nextTick, watch, type App } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
@@ -106,6 +108,73 @@ afterEach(() => {
 });
 
 describe('REQ-GATE-016 ENTER shows only for the tool on the portal', () => {
+  it('REQ-RETURN-024 requests expiry once at the deadline across board updates', async () => {
+    vi.useFakeTimers();
+    try {
+      const expiry = { originId: 'play:t1', remainingMs: 300_000 };
+      const update = () =>
+        world.swapMap({
+          kind: 'updated',
+          served: { ...world.snapshot!, portalExpiry: { ...expiry } },
+        });
+      const refetch = vi.spyOn(world, 'refetchWorld').mockResolvedValue();
+      update();
+      await nextTick();
+      await vi.advanceTimersByTimeAsync(150_000);
+      update();
+      await nextTick();
+      await vi.advanceTimersByTimeAsync(149_999);
+      expect(sentCommands.some(({ command }) => command.type === 'WORLD_EXPIRE_PORTAL')).toBe(
+        false,
+      );
+      await vi.advanceTimersByTimeAsync(1);
+      expect(
+        sentCommands.filter(({ command }) => command.type === 'WORLD_EXPIRE_PORTAL'),
+      ).toHaveLength(1);
+      expect(refetch).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('REQ-RETURN-012 shows USE only at a server-approved cell under the scroll', async () => {
+    const stack = mintItem(emptyInventoryState(HERO), 'hero-portal', 10);
+    useHeroInventoryStore().items = [{ ...stack, slotKey: 'eq:weapon', isNew: false }];
+    world.swapMap({
+      kind: 'updated',
+      served: {
+        ...world.snapshot!,
+        cellOptions: [{ cell: FREE_CELL, toolId: stack.id, action: 'USE' }],
+      },
+    });
+    await nextTick();
+    expect(enterButton()).toBeNull();
+    ring.place(stack.id, FREE_CELL);
+    await nextTick();
+    expect(enterButton()?.dataset.action).toBe('USE');
+    expect(enterButton()?.textContent?.trim()).toBe(i18n.global.t('tool.use'));
+    ring.aim(CAMP_PORTAL);
+    await nextTick();
+    expect(enterButton()).toBeNull();
+  });
+
+  it('REQ-RETURN-013 gives the hand only ENTER at the camp endpoint', async () => {
+    const snapshot = world.snapshot!;
+    const portal = snapshot.tokens.find((token) => token.kind === 'homeland-gate')!;
+    const tokens = snapshot.tokens.map((token) =>
+      token === portal
+        ? {
+            ...token,
+            kind: 'hero-portal-endpoint',
+          }
+        : token,
+    );
+    world.swapMap({ kind: 'updated', served: { ...snapshot, tokens } });
+    await pointHandAt(CAMP_PORTAL);
+    expect(enterButton()?.dataset.action).toBe('ENTER');
+    expect(host.querySelectorAll('.token-action button')).toHaveLength(1);
+  });
+
   it('REQ-GATE-016 the hand on the portal shows ENTER with the existing label', async () => {
     await pointHandAt(CAMP_PORTAL);
 

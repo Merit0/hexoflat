@@ -25,12 +25,12 @@
         />
         <token-action-button
           v-if="shownTool && offered"
-          :key="offered.targetId"
+          :key="offered.action"
           :action="offered.action"
           :cell="shownTool.cell"
           :tile-width="screenTileSize.w"
           :tile-height="screenTileSize.h"
-          @act="interact"
+          @act="interact()"
         />
         <component
           :is="editor?.StaticBoardCoordinatesOverlay"

@@ -117,6 +117,17 @@ function foldQuest(
   };
 }
 
+function switchTeleport(progress: ProgressState, teleport: boolean): PlayerCommandOutcome {
+  if ((progress.teleport ?? false) === teleport) return { ok: true, changed: {}, events: [] };
+  return {
+    ok: true,
+    changed: { progress: { ...progress, teleport } },
+    events: [
+      { type: 'TELEPORT_SWITCHED', payload: { heroId: progress.knowledge.heroId, teleport } },
+    ],
+  };
+}
+
 function executeCore(
   aggregates: PlayerAggregates,
   command: PlayerCommand,
@@ -205,6 +216,8 @@ function executeCore(
       const acknowledged = ackGraveExitWarning(progress);
       return { ok: true, changed: acknowledged.changed, events: acknowledged.events };
     }
+    case 'SWITCH_TELEPORT':
+      return switchTeleport(progress, command.payload.teleport);
     case 'SWITCH_PORTALS': {
       const switched = switchPortals(progress, command.payload.portals);
       return { ok: true, changed: switched.changed, events: switched.events };

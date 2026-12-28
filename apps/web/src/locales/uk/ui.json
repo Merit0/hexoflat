@@ -14,7 +14,9 @@
     "devAddShield": "Dev: +1 щит",
     "freeShopRefresh": "Dev: безкоштовне оновлення крамниці",
     "toolRing": "Dev: кільце інструментів",
+    "teleport": "Телепорт",
     "portals": "Портали",
+    "devAddScrolls": "+10 сувоїв",
     "devAddCoins": "Dev: +500 монет",
     "tradeTab": "Увімкнути вкладку Обмін (експериментально)"
   },
@@ -38,6 +40,11 @@
     "kg": "кг"
   },
   "moveBlocked": {
+    "noPortalSpace": "Навколо героя немає вільного місця",
+    "teleportLocked": "Увімкніть телепорт у налаштуваннях",
+    "portalExpired": "Час дії порталу минув",
+    "portalAlreadyOpen": "Пара порталів уже відкрита",
+    "scrollInCamp": "У таборі не можна відкрити портал героя",
     "refused": "Не вдалося виконати дію.",
     "refusedWithCode": "Не вдалося виконати дію ({code}).",
     "panel": "Закрий Книгу Волі або натисни Escape, щоб рухатися",

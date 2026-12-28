@@ -1,3 +1,4 @@
+import { teleportProjection } from '@/services/world/portal-projection';
 import { computed, shallowRef, watch } from 'vue';
 import { resolveInventoryView } from '@hexoflat/engine/utils/inventory/traits-resolver';
 import {
@@ -122,7 +123,13 @@ export function resolveInventoryItemTooltip(
           (entry) => entry && resolveInventoryView(entry.key).equipSlot === equipSlot,
         )?.key
       : undefined;
-  const view = resolveItemTooltip(item.key, { equipped, compareWith, amount: item.amount, skills });
+  const view = resolveItemTooltip(item.key, {
+    equipped,
+    compareWith,
+    amount: item.amount,
+    skills,
+    teleport: teleportProjection.value,
+  });
   return withToken(view, item.token);
 }
 

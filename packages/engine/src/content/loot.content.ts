@@ -129,8 +129,8 @@ export const LOOT_CONTENT = {
     },
   },
 
-  [HEXOBJECT_KEYS.RETURN_SCROLL]: {
-    hexobjectKey: HEXOBJECT_KEYS.RETURN_SCROLL,
+  [HEXOBJECT_KEYS.HERO_PORTAL]: {
+    hexobjectKey: HEXOBJECT_KEYS.HERO_PORTAL,
     dimension: EDimension.HEAVEN,
     sharedWith: 'all',
     tags: ['portal', 'rare'],
@@ -138,7 +138,7 @@ export const LOOT_CONTENT = {
     actorStands: false,
     placement: { terrain: 'PASSABLE' },
     isInteractable: true,
-    title: 'Return Scroll',
+    title: 'Hero Portal',
     subtitle: 'Opens a portal home',
     description: 'A one-use scroll. Use it next to you to open a portal to the camp.',
     coinPrice: 60,
@@ -147,17 +147,17 @@ export const LOOT_CONTENT = {
     actions: {
       [EHexActionType.USE]: {
         label: 'Use',
-        requiredTool: HEXOBJECT_KEYS.RETURN_SCROLL,
+        requiredTool: HEXOBJECT_KEYS.HERO_PORTAL,
       },
     },
     loot: {
-      name: 'Return Scroll',
+      name: 'Hero Portal',
       amount: 1,
       tokenType: { kind: ETokenType.SPARK, boss: false },
       usePrice: 10,
       traits: {
         stackable: true,
-        stackKey: HEXOBJECT_KEYS.RETURN_SCROLL,
+        stackKey: HEXOBJECT_KEYS.HERO_PORTAL,
         maxStack: 50,
         weightKG: 0.05,
       },

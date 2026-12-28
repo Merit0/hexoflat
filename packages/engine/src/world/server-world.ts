@@ -125,6 +125,18 @@ export const clientWorldSnapshotSchema = z.strictObject({
   boardId: z.string().min(1),
   cells: z.array(clientCellViewSchema),
   tokens: z.array(clientTokenViewSchema),
+  portalExpiry: z
+    .strictObject({ originId: z.string().min(1), remainingMs: z.number().int().nonnegative() })
+    .optional(),
+  cellOptions: z
+    .array(
+      z.strictObject({
+        toolId: z.string().min(1),
+        action: z.literal('USE'),
+        cell: cellCoordinatesSchema,
+      }),
+    )
+    .optional(),
   tools: z.array(
     z.strictObject({
       id: z.string().min(1),

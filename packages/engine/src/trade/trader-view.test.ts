@@ -15,7 +15,7 @@ const APPROVED_SELL_PRICES: Partial<Record<THexobjectKey, number>> = {
   [HEXOBJECT_KEYS.SHIELD]: 16,
   [HEXOBJECT_KEYS.AXE]: 24,
   [HEXOBJECT_KEYS.PICKAXE]: 24,
-  [HEXOBJECT_KEYS.RETURN_SCROLL]: 24,
+  [HEXOBJECT_KEYS.HERO_PORTAL]: 24,
   [HEXOBJECT_KEYS.SWORD]: 200,
 };
 
@@ -36,7 +36,7 @@ describe('sellUnitPrice', () => {
     const stingy = { ...ILVA, sellRate: { num: 1, den: 100 } };
     expect(sellUnitPrice(stingy, HEXOBJECT_KEYS.HEALTH_BOTTLE)).toBe(1);
     const third = { ...ILVA, sellRate: { num: 1, den: 3 } };
-    expect(sellUnitPrice(third, HEXOBJECT_KEYS.RETURN_SCROLL)).toBe(20);
+    expect(sellUnitPrice(third, HEXOBJECT_KEYS.HERO_PORTAL)).toBe(20);
     expect(sellUnitPrice(third, HEXOBJECT_KEYS.SHIELD)).toBe(13);
   });
 });

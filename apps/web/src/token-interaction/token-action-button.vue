@@ -20,7 +20,7 @@ import type { TokenAction } from '@hexoflat/engine/token-interaction/analyse-int
 import { calcHexPixelPosition } from '@hexoflat/engine/utils/hex-utils';
 
 const props = defineProps<{
-  action: TokenAction;
+  action: TokenAction | 'USE';
   cell: Readonly<IHexCoordinates>;
   tileWidth: number;
   tileHeight: number;
@@ -28,8 +28,9 @@ const props = defineProps<{
 const emit = defineEmits<{ act: [] }>();
 const { t } = useI18n();
 
-const labels = computed<Record<TokenAction, string>>(() => ({
+const labels = computed<Record<typeof props.action, string>>(() => ({
   ENTER: t('itemTooltip.capability.enter'),
+  USE: t('tool.use'),
 }));
 const label = computed(() => labels.value[props.action]);
 const position = computed(() =>

@@ -2,6 +2,7 @@ import { applyWalk } from '@/services/world/apply-walk';
 import {
   heroCellOn,
   updateBoardSnapshot,
+  parseBoardSnapshot,
   type BoardSnapshot,
 } from '@/services/world/board-snapshot';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
@@ -44,6 +45,14 @@ export function applyWorldResultAction(
   if (result.replayed && !travelling) {
     void host.refetchWorld();
     return null;
+  }
+  if (result.ok && !travelling && result.touched?.length) {
+    installTravelledWorlds(result);
+    const changed = result.touched.find(({ locationKey }) => locationKey === board.locationKey);
+    if (changed) {
+      host.swapMap({ kind: 'refetched', served: parseBoardSnapshot(changed.world) });
+      return null;
+    }
   }
   if (result.ok && !travelling) {
     const served = result.walk ? applyWalk(board, result) : updateBoardSnapshot(board, result);

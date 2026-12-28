@@ -4,7 +4,7 @@ import { showsCounter } from './item-counter';
 
 describe('showsCounter', () => {
   it('gives every stackable item a counter, like Will has, even a stack of one', () => {
-    for (const key of [K.COINS, K.HEALTH_BOTTLE, K.RETURN_SCROLL]) {
+    for (const key of [K.COINS, K.HEALTH_BOTTLE, K.HERO_PORTAL]) {
       expect(showsCounter({ key })).toBe(true);
     }
   });

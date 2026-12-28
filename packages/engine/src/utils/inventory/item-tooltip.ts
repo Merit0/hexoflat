@@ -22,12 +22,7 @@ import type { THeroToolKey } from '../../content/equipment.content';
 import type { THexobjectKey } from '../../registry/hexobjects-registry';
 import { HEXOBJECT_KEYS } from '../../registry/hexobjects-registry';
 import type { SkillId } from '../../skills/skill-content';
-import {
-  getPortalAbility,
-  getPortalBaseCost,
-  getPortalSkillId,
-  type SkillRanks,
-} from '../../skills/skill-rules';
+import { getPortalSkillId, type SkillRanks } from '../../skills/skill-rules';
 import { resolveInventoryView } from './traits-resolver';
 import { EHexActionType } from '../../enums/hex-action-type';
 import { strikeHeartsOf, toolActionOf } from '../../tokens/tool-action';
@@ -81,6 +76,7 @@ export interface ItemTooltipOptions {
   compareWith?: THexobjectKey;
   amount?: number;
   skills?: SkillRanks;
+  teleport?: boolean;
 }
 
 const CAPABILITY_BY_TOOL_ACTION: Partial<Record<EHexActionType, TooltipCapability>> = {
@@ -159,12 +155,12 @@ function capabilitiesOf(key: THexobjectKey, group: EHexobjectGroup): TooltipCapa
   ];
 }
 
-function useWillOf(key: THexobjectKey, skills: SkillRanks = {}): TooltipWillUse | undefined {
-  if (key === HEXOBJECT_KEYS.RETURN_SCROLL) {
-    const portal = getPortalAbility(skills);
+function useWillOf(key: THexobjectKey, teleport?: boolean): TooltipWillUse | undefined {
+  if (key === HEXOBJECT_KEYS.HERO_PORTAL) {
+    const will = usePriceOf(key);
+    if (!will) throw new Error('HERO_PORTAL_PRICE_MISSING');
     const skillId = getPortalSkillId() ?? undefined;
-    if (portal.unlocked) return { kind: 'cost', will: portal.willCost, skillId };
-    return { kind: 'locked', will: getPortalBaseCost() ?? 0, skillId };
+    return { kind: teleport ? 'cost' : 'locked', will, skillId };
   }
   const cost = usePriceOf(key) ?? 0;
   return cost > 0 ? { kind: 'cost', will: cost } : undefined;
@@ -197,7 +193,7 @@ export function resolveItemTooltip(
     equipped: options.equipped ?? false,
     headline,
     capabilities: capabilitiesOf(key, view.group),
-    use: useWillOf(key, options.skills),
+    use: useWillOf(key, options.teleport),
     shields: getShieldPoints(key),
     hearts: getHeartPoints(key),
     footer: {

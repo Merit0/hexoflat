@@ -1,4 +1,4 @@
-import type { ClientCellView } from '@hexoflat/engine/world/server-world';
+import type { ClientCellView, ClientWorldSnapshot } from '@hexoflat/engine/world/server-world';
 import type { ClientTokenEvent } from '@hexoflat/engine/world/client-token-events';
 import { io, type Socket } from 'socket.io-client';
 
@@ -25,6 +25,7 @@ export interface PlayerCommandResponse {
 }
 
 export interface WorldCommandResponse extends PlayerCommandResponse {
+  cellOptions?: ClientWorldSnapshot['cellOptions'];
   tokenEvents?: ClientTokenEvent[];
   revealed: Extract<ClientCellView, { kind: 'revealed' }>[];
   effects: { kind: string; [field: string]: unknown }[];

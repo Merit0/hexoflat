@@ -1,3 +1,4 @@
+import { settleReturnPair } from '../hero-portal/pair';
 import type { ProgressState } from '../aggregates/progress-state';
 import type { DomainEvent } from '../commands/types';
 import { discardClosedDelveKeys } from '../delves/delve-keys';
@@ -23,6 +24,7 @@ interface BoardChange {
   readonly arrival: IHexCoordinates;
   readonly leftAt: IHexCoordinates;
   readonly via: TravelVia['kind'] | 'portal';
+  readonly portalId?: string;
   readonly progress: ProgressState;
   readonly inventory: InventoryState;
   readonly events: DomainEvent[];
@@ -53,9 +55,22 @@ function countsAsTrip(kind: BoardKind): boolean {
 }
 
 export function changeBoard(
-  { world: departed, heroId }: TravelRun,
-  { to, destination, arrival, leftAt, via, progress, inventory, events, effects }: BoardChange,
+  run: TravelRun,
+  {
+    to,
+    destination,
+    arrival,
+    leftAt,
+    via,
+    portalId,
+    progress,
+    inventory,
+    events,
+    effects,
+  }: BoardChange,
 ): TravelArrival {
+  const { world: departed, heroId } = run;
+  settleReturnPair(run, progress, events, destination.map.id, portalId);
   departed.returnHex = { ...leftAt };
   const { revealCount } = explorerOf(destination.map);
   moveHero(destination, { id: heroId, sight: inventory }, arrival);

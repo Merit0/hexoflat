@@ -1,3 +1,5 @@
+import type { ProgressState } from '../aggregates/progress-state';
+import { cellOptions, portalOptions } from '../hero-portal/options';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { boardKeepsFog, type FogBoard } from './board-fog';
 import type { ClientEngagement, Engagement } from '../squads/engagement';
@@ -114,9 +116,14 @@ function withOptions(
   tokens: readonly Omit<ClientTokenView, 'options'>[],
   tools: readonly ActorTool[],
   handItems: HandItems,
+  mapId: string,
+  pair?: ProgressState['returnPair'],
 ): ClientTokenView[] {
   const slotTokens = slotTokensOf(tools, handItems);
-  return tokens.map((token) => ({ ...token, options: interactionOptions(token.kind, slotTokens) }));
+  return tokens.map((token) => {
+    const options = interactionOptions(token.kind, slotTokens);
+    return { ...token, options: portalOptions(token, mapId, pair, options) };
+  });
 }
 
 function actorToolsOn(map: HexMapModel): readonly ActorTool[] {
@@ -129,6 +136,7 @@ export function revealedTokensOf(
   cells: readonly IHexCoordinates[],
   view: BoardView,
   handItems: HandItems,
+  progress?: ProgressState,
 ): ClientTokenView[] {
   const board = projectedBoardOf(world, view);
   if (board !== 'FOGGED') return [];
@@ -137,7 +145,7 @@ export function revealedTokensOf(
   const tokens = visibleTokensOf(map, board).filter(({ coordinates }) =>
     revealed.has(coordinateKey(coordinates)),
   );
-  return withOptions(tokens, actorToolsOn(map), handItems);
+  return withOptions(tokens, actorToolsOn(map), handItems, map.id, progress?.returnPair);
 }
 
 export function projectWorldForClient(world: ServerWorld, view: BoardView) {
@@ -171,8 +179,16 @@ export function projectWorldSnapshot(
   view: BoardView,
   reach: WorldReach,
   handItems: HandItems = BARE_HANDS,
+  progress?: ProgressState,
 ) {
   const projected = projectWorldForClient(world, view);
-  const tokens = withOptions(projected.tokens, projected.tools, handItems);
-  return { ...projected, tokens, reach };
+  const tokens = withOptions(
+    projected.tokens,
+    projected.tools,
+    handItems,
+    world.map.id,
+    progress?.returnPair,
+  );
+  const options = progress ? cellOptions(world, progress, handItems) : [];
+  return { ...projected, tokens, reach, ...(options.length ? { cellOptions: options } : {}) };
 }

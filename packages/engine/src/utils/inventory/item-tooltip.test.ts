@@ -84,25 +84,26 @@ describe('resolveItemTooltip', () => {
 });
 
 describe('resolveItemTooltip Will price of use', () => {
-  it('prices the Return Scroll by the Teleport skill rank', () => {
-    expect(
-      resolveItemTooltip(HEXOBJECT_KEYS.RETURN_SCROLL, { skills: { a_teleport: 1 } }).use,
-    ).toEqual({
+  it('REQ-RETURN-002 prices the Hero Portal by content when teleport is enabled', () => {
+    expect(resolveItemTooltip(HEXOBJECT_KEYS.HERO_PORTAL, { teleport: true }).use).toEqual({
       kind: 'cost',
       will: 10,
       skillId: 'a_teleport',
     });
     expect(
-      resolveItemTooltip(HEXOBJECT_KEYS.RETURN_SCROLL, { skills: { a_teleport: 10 } }).use,
+      resolveItemTooltip(HEXOBJECT_KEYS.HERO_PORTAL, {
+        teleport: true,
+        skills: { a_teleport: 10 },
+      }).use,
     ).toEqual({
       kind: 'cost',
-      will: 1,
+      will: 10,
       skillId: 'a_teleport',
     });
   });
 
-  it('marks the Return Scroll as locked and shows the first-rank price without the Teleport skill', () => {
-    expect(resolveItemTooltip(HEXOBJECT_KEYS.RETURN_SCROLL).use).toEqual({
+  it('REQ-RETURN-002 marks the Hero Portal as locked when teleport is disabled', () => {
+    expect(resolveItemTooltip(HEXOBJECT_KEYS.HERO_PORTAL).use).toEqual({
       kind: 'locked',
       will: 10,
       skillId: 'a_teleport',
@@ -115,9 +116,9 @@ describe('resolveItemTooltip Will price of use', () => {
 });
 
 describe('resolveItemTooltip tokenType', () => {
-  it('marks camp gear as plain idol and the return scroll as spark', () => {
+  it('marks camp gear as plain idol and Hero Portal as spark', () => {
     expect(resolveItemTooltip(HEXOBJECT_KEYS.SWORD).lightName).toBe('idol');
     expect(resolveItemTooltip(HEXOBJECT_KEYS.HEALTH_BOTTLE).lightName).toBe('idol');
-    expect(resolveItemTooltip(HEXOBJECT_KEYS.RETURN_SCROLL).lightName).toBe('spark');
+    expect(resolveItemTooltip(HEXOBJECT_KEYS.HERO_PORTAL).lightName).toBe('spark');
   });
 });

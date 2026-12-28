@@ -162,7 +162,7 @@ test.describe('stash', { tag: ['@hero'] }, () => {
         { key: K.shield, amount: 1 },
         { key: K.axe, amount: 1 },
         { key: K.pickaxe, amount: 1 },
-        { key: K.returnScroll, amount: 50 },
+        { key: K.heroPortal, amount: 50 },
       ]);
       await stash.givenStash([{ key: K.shield, amount: 1 }]);
 

@@ -78,6 +78,24 @@ export const CONSTRUCTION_CONTENT = {
     },
   },
 
+  [HEXOBJECT_KEYS.HERO_PORTAL_ENDPOINT]: {
+    hexobjectKey: HEXOBJECT_KEYS.HERO_PORTAL_ENDPOINT,
+    dimension: EDimension.HEAVEN,
+    sharedWith: 'all',
+    tags: ['portal'],
+    groupType: EHexobjectGroup.CONSTRUCTION,
+    placement: { terrain: 'ground', avoidExit: true },
+    isInteractable: true,
+    title: 'Hero Portal',
+    subtitle: 'Way home',
+    description: 'A passage between the camp and the place where the scroll was used.',
+    collision: EHexCollision.SOLID,
+    spritePath: '/hex-assets/hex-constructs/hero-portal/portal-runes-frame.png',
+    construction: { integrity: 1000, isLocked: false },
+    actions: {
+      [EHexActionType.ENTER]: { label: 'Enter', requiredTool: HEXOBJECT_KEYS.HAND, willCost: 0 },
+    },
+  },
   ...DELVE_CONSTRUCTION_CONTENT,
 
   [HEXOBJECT_KEYS.HOMELAND_GATE]: {

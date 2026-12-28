@@ -6,6 +6,7 @@ import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-regis
 import { actorMayStandOn } from './actor-stand';
 import { BoardNotLoadedError, TokenRegistry } from './token-registry';
 import type { TokenEventSink } from './token-events';
+import type { TokenPlace } from './placement';
 
 export type TokenRefusal =
   | { readonly kind: 'REFUSED'; readonly code: 'TOKEN_CELL_TAKEN' | 'TOKEN_ID_TAKEN' }
@@ -133,25 +134,52 @@ export class Croupier {
     return { kind: 'PLACED', token };
   }
 
+  placeNewPair(first: TokenPlace, second: TokenPlace, key: THexobjectKey) {
+    if (first.board.id === second.board.id)
+      return { kind: 'REFUSED', code: 'TOKEN_CELL_TAKEN' } as const;
+    const a = HexObjectFactory.create(`play:t${this.nextSerial}`, key);
+    const b = HexObjectFactory.create(`play:t${this.nextSerial + 1}`, key);
+    const refusal = this.placementRefusal(first, a) ?? this.placementRefusal(second, b);
+    if (refusal) return refusal;
+    this.putOn(first, a);
+    this.putOn(second, b);
+    this.nextSerial += 2;
+    this.placed(first, a);
+    this.placed(second, b);
+    return { kind: 'PLACED', first: a, second: b } as const;
+  }
+
   placeHero(board: HexMapModel, at: IHexCoordinates, heroId: string): TokenPlacement {
     return this.placeToken(board, at, HexObjectFactory.create(heroId, HEXOBJECT_KEYS.HERO));
   }
 
   placeToken(board: HexMapModel, at: IHexCoordinates, token: THexobject): TokenPlacement {
     const placement = this.restoreToken(board, at, token);
-    if (placement.kind === 'PLACED')
-      this.events.push({
-        type: 'TOKEN_PLACED',
-        payload: { tokenId: token.id, boardId: board.id, at: { ...at } },
-      });
+    if (placement.kind === 'PLACED') this.placed({ board, at }, token);
     return placement;
   }
 
+  private placed({ board, at }: TokenPlace, token: THexobject): void {
+    this.events.push({
+      type: 'TOKEN_PLACED',
+      payload: { tokenId: token.id, boardId: board.id, at: { ...at } },
+    });
+  }
+
   restoreToken(board: HexMapModel, at: IHexCoordinates, token: THexobject): TokenPlacement {
+    const refusal = this.placementRefusal({ board, at }, token);
+    if (refusal) return refusal;
+    this.putOn({ board, at }, token);
+    return PLACED;
+  }
+
+  private placementRefusal({ board, at }: TokenPlace, token: THexobject): TokenRefusal | undefined {
     if (!this.enabledTokenKinds.has(token.hexobjectKey))
       return { kind: 'REFUSED', tokenKind: token.hexobjectKey };
-    if (registryOf(board).get(token.id)) return { kind: 'REFUSED', code: 'TOKEN_ID_TAKEN' };
-    return this.putOn(board, at, token);
+    const registry = registryOf(board);
+    if (registry.get(token.id)) return { kind: 'REFUSED', code: 'TOKEN_ID_TAKEN' };
+    if (!mayLieOn(registry, board, at, token)) return { kind: 'REFUSED', code: 'TOKEN_CELL_TAKEN' };
+    return undefined;
   }
 
   removeToken(board: HexMapModel, id: string): THexobject {
@@ -163,13 +191,14 @@ export class Croupier {
 
   moveToken(board: HexMapModel, id: string, to: IHexCoordinates): TokenPlacement {
     const { token, at } = heldOn(board, id);
-    const placement = this.putOn(board, to, token);
-    if (placement.kind === 'PLACED')
-      this.events.push({
-        type: 'TOKEN_MOVED',
-        payload: { tokenId: id, boardId: board.id, from: at, to: { ...to } },
-      });
-    return placement;
+    if (!mayLieOn(registryOf(board), board, to, token))
+      return { kind: 'REFUSED', code: 'TOKEN_CELL_TAKEN' };
+    this.putOn({ board, at: to }, token);
+    this.events.push({
+      type: 'TOKEN_MOVED',
+      payload: { tokenId: id, boardId: board.id, from: at, to: { ...to } },
+    });
+    return PLACED;
   }
 
   changeTokenState(board: HexMapModel, next: THexobject): void {
@@ -183,10 +212,8 @@ export class Croupier {
     });
   }
 
-  private putOn(board: HexMapModel, at: IHexCoordinates, token: THexobject): TokenPlacement {
+  private putOn({ board, at }: TokenPlace, token: THexobject): void {
     const registry = registryOf(board);
-    if (!mayLieOn(registry, board, at, token)) return { kind: 'REFUSED', code: 'TOKEN_CELL_TAKEN' };
     registry.put(token, { board, at });
-    return PLACED;
   }
 }

@@ -1,3 +1,4 @@
+import { projectWorldSnapshot } from '@hexoflat/engine/world/client-projection';
 import { readJournalEvents } from '../db/journal-events';
 import { devTokenSource } from '@hexoflat/engine/inventory/apply-stock';
 import { randomUUID } from 'node:crypto';
@@ -89,6 +90,7 @@ import {
 const playerReachSchema = revealedCellsResponseSchema.extend({
   reach: worldReachSchema,
   revealedTokens: clientWorldSnapshotSchema.shape.tokens,
+  cellOptions: clientWorldSnapshotSchema.shape.cellOptions,
 });
 const fogEventSchema = z.object({
   mapId: z.string(),
@@ -126,10 +128,20 @@ function playerReach(
   mover: PlayerAggregates,
   explored: readonly IHexCoordinates[],
 ) {
+  const snapshot = projectWorldSnapshot(
+    world,
+    boardView(),
+    [],
+    mover.inventory.equip,
+    mover.progress,
+  );
   return playerReachSchema.parse({
+    cellOptions: snapshot.cellOptions ?? [],
     reach: reachOnHeldWorld(world, mover),
     revealed: revealedCellsOf(world, explored, boardView()),
-    revealedTokens: revealedTokensOf(world, explored, boardView(), mover.inventory.equip),
+    revealedTokens: explored.length
+      ? revealedTokensOf(world, explored, boardView(), mover.inventory.equip, mover.progress)
+      : snapshot.tokens,
   });
 }
 

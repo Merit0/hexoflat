@@ -139,6 +139,7 @@ Roadmap
 
 Older phases with their docs: «Завершені фази» in `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`.
 
+- HERO-PORTAL: The dev Settings button grants ten `hero-portal` scrolls through `DEV_GRANT_ITEM`. Each endpoint is a `hero-portal-endpoint` construction. `SWITCH_TELEPORT` enables `WORLD_INTERACT` OPEN on a free neighbour outside camp. `progress.returnPair` holds two board and token ids. ENTER with a free hand takes the hero to camp, then back. The return trip or another crossing removes both tokens. The pair expires five minutes after OPEN. `WORLD_EXPIRE_PORTAL` checks the server clock and the origin token. Travel returns `departed` and `destination`. The API saves other token changes from the Croupier events. The vortex pulses and spins. The hero shrinks into it before the board swap and emerges on arrival. The `hero-portal` module owns pair state, action options and placement. Camp placement requires a free landing cell. `Croupier.placeNewPair` checks both placements before either write. Cleanup removes only surviving endpoints and releases the pair (REQ-RETURN-001..029).
 - CAVE-2: the hand enters the three cave entrances for 2 Will and leaves through `cave-exit` for free. `token-interaction/enter-effects.ts` maps `contract.to.source` to one effect: `enter-portal.ts`, `enter-delve.ts`, `leave-delve.ts`, or the refusal `DUNGEON_CLOSED` (`LEVEL_DOWN`, `VISIT_EXIT`). `createDelveWorld` lays `cave-exit` on every new level. The first level is `delve-small-cave` (one room, 37 cells); `delve-entry` waits for the puzzle board (REQ-CAVE-009..018, E2E-PORTAL-03).
 - HOVER-1: the mouse on any token on the board shows its card: name, group, description, seal and the Will price of its actions, in the old look of `167b9bfa`. `tokenCardOf` (`apps/web/src/token-card/`) reads only the content of the kind; `world-map-board.vue` connects the hover with the renderer and hides the card of the cell that the ring token covers (REQ-HOVER-001..005, E2E-HOVER-01).
 - CAVE-1: `cave-entrance` is one of `PORTAL_KINDS` and stands on Silesia, Silesia North and Silesia South; portals `OFF` puts a rock there. `WORLD_TRAVEL` blocks every delve through `everyDelveBlockedOn` (`world.service.ts`). A step answer carries `revealedTokens` (REQ-CAVE-001..006, E2E-PORTAL-03).
@@ -148,4 +149,21 @@ Older phases with their docs: «Завершені фази» in `docs/architect
 - PORTAL-4: the player enters portals. `apps/web/src/token-interaction/` turns the ring's `{ toolId, cell }` and the server `options` into one action, draws it on the tool hex and sends `WORLD_INTERACT`; only `world-map-board.vue` connects it with the ring. The web recognises a crossing by `travel`, with or without `walk` (REQ-GATE-012, 016..019, 022, E2E-PORTAL-01).
 - TOKEN-FIX: `DRAWN_TOKEN_KINDS` (`world/enabled-token-kinds.ts`) is the one line that switches all portals in code; the player's choice is `SWITCH_PORTALS`. The layout rule and the hero start cell rule live once, in `withTokensLaidOut` (`world/token-layout.ts`), and tests call it too (REQ-GATE-034, 038).
 - PORTAL-3: `packages/engine/src/token-interaction/` holds the whole path from two tokens to the result: `analyse-interaction.ts` (two token types → common actions), `interaction-options.ts` (options for the snapshot), `interact.ts` (checks `WORLD_INTERACT` and picks the action), `enter-portal.ts` (the only portal logic). `world/change-board.ts` is the shared end of every board change; `travel.ts` knows only the board edge and dungeon gates. ESLint lets the analyser import only `enums/hex-action-type.ts` and closes `token-interaction/` to `content/` and `boards/`; a new portal type is content data plus one entry in `PORTAL_KINDS` (REQ-GATE-033).
-- PORTAL-2: `WORLD_INTERACT { toolId, targetId, action }` takes the hero through the two portals to a free cell beside the portal back; `WORLD_TRAVEL` gates serve only dungeon gates, and `WORLD_ACTION` has no `ENTER`. Each token of a snapshot carries its `options` (REQ-GATE-010..012, 015, 020..027, 032).
+
+## Imported Claude Cowork project instructions
+
+Check this original cooperative tactical fantasy game with turn-based combat on a hex-grid map, card-based character abilities, progression, scenarios, and a persistent campaign.
+
+The game may be inspired by general tactical dungeon-crawler concepts, including Frosthaven, but must not copy its names, characters, story, texts, artwork, terminology, balance, or other protected content. All game mechanics, worldbuilding, classes, enemies, abilities, scenarios, and visual assets must be original.
+
+We should use Vue 3, TypeScript, Vite, Pinia, and PixiJS for the frontend and game board. Use Node.js with NestJS for the backend, PostgreSQL for persistent data, Zod for runtime validation, Vitest for unit tests, and Cypress for end-to-end tests.
+
+Update the game around an independent pure TypeScript game engine that does not depend on Vue, browser APIs, NestJS, or the database. All game-state changes must happen through validated commands and produce domain events.
+
+Use a data-driven content system for heroes, ability cards, enemies, items, statuses, maps, and scenarios. Content must be validated, versioned, and separated from runtime game state.
+
+Design the architecture to support single-player and drop-in/drop-out cooperative multiplayer, including joining an active scenario, transferring control of an existing hero, reconnecting, synchronizing state, snapshots, save/load, and replay.
+
+Support adaptive desktop, tablet, and mobile interfaces using shared game state and components but separate platform-specific layouts and interactions.
+
+Start with a small playable vertical slice: one hex map, one or two heroes, several ability cards, two enemy types, basic enemy AI, movement, attacks, initiative, status effects, and victory or defeat conditions.

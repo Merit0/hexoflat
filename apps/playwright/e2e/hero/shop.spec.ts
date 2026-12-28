@@ -449,7 +449,7 @@ test.describe.skip('trader stall @needs-tokens:tool', { tag: ['@hero'] }, () => 
         { key: K.shield, amount: 1 },
         { key: K.axe, amount: 1 },
         { key: K.pickaxe, amount: 1 },
-        { key: K.returnScroll, amount: 50 },
+        { key: K.heroPortal, amount: 50 },
         { key: K.coins, amount: price },
       ]);
 

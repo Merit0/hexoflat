@@ -26,6 +26,7 @@ export type TWorldCommand =
   | 'ANSWER_EFFORT_STEP'
   | 'WORLD_ACTION'
   | 'WORLD_INTERACT'
+  | 'WORLD_EXPIRE_PORTAL'
   | 'WORLD_TRAVEL';
 
 interface WorldCommandProjection {
@@ -34,6 +35,7 @@ interface WorldCommandProjection {
   tokenEvents?: WorldCommandResponse['tokenEvents'];
   revealed: WorldCommandResponse['revealed'];
   revealedTokens?: ClientTokenView[];
+  cellOptions?: WorldCommandResponse['cellOptions'];
   hero: WorldCommandResponse['hero'];
   events: DomainEvent[];
   effects: WorldEffect[];
@@ -76,6 +78,7 @@ const worldProjectionSchema = revealedCellsResponseSchema.extend({
     .nullable(),
   engagement: clientWorldSnapshotSchema.shape.engagement.optional(),
   revealedTokens: clientWorldSnapshotSchema.shape.tokens.optional(),
+  cellOptions: clientWorldSnapshotSchema.shape.cellOptions,
   walk: worldWalkSchema.optional(),
   at: cellCoordinatesSchema.optional(),
   reach: worldReachSchema.optional(),
@@ -102,6 +105,7 @@ export function worldResultOf(response: IncomingWorldResponse, mapId?: string): 
   const projection = worldProjectionSchema.safeParse({
     revealed: response.revealed,
     revealedTokens: response.revealedTokens,
+    cellOptions: response.cellOptions,
     reach: response.reach,
     hero: response.hero,
     engagement: response.engagement,
@@ -147,6 +151,7 @@ export function worldResultOf(response: IncomingWorldResponse, mapId?: string): 
 const playerReachSchema = revealedCellsResponseSchema.extend({
   reach: worldReachSchema,
   revealedTokens: worldProjectionSchema.shape.revealedTokens,
+  cellOptions: worldProjectionSchema.shape.cellOptions,
 });
 export type PlayerReachListener = (update: HeldBoardUpdate) => void;
 
@@ -175,6 +180,7 @@ export function publishPlayerReach(
   const revealedTokens = 'revealedTokens' in response ? response.revealedTokens : undefined;
   const projection = playerReachSchema.safeParse({
     reach: response.reach,
+    cellOptions: 'cellOptions' in response ? response.cellOptions : undefined,
     revealed,
     revealedTokens,
   });

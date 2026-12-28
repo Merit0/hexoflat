@@ -53,7 +53,7 @@ const OWNERS = {
     'grave',
     'saw',
   ],
-  heaven: ['return-scroll'],
+  heaven: ['hero-portal', 'hero-portal-endpoint'],
   nowhere: [],
 };
 
@@ -72,7 +72,7 @@ describe('authored content dimensions', () => {
     },
   );
 
-  it.each(['health-bottle', 'return-scroll', 'axe', 'sword'] as const)(
+  it.each(['health-bottle', 'hero-portal', 'axe', 'sword'] as const)(
     'rejects conflicting item family on %s, including implicit prototype tokenType',
     (key) => {
       const result = ContentDefinitionSchema.safeParse({
@@ -85,7 +85,7 @@ describe('authored content dimensions', () => {
   );
 
   it('keeps foreign items owned by their catalogue dimension regardless of where they drop', () => {
-    expect(CONTENT['return-scroll'].dimension).toBe(EDimension.HEAVEN);
+    expect(CONTENT['hero-portal'].dimension).toBe(EDimension.HEAVEN);
     expect(CONTENT.coins.dimension).toBe(EDimension.EARTH);
     expect('loot' in CONTENT.coins && CONTENT.coins.loot.tokenType).toBeUndefined();
   });

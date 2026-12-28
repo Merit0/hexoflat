@@ -441,7 +441,8 @@ export function sendWorldCommand(
     if (inventory && inventory.revision !== inventorySession.revision) applyInventory(inventory);
     if (response.code === MAP_MISMATCH) reportMapMismatch();
     else if (response.result === 'applied' && mapId.mapId) reportMapAccepted();
-    if (response.result === 'conflict') warn(i18n.global.t('player.sync.restored'));
+    if (response.result === 'conflict' && type !== 'WORLD_EXPIRE_PORTAL')
+      warn(i18n.global.t('player.sync.restored'));
     try {
       return worldResultOf(response, mapId.mapId);
     } catch (error) {

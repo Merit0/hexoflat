@@ -22,6 +22,7 @@ const payloads: Record<(typeof MAP_BOUND_WORLD_COMMANDS)[number], Record<string,
     toolKey: HEXOBJECT_KEYS.HAND,
   },
   WORLD_INTERACT: { toolId: 'hero-1:hand:weapon', targetId: 'map-a:2:3', action: 'ENTER' },
+  WORLD_EXPIRE_PORTAL: { originId: 'play:t1' },
   WORLD_TRAVEL: { via: { kind: 'exit' } },
 };
 

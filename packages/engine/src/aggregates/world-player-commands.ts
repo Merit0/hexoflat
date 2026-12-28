@@ -76,16 +76,26 @@ export const WORLD_COMMAND_SCHEMAS = {
   WORLD_INTERACT: z
     .object({
       type: z.literal('WORLD_INTERACT'),
-      payload: z
-        .object({
+      payload: z.union([
+        z.strictObject({
           ...onMap,
           toolId: tokenId,
           targetId: tokenId,
           action: z.enum(TOKEN_ACTIONS),
-        })
-        .strict(),
+        }),
+        z.strictObject({
+          ...onMap,
+          toolId: tokenId,
+          cell: coordinates.strict(),
+          action: z.literal('USE'),
+        }),
+      ]),
     })
     .strict(),
+  WORLD_EXPIRE_PORTAL: z.strictObject({
+    type: z.literal('WORLD_EXPIRE_PORTAL'),
+    payload: z.strictObject({ ...onMap, originId: tokenId }),
+  }),
   WORLD_TRAVEL: z
     .object({
       type: z.literal('WORLD_TRAVEL'),
@@ -112,6 +122,7 @@ export const MAP_BOUND_WORLD_COMMANDS = [
   'WORLD_ACTION',
   'WORLD_INTERACT',
   'WORLD_TRAVEL',
+  'WORLD_EXPIRE_PORTAL',
 ] as const satisfies readonly TWorldCommandType[];
 
 export function isWorldCommandType(type: string): type is TWorldCommandType {

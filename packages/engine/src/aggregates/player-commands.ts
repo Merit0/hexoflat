@@ -156,6 +156,10 @@ export const PLAYER_COMMAND_SCHEMAS = {
   QUEST_BOARD_SYNC: strict(QuestBoardSyncCommandSchema),
   QUEST_BOARD_REFRESH: strict(QuestBoardRefreshCommandSchema),
   ACK_GRAVE_EXIT_WARNING: strict(AckGraveExitWarningCommandSchema),
+  SWITCH_TELEPORT: z.strictObject({
+    type: z.literal('SWITCH_TELEPORT'),
+    payload: z.strictObject({ heroId: z.string().min(1), teleport: z.boolean() }),
+  }),
   SWITCH_PORTALS: strict(SwitchPortalsCommandSchema),
 } as const;
 
@@ -193,6 +197,7 @@ export const PLAYER_COMMAND_AGGREGATES: Record<TPlayerCommandType, readonly TAgg
   QUEST_BOARD_SYNC: ['progress'],
   QUEST_BOARD_REFRESH: ['progress'],
   ACK_GRAVE_EXIT_WARNING: ['progress'],
+  SWITCH_TELEPORT: ['progress'],
   SWITCH_PORTALS: ['progress'],
 };
 
@@ -235,6 +240,7 @@ export const PLAYER_COMMAND_REVISION: Record<
   QUEST_BOARD_SYNC: 'aggregate',
   QUEST_BOARD_REFRESH: 'aggregate',
   ACK_GRAVE_EXIT_WARNING: 'none',
+  SWITCH_TELEPORT: 'none',
   SWITCH_PORTALS: 'none',
 };
 

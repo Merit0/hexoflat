@@ -1,3 +1,4 @@
+import { returnPairSchema } from '../hero-portal/state';
 import { z } from 'zod';
 import { createKnowledgeState, knowledgeStateSchema } from '../knowledge/state';
 import { LOCATION_KEYS } from '../registry/location-key';
@@ -54,6 +55,8 @@ export const progressStateSchema = z
     effort: effortStateSchema.optional(),
     graveExitWarningAcknowledged: z.boolean(),
     portals: portalSwitchSchema.optional(),
+    teleport: z.boolean().optional(),
+    returnPair: returnPairSchema.optional(),
   })
   .strict();
 export type ProgressState = z.infer<typeof progressStateSchema>;

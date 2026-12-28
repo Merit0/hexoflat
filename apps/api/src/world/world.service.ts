@@ -1,7 +1,12 @@
+import { worldsWithTokenChanges } from '@hexoflat/engine/world/world-finders';
+import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
+import { cellOptions } from '@hexoflat/engine/hero-portal/options';
+import { endpointOn } from '@hexoflat/engine/hero-portal/state';
+import { expireHeroPortal, openHeroPortal } from '@hexoflat/engine/hero-portal/interaction';
 import { readJournalEvents } from '../db/journal-events';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { assertNever } from '@hexoflat/engine/utils/assert-never';
@@ -24,6 +29,7 @@ import {
   projectWorldSnapshot,
   requestEffortStep,
   worldWalkSchema,
+  type ClientWorldSnapshot,
   type DomainEvent,
   type Presence,
   type ProgressState,
@@ -132,6 +138,7 @@ const baseWorldResponseSchema = revealedCellsResponseSchema.extend({
   replayed: z.boolean().optional(),
   events: z.array(z.strictObject({ type: z.string(), payload: z.unknown() })),
   revealedTokens: clientWorldSnapshotSchema.shape.tokens.optional(),
+  cellOptions: clientWorldSnapshotSchema.shape.cellOptions,
   tokenEvents: z.array(z.custom<ClientTokenEvent>()).optional(),
   effects: z.array(z.custom<WorldEffect>()),
   touched: z.array(responseBoardSchema).optional(),
@@ -264,7 +271,10 @@ function movementOf(run: WorldRun, command: WorldPlayerCommand) {
 type CrossingCommand = Extract<WorldPlayerCommand, { type: 'WORLD_TRAVEL' | 'WORLD_INTERACT' }>;
 
 function isCrossingCommand(command: WorldPlayerCommand): command is CrossingCommand {
-  return command.type === 'WORLD_TRAVEL' || command.type === 'WORLD_INTERACT';
+  return (
+    command.type === 'WORLD_TRAVEL' ||
+    (command.type === 'WORLD_INTERACT' && command.payload.action === EHexActionType.ENTER)
+  );
 }
 
 function everyDelveBlockedOn(locationKey: LocationKey): DelveAccessConfig {
@@ -279,6 +289,7 @@ function crossingOutcome(run: TravelRun, command: CrossingCommand): TravelOutcom
         command.payload.via,
       );
     case 'WORLD_INTERACT':
+      if (command.payload.action !== EHexActionType.ENTER) throw new Error('INVALID_CROSSING');
       return interact(run, command.payload);
     default:
       return assertNever(command);
@@ -298,6 +309,31 @@ function worldActionOutcome(run: WorldRun, command: WorldPlayerCommand) {
   }
 }
 
+async function actionFinders(
+  tx: Tx,
+  input: LoadInput & Pick<PlaceInput, 'index'>,
+  run: WorldRun,
+  command: WorldPlayerCommand,
+): Promise<WorldFinders> {
+  const empty = noFinders(gameBoardsOf(tx));
+  const pair = run.progress.returnPair;
+  const mapId =
+    command.type === 'WORLD_EXPIRE_PORTAL' && pair
+      ? pair.camp.mapId === run.world.map.id
+        ? pair.origin.mapId
+        : pair.camp.mapId
+      : command.type === 'WORLD_INTERACT' && command.payload.action === 'USE'
+        ? input.index.surface[homeOf(journeyOf(run.progress)).board]
+        : undefined;
+  if (!mapId || mapId === run.world.map.id) return empty;
+  const remote = await loadWorld(tx, input, mapId);
+  return {
+    ...empty,
+    loadStored: (key) => (key === remote?.locationKey ? remote : null),
+    loadById: (id) => (id === mapId ? remote : null),
+  };
+}
+
 function worldOutcomeOf(
   run: WorldRun,
   command: WorldPlayerCommand,
@@ -313,6 +349,14 @@ function worldOutcomeOf(
     case 'withoutWalk':
       return trackWorldProgress(before, movement, run.now);
     case 'other':
+      if (command.type === 'WORLD_EXPIRE_PORTAL')
+        return expireHeroPortal({ ...run, ...finders }, command.payload.originId);
+      if (command.type === 'WORLD_INTERACT' && command.payload.action === 'USE')
+        return trackWorldProgress(
+          before,
+          openHeroPortal({ ...run, ...finders }, command.payload),
+          run.now,
+        );
       return trackWorldProgress(before, worldActionOutcome(run, command), run.now);
     default:
       return assertNever(movement);
@@ -503,9 +547,23 @@ const noFinders = (game: GameBoards): WorldFinders => ({
 });
 
 export function clientWorld(world: ServerWorld, mover: WorldMover) {
-  return clientWorldSnapshotSchema.parse(
-    projectWorldSnapshot(world, boardView(), reachOnHeldWorld(world, mover), mover.inventory.equip),
-  );
+  const pair = mover.progress.returnPair;
+  return clientWorldSnapshotSchema.parse({
+    ...projectWorldSnapshot(
+      world,
+      boardView(),
+      reachOnHeldWorld(world, mover),
+      mover.inventory.equip,
+      mover.progress,
+    ),
+    ...(pair &&
+      endpointOn(pair, world.map.id) && {
+        portalExpiry: {
+          originId: pair.origin.tokenId,
+          remainingMs: Math.max(0, pair.expiresAt - Date.now()),
+        },
+      }),
+  });
 }
 
 async function buildWorldResponse(
@@ -531,6 +589,9 @@ async function buildWorldResponse(
     worldResponseSchema,
     projectWorldResponse({
       ...response,
+      ...(current.progress.teleport && !travel
+        ? { cellOptions: cellOptions(world, current.progress, current.inventory.equip) }
+        : {}),
       ...(travel ? { travel } : {}),
       hero,
       reach: travel?.world.reach ?? reachOnHeldWorld(world, current),
@@ -539,7 +600,52 @@ async function buildWorldResponse(
 }
 
 @Injectable()
-export class WorldService {
+export class WorldService implements OnModuleDestroy {
+  private readonly portalTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private readonly logger = new Logger(WorldService.name);
+
+  onModuleDestroy() {
+    for (const timer of this.portalTimers.values()) clearTimeout(timer);
+    this.portalTimers.clear();
+  }
+
+  private scheduleExpiry(
+    userId: string,
+    heroId: string,
+    expiry: ClientWorldSnapshot['portalExpiry'],
+  ) {
+    const previous = this.portalTimers.get(heroId);
+    if (previous) clearTimeout(previous);
+    this.portalTimers.delete(heroId);
+    if (!expiry) return;
+    const timer = setTimeout(() => {
+      this.portalTimers.delete(heroId);
+      void this.expireDuePortal(userId, heroId, expiry.originId).catch((error: unknown) =>
+        this.logger.error(error),
+      );
+    }, expiry.remainingMs);
+    timer.unref();
+    this.portalTimers.set(heroId, timer);
+  }
+
+  private async expireDuePortal(userId: string, heroId: string, originId: string) {
+    const { progress } = await loadAggregates(this.db, heroId, ['progress']);
+    const pair = progress?.state.returnPair;
+    const expectedMapId = progress?.state.presence?.mapId;
+    if (!progress || !expectedMapId || !pair || pair.origin.tokenId !== originId) return;
+    const remainingMs = pair.expiresAt - Date.now();
+    if (remainingMs > 0) return this.scheduleExpiry(userId, heroId, { originId, remainingMs });
+    const result = await this.execute(userId, {
+      commandId: randomUUID(),
+      heroId,
+      aggregate: 'progress',
+      expectedRevision: progress.revision,
+      command: { type: 'WORLD_EXPIRE_PORTAL', payload: { heroId, expectedMapId, originId } },
+    });
+    if (result.result === 'conflict' && !this.portalTimers.has(heroId))
+      this.scheduleExpiry(userId, heroId, { originId, remainingMs: 100 });
+  }
+
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(HeroesService) private readonly heroes: HeroesService,
@@ -561,7 +667,7 @@ export class WorldService {
     if (command.payload.heroId !== heroId) throw new PlayerCommandError('FORBIDDEN');
 
     const expeditionId = await ensureExpedition(this.db, userId, heroId);
-    return this.db.transaction(async (tx) => {
+    const result = await this.db.transaction(async (tx) => {
       const game = gameBoardsOf(tx);
       const before = new Map<string, ReturnType<typeof visibleTokenSpots>>();
       const source = new Map<string, ReturnType<typeof worldEventSource>['visibility']>();
@@ -593,6 +699,12 @@ export class WorldService {
         tokenEvents?.length ? { ...response, tokenEvents } : response,
       );
     });
+    if (result.result === 'applied') {
+      const expiry = result.travel?.world.portalExpiry ?? result.touched?.[0]?.world.portalExpiry;
+      if (expiry || result.events.some(({ type }) => type === 'HERO_PORTALS_REMOVED'))
+        this.scheduleExpiry(userId, heroId, expiry);
+    }
+    return result;
   }
 
   private async run(
@@ -783,9 +895,10 @@ export class WorldService {
           ? (command.payload.client as WorldClientHint | undefined)
           : undefined,
     };
-    const finders = isCrossingCommand(command)
-      ? await worldFinders(tx, { expeditionId, heroId, index, presence }, world)
-      : noFinders(gameBoardsOf(tx));
+    const loadInput = { expeditionId, heroId, index, presence };
+    let finders = isCrossingCommand(command)
+      ? await worldFinders(tx, loadInput, world)
+      : await actionFinders(tx, loadInput, run, command);
     const spots = prepareTokenEvents(world);
     projection.visibleSquadIds = [...spots.values()];
     const { revealCount } = explorerOf(world.map);
@@ -793,14 +906,10 @@ export class WorldService {
     const walked = movement.kind === 'walk' ? movement : undefined;
     let crossed: TravelOutcome | undefined;
     if (walked?.walk.stopReason === 'MAP_CONNECTOR') {
-      const crossingFinders = await worldFinders(
-        tx,
-        { expeditionId, heroId, index, presence },
-        world,
-      );
+      finders = await worldFinders(tx, loadInput, world);
       const crossing: TravelRun = {
         ...run,
-        ...crossingFinders,
+        ...finders,
         world: walked.world,
         progress: walked.progress,
         inventory: walked.inventory,
@@ -837,8 +946,9 @@ export class WorldService {
         return response;
       }
       const { departed, destination, removed } = travelled;
+      const boards = worldsWithTokenChanges(finders, departed, destination);
       installQuestEntrances(destination, travelled.progress);
-      await saveWorlds(tx, expeditionId, [departed, destination], removed);
+      await saveWorlds(tx, expeditionId, boards, removed);
       await this.indexWorlds(tx, expeditionId, index, travelled.progress, destination);
       const savedProgress = await saveAggregate(
         tx,
@@ -891,7 +1001,7 @@ export class WorldService {
       await journal('applied', travelled.events, null, savedProgress, receipt);
       const response = {
         ...respond('applied', undefined, travelled.events, destination, travelled.effects),
-        touched: [departed]
+        touched: boards
           .filter((other) => !removed.includes(other.map.id))
           .filter((other) => other.locationKey !== destination.locationKey)
           .map((other) => ({
@@ -961,7 +1071,8 @@ export class WorldService {
       revision: saved,
       state: outcome.progress,
     });
-    await saveWorld(tx, expeditionId, outcome.world);
+    const boards = worldsWithTokenChanges(finders, outcome.world);
+    await saveWorlds(tx, expeditionId, boards, []);
     const hero = presenceOn(outcome.world);
     const explored = explorerOf(outcome.world.map).cellsSince(revealCount);
     const revealed = revealedCellsOf(outcome.world, explored, boardView());
@@ -970,6 +1081,7 @@ export class WorldService {
       explored,
       boardView(),
       outcome.inventory.equip,
+      outcome.progress,
     );
     const walk =
       crossed?.ok === false && walked
@@ -987,6 +1099,14 @@ export class WorldService {
       engagement: projectEngagementForClient(outcome.world.engagement),
       hero,
       current: outcome,
+      ...(boards.length > 1 || command.type === 'WORLD_EXPIRE_PORTAL'
+        ? {
+            touched: boards.map((other) => ({
+              locationKey: other.locationKey,
+              world: clientWorld(other, outcome),
+            })),
+          }
+        : {}),
       aggregates: { inventory: projectAggregate(inventory), ...aggregates },
     };
     return receipt ? { ...response, ...receipt } : response;
@@ -1024,7 +1144,10 @@ export class WorldService {
       const changed = installQuestEntrances(world, progress);
       if (changed || world.map.id !== known) await saveWorld(tx, expeditionId, world);
       if (world.map.id !== known) await writeWorldIndex(tx, expeditionId, index);
-      return clientWorld(world, mover);
+      const snapshot = clientWorld(world, mover);
+      if (snapshot.portalExpiry && !this.portalTimers.has(heroId))
+        this.scheduleExpiry(userId, heroId, snapshot.portalExpiry);
+      return snapshot;
     });
   }
 
@@ -1074,10 +1197,10 @@ export class WorldService {
       const { presence } = progress.state;
       const world = await loadWorld(tx, { expeditionId, heroId, presence }, mapId);
       if (!world) return null;
-      return {
-        ...clientWorld(world, { progress: progress.state, inventory: inventory.state }),
-        serverNowMs: now,
-      };
+      const snapshot = clientWorld(world, { progress: progress.state, inventory: inventory.state });
+      if (snapshot.portalExpiry && !this.portalTimers.has(heroId))
+        this.scheduleExpiry(userId, heroId, snapshot.portalExpiry);
+      return { ...snapshot, serverNowMs: now };
     });
   }
 

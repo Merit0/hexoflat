@@ -74,9 +74,20 @@
           :checked="portalProjection === 'ON'"
           :disabled="arePortalsLocked"
           type="checkbox"
-          @click.prevent="switchPortals"
+          @click.prevent="switchPortalSetting('SWITCH_PORTALS')"
         />
         <span>{{ t('settings.portals') }}</span>
+      </label>
+
+      <label class="setting-row">
+        <input
+          data-testid="settings-teleport-checkbox"
+          :checked="teleportProjection"
+          :disabled="arePortalsLocked"
+          type="checkbox"
+          @click.prevent="switchPortalSetting('SWITCH_TELEPORT')"
+        />
+        <span>{{ t('settings.teleport') }}</span>
       </label>
 
       <button
@@ -106,9 +117,19 @@
         class="dev-btn"
         data-testid="settings-dev-add-coins-button"
         type="button"
-        @click="addCoins"
+        @click="grantItem(HEXOBJECT_KEYS.COINS, DEV_COINS_GRANT)"
       >
         {{ t('settings.devAddCoins') }}
+      </button>
+
+      <button
+        v-if="isDev"
+        class="dev-btn"
+        data-testid="settings-dev-add-scrolls-button"
+        type="button"
+        @click="grantItem(HEXOBJECT_KEYS.HERO_PORTAL, 10)"
+      >
+        {{ t('settings.devAddScrolls') }}
       </button>
     </div>
   </div>
@@ -124,8 +145,8 @@ import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { useBannerMessageStore } from '@/stores/banner-message-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { sendProgress } from '@/services/inventory/inventory-sync';
-import { portalProjection } from '@/services/world/portal-projection';
-import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
+import { portalProjection, teleportProjection } from '@/services/world/portal-projection';
+import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { SUPPORTED_LOCALES, type TLocale } from '@/i18n/locale';
 
 const LOCALE_LABELS: Record<TLocale, string> = {
@@ -148,19 +169,19 @@ const DevDelveAccess = import.meta.env.DEV
 const DEV_WILL_GRANT = 50;
 const DEV_COINS_GRANT = 500;
 
-function addCoins() {
-  const result = useHeroInventoryStore().putToInventory(HEXOBJECT_KEYS.COINS, DEV_COINS_GRANT);
+function grantItem(key: THexobjectKey, amount: number) {
+  const result = useHeroInventoryStore().putToInventory(key, amount);
   if (!result.ok && result.message) bannerMessage.showMessage(result.message);
 }
 
-async function switchPortals() {
+async function switchPortalSetting(command: 'SWITCH_PORTALS' | 'SWITCH_TELEPORT') {
   if (arePortalsLocked.value) return;
   heroStore.isHeroMoving = true;
   try {
     const portals = portalProjection.value === 'ON' ? 'OFF' : 'ON';
     const answer = await sendProgress(
-      'SWITCH_PORTALS',
-      { portals },
+      command,
+      command === 'SWITCH_PORTALS' ? { portals } : { teleport: !teleportProjection.value },
       { withKnowledgeRevision: false },
     );
     if (!answer.ok) {

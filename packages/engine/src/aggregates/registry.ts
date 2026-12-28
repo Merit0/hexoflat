@@ -24,6 +24,7 @@ function projectProgress(state: ProgressState, server: AggregateServerState, now
   const questBoard = projectQuestBoard(state.quests);
   const { day } = gameDayAt(state.day, now);
   const visible = { ...state };
+  delete visible.returnPair;
   delete visible.delves;
   delete visible.effort;
   const effortChallenge = projectEffortChallenge(state);

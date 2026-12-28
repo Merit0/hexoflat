@@ -199,17 +199,17 @@ test.describe('hero board panel', { tag: ['@hero'] }, () => {
     await verifyBoard.verifyAttackTile('1');
   });
 
-  test('Verify a hand holding the Return Scroll shows its Will cost on the Hero tab', async () => {
+  test('Verify a hand holding the Hero Portal shows its Will cost on the Hero tab', async () => {
     await new OpenCampingMapFeature().open();
-    await new VerifyInventoryFeature().givenItem(HexobjectKeys.returnScroll, 5);
-    await new VerifyInventoryFeature().verifyContainsItem(HexobjectKeys.returnScroll);
+    await new VerifyInventoryFeature().givenItem(HexobjectKeys.heroPortal, 5);
+    await new VerifyInventoryFeature().verifyContainsItem(HexobjectKeys.heroPortal);
 
     const switchTab = new SwitchHeroBoardTabFeature();
     const verifyBoard = new VerifyHeroBoardFeature();
 
     await switchTab.switchTo('inventory');
     await new DragInventoryItemFeature().dragToEquipSlot(
-      HexobjectKeys.returnScroll,
+      HexobjectKeys.heroPortal,
       EquipSlot.WEAPON,
     );
     await switchTab.switchTo('hero');
@@ -223,15 +223,15 @@ test.describe('hero board panel', { tag: ['@hero'] }, () => {
 
   test('Verify clicking a hand icon puts the held item back into the bag', async () => {
     await new OpenCampingMapFeature().open();
-    await new VerifyInventoryFeature().givenItem(HexobjectKeys.returnScroll, 5);
-    await new VerifyInventoryFeature().verifyContainsItem(HexobjectKeys.returnScroll);
+    await new VerifyInventoryFeature().givenItem(HexobjectKeys.heroPortal, 5);
+    await new VerifyInventoryFeature().verifyContainsItem(HexobjectKeys.heroPortal);
 
     const switchTab = new SwitchHeroBoardTabFeature();
     const verifyBoard = new VerifyHeroBoardFeature();
 
     await switchTab.switchTo('inventory');
     await new DragInventoryItemFeature().dragToEquipSlot(
-      HexobjectKeys.returnScroll,
+      HexobjectKeys.heroPortal,
       EquipSlot.WEAPON,
     );
     await switchTab.switchTo('hero');
@@ -240,8 +240,8 @@ test.describe('hero board panel', { tag: ['@hero'] }, () => {
     await verifyBoard.emptyHandByIcon('right');
 
     await switchTab.switchTo('inventory');
-    await new VerifyInventoryFeature().givenItem(HexobjectKeys.returnScroll, 5);
-    await new VerifyInventoryFeature().verifyContainsItem(HexobjectKeys.returnScroll);
+    await new VerifyInventoryFeature().givenItem(HexobjectKeys.heroPortal, 5);
+    await new VerifyInventoryFeature().verifyContainsItem(HexobjectKeys.heroPortal);
   });
 
   test('Verify the mouse wheel scrolls the journal and the hand stays free', async () => {

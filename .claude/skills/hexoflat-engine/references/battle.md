@@ -62,7 +62,7 @@ The old combat is gone (B6 deleted `src/combat/`, `EHexActionType.ATTACK/BLOCK` 
 
 **Commands name their map (MAPFIX-2, 2026-11-16).** Every world command in `MAP_BOUND_WORLD_COMMANDS` (step, action, tick, travel, portal open/enter/close/flee) has a required `expectedMapId`; `mapRefusal(presence, command)` (`world/map-guard.ts`) answers `MAP_MISMATCH` when it differs from `presence.mapId` (a `null` presence is left to `NO_WORLD`). A new world command that runs on the presence map gets `onMap` in its schema and joins that list; `WORLD_ENTER` (sets presence) and `WORLD_BATTLE` stay without it.
 
-The Return Scroll can flee a running delve battle through `WORLD_PORTAL_FLEE` (D4). The world travel path emits `BATTLE_CLOSED` with `outcome: 'flee'` and `kills: 0`, settles used battle consumables and removes the battle with its delve. It leaves the hero's current hearts in progress.
+An open battle blocks Hero Portal commands with `BATTLE_OPEN`.
 
 **Board kinds are exhaustive (MAPFIX-5, 2026-11-16).** `BoardKind` lives only in `registry/board-kind.ts`. Never branch with `boardKind === 'DUNGEON'`: write a small `switch` with `assertNever` (`utils/assert-never.ts`), like `freshAfterLeave`, `freshAfterDeath`, `countsAsTrip`, `campHexFor` (web: `regeneratesInDevPanel`, `fogLookForBoardKind`), so a new kind fails typecheck at every decision. Branches on the `'camping'` key stay plain checks.
 

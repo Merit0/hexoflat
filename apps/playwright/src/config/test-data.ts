@@ -26,7 +26,7 @@ export function tokenCoordinates(token: MapToken): TestHexCoordinates {
 export const HexobjectKeys = {
   axe: 'axe',
   stashChest: 'stash-chest',
-  returnScroll: 'return-scroll',
+  heroPortal: 'hero-portal',
   coins: 'coins',
   healthBottle: 'health-bottle',
   sword: 'sword',

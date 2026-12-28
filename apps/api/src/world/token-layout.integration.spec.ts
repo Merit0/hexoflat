@@ -15,7 +15,7 @@ import { emptyInventoryState, mintItem } from '@hexoflat/engine/inventory/invent
 import { hideCells } from '@hexoflat/engine/world/exploration-test-setup';
 import type { ServerWorld } from '@hexoflat/engine';
 import { NO_GEAR } from '@hexoflat/engine/world/hero-sight-test-setup';
-import { tokensOnBoard } from '@hexoflat/engine/world/token-commands';
+import { tokenCellOf, tokensOnBoard } from '@hexoflat/engine/world/token-commands';
 import type { ClientWorldSnapshot } from '@hexoflat/engine/world/server-world';
 import { commandJournal, expeditionBlobs } from '../db/schema';
 import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
@@ -41,7 +41,14 @@ vi.mock('@hexoflat/engine/world/enabled-token-kinds', () => {
   const drawn = ['homeland-gate', 'camping-entrance', 'cave-entrance'];
   return {
     DRAWN_TOKEN_KINDS: new Set(drawn),
-    ENABLED_TOKEN_KINDS: new Set(['hero', 'tree', 'rock', 'cave-exit', ...drawn]),
+    ENABLED_TOKEN_KINDS: new Set([
+      'hero',
+      'tree',
+      'rock',
+      'cave-exit',
+      'hero-portal-endpoint',
+      ...drawn,
+    ]),
   };
 });
 
@@ -116,7 +123,9 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
     world = new WorldService(kit.db, kit.heroes);
   });
   afterEach(() => {
+    world.onModuleDestroy();
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
     for (const kind of enabled) kinds.add(kind);
   });
   afterAll(async () => {
@@ -290,6 +299,196 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
     });
     return state;
   }
+
+  async function readyToOpenPortal() {
+    const player = await heroBeside(CAMP);
+    const { userId, heroId } = player;
+    await enter(player, optionOn(player, CAMP));
+    vi.stubEnv('HEXOFLAT_E2E_FIXTURES', '1');
+    const grant = await kit.service.execute(userId, {
+      commandId: randomUUID(),
+      heroId,
+      aggregate: 'inventory',
+      expectedRevision: 0,
+      command: {
+        type: 'DEV_GRANT_ITEM',
+        payload: { heroId, revision: 0, key: 'hero-portal', amount: 10 },
+      },
+    });
+    expect(grant.result).toBe('applied');
+    const equipped = await kit.service.execute(userId, {
+      commandId: randomUUID(),
+      heroId,
+      aggregate: 'inventory',
+      expectedRevision: 1,
+      command: {
+        type: 'MOVE_ITEM',
+        payload: {
+          heroId,
+          revision: 1,
+          from: { container: 'bag', index: 0 },
+          to: { container: 'equip', slot: 'weapon' },
+          split: false,
+        },
+      },
+    });
+    expect(equipped.result).toBe('applied');
+    const progress = await progressOf(userId, heroId);
+    const toggled = await kit.service.execute(userId, {
+      commandId: randomUUID(),
+      heroId,
+      aggregate: 'progress',
+      expectedRevision: progress.revision,
+      command: { type: 'SWITCH_TELEPORT', payload: { heroId, teleport: true } },
+    });
+    expect(toggled.result).toBe('applied');
+    const before = await served(userId, heroId);
+    const cell = before.cellOptions![0].cell;
+    const open = () =>
+      send(player, 'WORLD_INTERACT', { action: 'USE', toolId: heroId + ':0', cell });
+    return { player, open };
+  }
+
+  async function openedPortal() {
+    const { player, open: openPair } = await readyToOpenPortal();
+    const { userId, heroId } = player;
+    const open = await openPair();
+    expect(open).toMatchObject({
+      result: 'applied',
+      aggregates: { inventory: { state: { equip: { weapon: { amount: 9 } } } } },
+    });
+    const origin = (await served(userId, heroId)).tokens.find(
+      (t) => t.kind === 'hero-portal-endpoint',
+    )!;
+    return { player, origin, hand: heroId + ':hand:shield' };
+  }
+
+  it('REQ-RETURN-028 a failed second board write rolls back the entire opening', async () => {
+    const { player, open } = await readyToOpenPortal();
+    const before = await storedState(player);
+    const save = worldDocuments.saveWorldDocument;
+    const failure = vi
+      .spyOn(worldDocuments, 'saveWorldDocument')
+      .mockImplementation(async (tx, id, board) => {
+        if (board.map.id === player.boardId) throw new Error('CAMP_WRITE_FAILED');
+        await save(tx, id, board);
+      });
+    await expect(open()).rejects.toThrow('CAMP_WRITE_FAILED');
+    expect(failure).toHaveBeenCalledTimes(2);
+    failure.mockRestore();
+    expect(await storedState(player)).toEqual(before);
+    expect((await open()).result).toBe('applied');
+  });
+
+  it('REQ-RETURN-029 expiry persists cleanup after the camp token is lost', async () => {
+    const { player, origin } = await openedPortal();
+    const { userId, heroId, expeditionId, boardId } = player;
+    const camp = await readStoredWorld(kit.db, expeditionId, boardId);
+    const endpoint = tokensOnBoard(camp.map).find(
+      ({ hexobjectKey }) => hexobjectKey === 'hero-portal-endpoint',
+    )!;
+    const at = tokenCellOf(camp.map, endpoint.id)!;
+    putTestToken(camp.map, at, null);
+    await kit.db.transaction((tx) => worldDocuments.saveWorldDocument(tx, expeditionId, camp));
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 300_000);
+    const expired = await send(player, 'WORLD_EXPIRE_PORTAL', { originId: origin.id });
+    expect(expired.result).toBe('applied');
+    const active = expired.touched?.find(({ locationKey }) => locationKey === 'silesia')?.world;
+    expect(active).toBeDefined();
+    expect(active!.portalExpiry).toBeUndefined();
+    expect(active!.tokens.some(({ id }) => id === origin.id)).toBe(false);
+    const restored = await served(userId, heroId);
+    expect(restored.portalExpiry).toBeUndefined();
+    expect(restored.tokens.some(({ id }) => id === origin.id)).toBe(false);
+    expect(restored.cellOptions?.length).toBeGreaterThan(0);
+    expect((await progressOf(userId, heroId)).state).toMatchObject({ knowledge: { current: 40 } });
+  });
+
+  it('REQ-RETURN-025 the server expires the pair without another player command', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    try {
+      const { player } = await openedPortal();
+      const execute = vi.spyOn(world, 'execute');
+      await vi.advanceTimersByTimeAsync(299_999);
+      expect(execute).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      await vi.waitFor(() => expect(execute).toHaveBeenCalledOnce());
+      await expect(execute.mock.results[0].value).resolves.toMatchObject({ result: 'applied' });
+      expect((await served(player.userId, player.heroId)).portalExpiry).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('REQ-RETURN-023 expires the pair in storage on the server clock', async () => {
+    const { player, origin } = await openedPortal();
+    const { heroId, userId, expeditionId } = player;
+    const board = await served(userId, heroId);
+    expect(board.portalExpiry?.originId).toBe(origin.id);
+    expect(board.portalExpiry?.remainingMs).toBeGreaterThan(0);
+    const early = await send(player, 'WORLD_EXPIRE_PORTAL', { originId: origin.id });
+    expect(early).toMatchObject({ result: 'rejected', code: 'PORTAL_ACTIVE' });
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 300_000);
+    const expired = await send(player, 'WORLD_EXPIRE_PORTAL', { originId: origin.id });
+    expect(expired.result).toBe('applied');
+    expect(expired.touched).toHaveLength(2);
+    expect((await served(userId, heroId)).portalExpiry).toBeUndefined();
+    const camp = await readStoredWorld(kit.db, expeditionId, player.boardId);
+    expect(tokensOnBoard(camp.map).some((t) => t.hexobjectKey === 'hero-portal-endpoint')).toBe(
+      false,
+    );
+  });
+
+  it('REQ-RETURN-021 persists the removal of both ends when entering a cave', async () => {
+    const { player, hand } = await openedPortal();
+    const { userId, heroId, expeditionId } = player;
+    const origin = await readStoredWorld(
+      kit.db,
+      expeditionId,
+      (await served(userId, heroId)).boardId,
+    );
+    await storeHeroOn(kit.db, { heroId, expeditionId }, origin, CAVES[0].beside);
+    const [entrance] = await servedAt(player, CAVES[0]);
+    const trip = await send(player, 'WORLD_INTERACT', {
+      action: 'ENTER',
+      targetId: entrance.id,
+      toolId: hand,
+    });
+    expect(trip.result).toBe('applied');
+    const camp = await readStoredWorld(kit.db, expeditionId, player.boardId);
+    expect(tokensOnBoard(camp.map).some((t) => t.hexobjectKey === 'hero-portal-endpoint')).toBe(
+      false,
+    );
+    const campSnapshot = trip.touched?.find((other) => other.locationKey === 'camping')?.world;
+    expect(campSnapshot).toBeDefined();
+    expect(campSnapshot!.tokens).not.toContainEqual(
+      expect.objectContaining({ kind: 'hero-portal-endpoint' }),
+    );
+  });
+
+  it('REQ-RETURN-007 persists both portals and closes the pair after a round trip', async () => {
+    const { player, origin, hand } = await openedPortal();
+    const { userId, heroId } = player;
+    const entered = await send(player, 'WORLD_INTERACT', {
+      action: 'ENTER',
+      targetId: origin.id,
+      toolId: hand,
+    });
+    expect(entered.travel?.locationKey).toBe('camping');
+    const camp = await served(userId, heroId);
+    const endpoint = camp.tokens.find((t) => t.kind === 'hero-portal-endpoint')!;
+    expect(endpoint.options).toEqual([{ toolId: hand, action: 'ENTER' }]);
+    const returned = await send(player, 'WORLD_INTERACT', {
+      action: 'ENTER',
+      targetId: endpoint.id,
+      toolId: hand,
+    });
+    expect(returned.travel?.locationKey).toBe('silesia');
+    expect(
+      (await served(userId, heroId)).tokens.some((t) => t.kind === 'hero-portal-endpoint'),
+    ).toBe(false);
+    expect((await progressOf(userId, heroId)).state).toMatchObject({ knowledge: { current: 40 } });
+  });
 
   async function storedState({ userId, heroId, expeditionId }: Player) {
     const blobs = await kit.db

@@ -41,7 +41,7 @@ export interface Session {
 
 function startingInventory(): InventoryState {
   const draft = { current: emptyInventoryState(HERO), events: [] as never[] };
-  grantToDraft(draft, HEXOBJECT_KEYS.RETURN_SCROLL, 2, 'dev');
+  grantToDraft(draft, HEXOBJECT_KEYS.HERO_PORTAL, 2, 'dev');
   const inventory = draft.current;
   for (const [slot, key] of [
     ['weapon', HEXOBJECT_KEYS.AXE],

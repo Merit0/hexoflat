@@ -2032,7 +2032,7 @@ world-map-store.ts:202 (GRAVE)
 Шаблон: P7. Токен шукають на дошці за назвою ключа
 К-сть: 5
 Місця: use-book-reading.ts:20; use-stash-opening.ts:19; tool-hex-tile.vue:140;
-use-hex-board.ts:84, tiles-layer.ts:172 (RETURN_PORTAL малює окремий шар)
+use-hex-board.ts:84, tiles-layer.ts:172 (HERO_PORTAL_ENDPOINT малює окремий шар)
 ────────────────────────────────────────
 Шаблон: W1 (новий). Панель чи підпис вибрано за ключем об'єкта, а не за дією з
 даних

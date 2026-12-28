@@ -70,7 +70,7 @@ const SKELETON_ARCHER: LootTable = {
   entries: [
     { itemKey: HEXOBJECT_KEYS.COINS, weight: 6, amount: [3, 9] },
     { itemKey: HEXOBJECT_KEYS.HEALTH_BOTTLE, weight: 3, amount: [1, 1] },
-    { itemKey: HEXOBJECT_KEYS.RETURN_SCROLL, weight: 1, amount: [1, 1] },
+    { itemKey: HEXOBJECT_KEYS.HERO_PORTAL, weight: 1, amount: [1, 1] },
   ],
 };
 
@@ -81,7 +81,7 @@ const SKELETON_KING: LootTable = {
   entries: [
     { itemKey: HEXOBJECT_KEYS.SWORD, weight: 1, amount: [1, 1] },
     { itemKey: HEXOBJECT_KEYS.SHIELD, weight: 4, amount: [1, 1] },
-    { itemKey: HEXOBJECT_KEYS.RETURN_SCROLL, weight: 3, amount: [1, 1] },
+    { itemKey: HEXOBJECT_KEYS.HERO_PORTAL, weight: 3, amount: [1, 1] },
     { itemKey: HEXOBJECT_KEYS.HEALTH_BOTTLE, weight: 4, amount: [1, 2] },
   ],
   uniqueDrops: [{ uniqueKey: 'lantern-eater', chanceBp: 500 }],

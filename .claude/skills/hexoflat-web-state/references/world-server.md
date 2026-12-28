@@ -50,11 +50,9 @@ ENTER on a portal sends `WORLD_INTERACT { toolId, targetId, action }` through `i
 
 Delve levels (D3b): `activeDelveLevel` reads `inside` and `level { number, total }` from the progress projection. `world-map-board.vue` shows the level and the hover card calls `cave-exit` the way up above level 1. Gate travel passes the destination returned by `installTravelledWorlds` to `goToLocation` and navigation. A `cave-exit` can return another `cave` map while the browser route stays `/world/cave`.
 
-Delve scroll (D4, D8): before victory the portal returns through camp to the saved level and hex. After victory the answer closes the delve and removes the return link. During a running delve battle, USE on the equipped Return Scroll asks for confirmation using the server's projected `fleeUntilDay`. `usePortal` sends `WORLD_PORTAL_FLEE` with the map, battle and confirmed day. It installs the returned camp map through `goToLocation` and announces `DELVE_CLOSED` through the shared banner.
-
 `VITE_DEV_BOARD_PANEL=true` enables the dev board panel with its model preview and server diagnostics. The Delves simulator tab and the recipe rule editor last exist at 63ddafa2.
 
-Return Scroll use on a world board is deleted (last at `9ee192ec`) and returns with items. The portal token group is already back.
+Hero Portal use goes through `WORLD_INTERACT`. OPEN returns both board snapshots in `touched`. `applyWorldResultAction` installs the active snapshot and caches the other boards. ENTER uses the travel path after portal playback.
 Health comes from the server: `bindHealthListener` restores `hero` from every `progress` answer. The client never reports health (battle and respawn change it on the server); only the e2e hook `setHeroHealth` pushes a fixture. The heal effect of a world answer is deliberately not replayed.
 
 ## Effort step (D2c-2, 2026-11-25)

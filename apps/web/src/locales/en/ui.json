@@ -14,7 +14,9 @@
     "devAddShield": "Dev: +1 shield",
     "freeShopRefresh": "Dev: free shop refresh",
     "toolRing": "Dev: tool ring",
+    "teleport": "Teleport",
     "portals": "Portals",
+    "devAddScrolls": "+10 scrolls",
     "devAddCoins": "Dev: +500 coins",
     "tradeTab": "Enable the Trade tab (experimental)"
   },
@@ -38,6 +40,11 @@
     "kg": "kg"
   },
   "moveBlocked": {
+    "noPortalSpace": "No free space around the hero",
+    "teleportLocked": "Enable teleport in Settings",
+    "portalExpired": "The portal has expired",
+    "portalAlreadyOpen": "A portal pair is already open",
+    "scrollInCamp": "Hero Portal cannot be used in camp",
     "refused": "Could not complete the action.",
     "refusedWithCode": "Could not complete the action ({code}).",
     "panel": "Close the Book of Will or use Escape to move",

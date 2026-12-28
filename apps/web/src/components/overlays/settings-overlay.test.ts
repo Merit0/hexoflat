@@ -101,6 +101,14 @@ describe('settings overlay: dev actions', () => {
     expect(button().textContent).toContain('500');
   });
 
+  it('REQ-RETURN-001 adds ten scrolls to the bag through the dev button', () => {
+    const inventory = useHeroInventoryStore();
+    host
+      .querySelector<HTMLButtonElement>('[data-testid="settings-dev-add-scrolls-button"]')!
+      .click();
+    expect(inventory.countItem(K.HERO_PORTAL)).toBe(10);
+  });
+
   it('adds 500 coins on every click, into one stack', () => {
     const inventory = useHeroInventoryStore();
     button().click();

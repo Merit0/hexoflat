@@ -20,6 +20,6 @@ describe('usePrice: every usable item states what using it costs', () => {
   });
 
   it('keeps the scroll base price equal to the first rank of its skill', () => {
-    expect(usePriceOf(HEXOBJECT_KEYS.RETURN_SCROLL)).toBe(getPortalBaseCost());
+    expect(usePriceOf(HEXOBJECT_KEYS.HERO_PORTAL)).toBe(getPortalBaseCost());
   });
 });

@@ -160,7 +160,7 @@ function equipped(run: TravelRun): TravelRun {
   run.progress.knowledge.skills = { a_crest: 1, a_teleport: 6 };
   run.progress.knowledge.current = 200;
   const draft = { current: run.inventory, events: [] as never[] };
-  grantToDraft(draft, HEXOBJECT_KEYS.RETURN_SCROLL, 3, 'dev');
+  grantToDraft(draft, HEXOBJECT_KEYS.HERO_PORTAL, 3, 'dev');
   run.inventory = draft.current;
   return run;
 }
@@ -174,7 +174,7 @@ export function visitTable(profileId = 'silesia-cave-south'): JourneyTable {
   const table = inside(profileId);
   table.run.progress.knowledge.skills = { a_crest: 1, a_teleport: 6 };
   const draft = { current: table.run.inventory, events: [] as never[] };
-  grantToDraft(draft, HEXOBJECT_KEYS.RETURN_SCROLL, 3, 'dev');
+  grantToDraft(draft, HEXOBJECT_KEYS.HERO_PORTAL, 3, 'dev');
   table.run = { ...table.run, inventory: draft.current };
   return {
     docs: table.docs,
@@ -219,7 +219,7 @@ function rowOf(
     will: run.progress.knowledge.current,
     hearts: run.progress.health.current,
     trips: run.progress.trips,
-    scrolls: countItem(toAggregate(run.inventory), HEXOBJECT_KEYS.RETURN_SCROLL),
+    scrolls: countItem(toAggregate(run.inventory), HEXOBJECT_KEYS.HERO_PORTAL),
     keys: delveKeys(run.inventory),
     events: events.map(({ type }) => type).filter((type) => !type.startsWith('FOG')),
   };
