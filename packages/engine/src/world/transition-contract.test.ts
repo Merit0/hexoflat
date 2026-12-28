@@ -143,14 +143,12 @@ describe('REQ-TR-04 travel and delve code name no gate target by key', () => {
 });
 
 async function engine() {
-  const [server, open, travel, validate, projection, setup] = await Promise.all([
-    import('./server-world'),
-    import('./open-board'),
-    import('./travel'),
-    import('../content/boards/validate-board-content'),
-    import('./client-projection'),
-    import('../aggregates/progress-state'),
-  ]);
+  const server = await import('./server-world');
+  const open = await import('./open-board');
+  const travel = await import('./travel');
+  const validate = await import('../content/boards/validate-board-content');
+  const projection = await import('./client-projection');
+  const setup = await import('../aggregates/progress-state');
   const inventory = await import('../inventory/inventory-state');
   const boards = await import('./game-boards-test-setup');
   const presence = await import('./hero-presence-test-setup');

@@ -113,16 +113,14 @@ describe('REQ-TOK-01 a new token type comes from content data only', () => {
   });
 
   async function engine() {
-    const [server, open, travel, validate, setup, inventory, boards, presence] = await Promise.all([
-      import('./server-world'),
-      import('./open-board'),
-      import('./travel'),
-      import('../content/validate-content'),
-      import('../aggregates/progress-state'),
-      import('../inventory/inventory-state'),
-      import('./game-boards-test-setup'),
-      import('./hero-presence-test-setup'),
-    ]);
+    const server = await import('./server-world');
+    const open = await import('./open-board');
+    const travel = await import('./travel');
+    const validate = await import('../content/validate-content');
+    const setup = await import('../aggregates/progress-state');
+    const inventory = await import('../inventory/inventory-state');
+    const boards = await import('./game-boards-test-setup');
+    const presence = await import('./hero-presence-test-setup');
     return {
       ...server,
       ...open,

@@ -2,7 +2,7 @@ import type { THexobject } from '../abstraction/hexobject-abstraction';
 import { BoardDocumentError } from '../boards/board-document';
 import { parseBoardRows } from '../boards/board-rows';
 import { contentKey } from '../content/content-keys';
-import type { LegendEntry, StaticBoardDrawing } from '../content/boards/schemas';
+import type { LegendEntry } from '../content/boards/schemas';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
@@ -25,12 +25,21 @@ import type { SavedStack } from './restore-placement';
 import { SaveDocumentInvalidError } from './save-document-error';
 import type { ServerWorld } from './server-world';
 import { boardCellsWithTokens, tokenCellOf, tokenOnBoard } from './token-commands';
-import { drawnTokenId, isDrawnTokenIdOf } from './token-ids';
+import { drawnTokenIds, isDrawnTokenIdOf } from './token-ids';
 import { TokenStateRefusedError, tokenStateDelta, withTokenStateDelta } from './token-mutation';
 import { TokenRegistry } from './token-registry';
 
 const DRAWN_TOKEN_CHOICES = ['DRAWN', 'REPLACEMENT'] as const;
 export type DrawnTokenChoice = (typeof DRAWN_TOKEN_CHOICES)[number];
+
+interface AuthoredEntry extends LegendEntry {
+  readonly instances?: number;
+}
+
+export interface AuthoredDrawing {
+  readonly rows: readonly string[];
+  readonly legend: Readonly<Record<string, AuthoredEntry>>;
+}
 
 interface DrawnToken {
   readonly at: IHexCoordinates;
@@ -65,7 +74,7 @@ function chosenToken(id: string, entry: LegendEntry, choice: DrawnTokenChoice): 
 }
 
 export function layoutOfDrawing(
-  { rows, legend }: Pick<StaticBoardDrawing, 'rows' | 'legend'>,
+  { rows, legend }: AuthoredDrawing,
   boardId: string,
   choice: DrawnTokenChoice,
 ): DrawnToken[] {
@@ -74,11 +83,14 @@ export function layoutOfDrawing(
       const entry = legend[symbol];
       if (!entry || entry.hexobjectKey === HEXOBJECT_KEYS.HERO) return [];
       const at = { columnIndex, rowIndex };
-      const id = drawnTokenId(boardId, at);
       const drawnKind = contentKey(entry.hexobjectKey);
-      const token = chosenToken(id, entry, choice);
       const isReplacement = choice === 'REPLACEMENT' && !!entry.replacement;
-      return [{ at, drawnKind, token, ...(isReplacement ? { replaces: drawnKind } : {}) }];
+      return drawnTokenIds(boardId, at, entry.instances).map((id) => ({
+        at,
+        drawnKind,
+        token: chosenToken(id, entry, choice),
+        ...(isReplacement ? { replaces: drawnKind } : {}),
+      }));
     }),
   );
 }
@@ -132,6 +144,11 @@ function withoutLostMove(
   const kept = { ...change };
   delete kept.at;
   return kept.state || kept.cleared ? [kept] : [];
+}
+
+export function refuseSavedDrawnIds({ id }: HexMapModel, stacks: readonly SavedStack[]): void {
+  const taken = stacks.flatMap(({ tokens }) => tokens).find((t) => isDrawnTokenIdOf(id, t.id));
+  if (taken) throw new BoardDocumentError(`saved token ${taken.id} has the id of a drawn token`);
 }
 
 export function adoptDrawnChanges(

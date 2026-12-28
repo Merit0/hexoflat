@@ -22,7 +22,7 @@ import { assertCatalogueConnectors } from '../content/boards/board-connectors';
 import { restoreStacks, type SavedStack } from './restore-placement';
 import { refuseMissingCell, restoreExplored, type SavedBoard } from './saved-board';
 import { boardCellsWithTokens } from './token-commands';
-import { adoptDrawnChanges, cellsBlockedByDrawing } from './token-layout';
+import { adoptDrawnChanges, cellsBlockedByDrawing, refuseSavedDrawnIds } from './token-layout';
 
 const coordinatesSchema = z.object({
   columnIndex: z.number().int(),
@@ -187,6 +187,7 @@ function loadStaticWorld(
     created,
   );
   const onMissingCell = drawingChanged ? drop : refuseMissingCell;
+  refuseSavedDrawnIds(map, saved.stacks);
   adoptDrawnChanges({ map, locationKey }, saved.drawnChanges, onMissingCell);
   const blocked = cellsBlockedByDrawing({ map, locationKey });
   const restore = drawingChanged ? restoreOnNewDrawing : restoreOnSameDrawing;

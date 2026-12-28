@@ -107,4 +107,5 @@ Read only the file of the topic you touch. Paths are relative to this skill.
 - [ ] Rules are pure functions; `apply-command.ts` only orchestrates
 - [ ] No `Math.random()` — generator injected
 - [ ] Tests run without Pinia or jsdom
+- [ ] After `vi.doMock`, `await` each dynamic `import()` in turn. `Promise.all` of imports resolves the mock queue several times, and a pending `doUnmock` can remove a mock that another import needs (TEST-STABILITY-01)
 - [ ] `CONTENT_VERSION` not bumped without Oleh; only a genuinely breaking change may ask for it

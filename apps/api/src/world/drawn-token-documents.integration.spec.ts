@@ -14,6 +14,7 @@ import {
   writeServerDocument,
 } from '../expedition/expedition-store';
 import { createTestKit, type TestKit } from '../player/player-test-kit';
+import { readDrawnChanges } from './drawn-token-documents';
 import { deleteWorldDocuments } from './world-documents';
 import {
   onHeldMap,
@@ -242,6 +243,46 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TF drawn token changes (real Postgr
     });
     expect(await documentOf(player)).toBe(raw);
   });
+
+  it('REQ-TF-061 the document keeps separate records for the instances of one cell', async () => {
+    const player = await heroInSilesia();
+    const { boardId, expeditionId } = player;
+    const changes = [
+      removed(boardId),
+      { ...removed(boardId), id: `${boardId}:${TREE}#1` },
+      {
+        change: 'CHANGED',
+        ...tree(boardId),
+        id: `${boardId}:${TREE}#2`,
+        state: { resource: { amount: 2 } },
+      },
+    ];
+    await writeDocument(
+      player,
+      JSON.stringify({ format: 'drawn-tokens-v1', boards: { [boardId]: changes } }),
+    );
+
+    const read = await kit.db.transaction((tx) => readDrawnChanges(tx, expeditionId, boardId));
+
+    expect(read).toEqual(changes);
+  });
+
+  it.each(['#0', '#01', ':1', '#1#2'])(
+    'REQ-TF-060 the document refuses the malformed slot %s',
+    async (suffix) => {
+      const player = await heroInSilesia();
+      const { boardId, expeditionId } = player;
+      const change = { ...removed(boardId), id: `${boardId}:${TREE}${suffix}` };
+      await writeDocument(
+        player,
+        JSON.stringify({ format: 'drawn-tokens-v1', boards: { [boardId]: [change] } }),
+      );
+
+      const read = kit.db.transaction((tx) => readDrawnChanges(tx, expeditionId, boardId));
+
+      await expect(read).rejects.toMatchObject({ code: 'SAVE_DOCUMENT_INVALID' });
+    },
+  );
 
   it('REQ-TF-049 an unknown format is an unsupported save', async () => {
     const player = await heroInSilesia();

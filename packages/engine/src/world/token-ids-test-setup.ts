@@ -1,7 +1,7 @@
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { coordinateKey } from '../utils/hex-utils';
 
-const BOARD_SCOPED = /^.+:(?:\d+:\d+|t\d+)$/;
+const BOARD_SCOPED = /^.+:(?:\d+:\d+(?:#\d+)?|t\d+)$/;
 const COORDINATE_FALLBACK = /^\d+:\d+:[a-z][\w-]*$/;
 
 export function isTokenIdLike(value: string): boolean {

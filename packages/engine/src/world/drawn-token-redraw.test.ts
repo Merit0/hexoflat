@@ -9,6 +9,8 @@ import { MapRegistry } from '../registry/world-map-registry';
 import { hexDistance, parseCoordinateKey } from '../utils/hex-utils';
 import { type DrawnTokenChange } from './drawn-token-changes';
 import {
+  BOARD,
+  contentsOf,
   TREE,
   ROCK,
   PORTAL,
@@ -26,11 +28,18 @@ import {
   savedWith,
 } from './drawn-token-test-setup';
 import { croupierOf } from './game-boards';
+import { productionGame } from './game-boards-test-setup';
 import { heroCellOf } from './hero-presence';
 import { takeHeroAway, teleportHero } from './hero-presence-test-setup';
+import { NO_GEAR } from './hero-sight-test-setup';
 import { SaveDocumentInvalidError } from './save-document-error';
 import { type SavedBoard } from './saved-board';
 import { storedBoardOf } from './saved-board-test-setup';
+import { deserializeWorldDocument } from './static-board-document';
+import { tokenCellOf } from './token-commands';
+import { drawnTokenId } from './token-ids';
+import { drawnChangesToSave, type AuthoredDrawing } from './token-layout';
+import { TokenRegistry } from './token-registry';
 
 const redrawn = vi.hoisted((): { drawing: StaticBoardDrawing | null } => ({ drawing: null }));
 
@@ -204,5 +213,161 @@ describe('REQ-TF-046 the hero is placed on the effective layout', () => {
 
     expect(kindsOn(world, FAR_FREE)).toEqual(['tree']);
     expect(hexDistance(heroCellOf(world)!, parseCoordinateKey(FAR_FREE))).toBe(1);
+  });
+});
+
+const STACK_AT = parseCoordinateKey(TREE);
+const slot = (index: number) => drawnTokenId(BOARD, STACK_AT, index);
+const drawStack = (instances: number, edits: Record<string, string> = {}): void => {
+  const legend: AuthoredDrawing['legend'] = { S: { hexobjectKey: 'rock', instances } };
+  redraw({ [TREE]: 'S', ...edits }, legend);
+};
+const record = (index: number, state: object) =>
+  ({ change: 'CHANGED', id: slot(index), hexobjectKey: 'rock', state }) as DrawnTokenChange;
+const taken = (index: number) =>
+  ({ change: 'REMOVED', id: slot(index), hexobjectKey: 'rock' }) as DrawnTokenChange;
+const amount = (index: number) => record(index, { resource: { amount: index + 1 } });
+
+const adopted = (saved: SavedBoard, warnings: string[] = []) => {
+  const { map } = deserializeWorldDocument(saved, {
+    sight: NO_GEAR,
+    game: productionGame(),
+    warn: (text) => warnings.push(text),
+  });
+  return drawnChangesToSave(map);
+};
+
+describe('REQ-TF-061 persistence of several instances of one cell through the croupier', () => {
+  const covered = [0, 1, 2, 3, 4].map((index) => record(index, { concealed: true }));
+  const idsAt = ({ map }: ReturnType<typeof opened>, cell: string) =>
+    TokenRegistry.required(map)
+      .stackAt(map, parseCoordinateKey(cell))
+      .map(({ id }) => id);
+  function coveredStack() {
+    const saved = savedWith(...covered);
+    drawStack(5);
+    return opened(saved);
+  }
+
+  it('REQ-TF-061 REQ-TF-057 one instance is removed, one changes, three stay', () => {
+    const world = coveredStack();
+    remove(world, `${TREE}#2`);
+    change(world, `${TREE}#3`, 'resource', { amount: 1 });
+
+    const again = reload(world);
+
+    expect(idsAt(again, TREE)).toEqual([slot(0), slot(1), slot(3), slot(4)]);
+    expect(tokenAt(again, `${TREE}#3`)).toMatchObject({ resource: { amount: 1 } });
+    expect(contentsOf(again)).toEqual(contentsOf(world));
+    expect(storedBoardOf(again).drawnChanges).toEqual([
+      covered[0],
+      covered[1],
+      taken(2),
+      record(3, { concealed: true, resource: { amount: 1 } }),
+      covered[4],
+    ]);
+  });
+
+  it('REQ-TF-057 REQ-TF-062 a new order and a new cell change no id', () => {
+    const world = coveredStack();
+    const { map } = world;
+    const croupier = croupierOf(map);
+    croupier.moveToken(map, slot(0), parseCoordinateKey(FREE));
+    croupier.moveToken(map, slot(0), STACK_AT);
+    expect(idsAt(world, TREE)).toEqual([slot(1), slot(2), slot(3), slot(4), slot(0)]);
+    croupier.moveToken(map, slot(1), parseCoordinateKey(FREE));
+
+    const again = reload(world);
+
+    expect(tokenCellOf(again.map, slot(1))?.coordinates).toEqual(parseCoordinateKey(FREE));
+    expect(idsAt(again, TREE).sort()).toEqual([slot(0), slot(2), slot(3), slot(4)]);
+    expect(contentsOf(again)).toEqual(contentsOf(world));
+  });
+
+  it('REQ-TF-057 a token added to the cell changes no id of the stack', () => {
+    const world = coveredStack();
+    const placed = croupierOf(world.map).placeNewToken(world.map, STACK_AT, (id) =>
+      HexObjectFactory.create(id, 'rock'),
+    );
+    expect(placed).toMatchObject({ kind: 'PLACED', token: { id: 'play:t1' } });
+
+    expect(idsAt(world, TREE)).toEqual([0, 1, 2, 3, 4].map(slot).concat('play:t1'));
+  });
+});
+
+describe('REQ-TF-059 saved changes of a stack meet another quantity', () => {
+  it.each([
+    { from: 1, to: 5, kept: [0], lost: 0 },
+    { from: 5, to: 7, kept: [0, 1, 2, 3, 4], lost: 0 },
+    { from: 5, to: 3, kept: [0, 1, 2], lost: 2 },
+    { from: 5, to: 1, kept: [0], lost: 4 },
+  ])('REQ-TF-059 from $from to $to instances the shared slots keep changes', (row) => {
+    const saved = savedWith(...Array.from({ length: row.from }, (_, index) => amount(index)));
+    const warnings: string[] = [];
+    drawStack(row.to);
+
+    expect(adopted(saved, warnings)).toEqual(row.kept.map(amount));
+    expect(warnings).toHaveLength(row.lost);
+  });
+
+  it('REQ-TF-059 REQ-TF-061 a stack elsewhere touches no saved change', () => {
+    const saved = savedWith(amount(0), taken(1), amount(4));
+    drawStack(5, { [FREE]: 'S' });
+
+    expect(adopted(saved)).toEqual([amount(0), taken(1), amount(4)]);
+  });
+
+  it('REQ-TF-059 a slot that returns is new when a save was made without it', () => {
+    const saved = savedWith(taken(0), taken(4));
+    drawStack(3);
+    const without = adopted(saved)!;
+    drawStack(5);
+
+    expect(without).toEqual([taken(0)]);
+    expect(adopted({ ...saved, drawnChanges: without })).toEqual([taken(0)]);
+    expect(adopted(saved)).toEqual([taken(0), taken(4)]);
+  });
+
+  it.each([
+    { name: 'a slot written as #0', id: `${idAt(TREE)}#0` },
+    { name: 'a slot after a colon', id: `${idAt(TREE)}:1` },
+    { name: 'a slot of another board', id: `camp-map:${TREE}#1` },
+  ])('REQ-TF-060 $name is a damaged save', ({ id }) => {
+    const saved = savedWith({ ...taken(0), id });
+    drawStack(5);
+
+    expect(() => adopted(saved)).toThrow(SaveDocumentInvalidError);
+  });
+
+  it('REQ-TF-060 two changes of one slot are a damaged save', () => {
+    const saved = savedWith(taken(1), amount(1));
+    drawStack(5);
+
+    expect(() => adopted(saved)).toThrow(SaveDocumentInvalidError);
+  });
+
+  it('REQ-TF-060 a slot that the same drawing does not name is a damaged save', () => {
+    const saved = savedWith({ ...removal(TREE, 'tree'), id: slot(1) });
+
+    expect(() => adopted(saved)).toThrow(SaveDocumentInvalidError);
+  });
+
+  it.each([TREE, `${TREE}#1`])(
+    'REQ-TF-060 a saved stack with the drawn id %s is refused',
+    (cell) => {
+      const saved = storedBoardOf(silesia());
+      const rock = HexObjectFactory.create(idAt(cell), 'rock');
+      const stacks = [...saved.stacks, { at: parseCoordinateKey(FREE), tokens: [rock] }];
+
+      expect(() => opened({ ...saved, stacks })).toThrow(SaveDocumentInvalidError);
+    },
+  );
+
+  it('REQ-TF-065 the placement rules still refuse five open rocks on one cell', () => {
+    const saved = storedBoardOf(silesia());
+    drawStack(5);
+
+    const cause = new Error('drawn token silesia-map:5:5#1 finds its cell taken');
+    expect(() => opened(saved)).toThrow(expect.objectContaining({ cause }));
   });
 });
