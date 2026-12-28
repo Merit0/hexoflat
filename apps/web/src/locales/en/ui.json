@@ -41,7 +41,8 @@
   },
   "moveBlocked": {
     "noPortalSpace": "No free space around the hero",
-    "teleportLocked": "Enable teleport in Settings",
+    "teleportLocked": "Need to learn Teleport skill!",
+    "angelsOnly": "Only Angels can fly!",
     "portalExpired": "The portal has expired",
     "portalAlreadyOpen": "A portal pair is already open",
     "scrollInCamp": "Hero Portal cannot be used in camp",

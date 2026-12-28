@@ -34,6 +34,7 @@ const PORTAL_REFUSALS: RefusalMessages = {
   PORTAL_EXPIRED: { text: () => t('moveBlocked.portalExpired') },
   PORTAL_IN_CAMP: { text: () => t('moveBlocked.scrollInCamp') },
   TELEPORT_LOCKED: { text: () => t('moveBlocked.teleportLocked') },
+  ANGELS_ONLY: { text: () => t('moveBlocked.angelsOnly') },
   PORTAL_ALREADY_OPEN: { text: () => t('moveBlocked.portalAlreadyOpen') },
   NO_PORTAL_SPACE: { text: () => t('moveBlocked.noPortalSpace') },
   DUNGEON_CLOSED: { text: () => t('moveBlocked.dungeonClosed') },

@@ -2,6 +2,7 @@ import type { HandItems, InteractionOption } from '../token-interaction/interact
 import type { ProgressState } from '../aggregates/progress-state';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { isCampLocation } from '../registry/location-key';
+import { canTeleport } from '../skills/can-teleport';
 import { getHexNeighbors } from '../utils/hex-utils';
 import { heroCellOf } from '../world/hero-presence';
 import type { ServerWorld, ToolUseOption } from '../world/server-world';
@@ -22,9 +23,14 @@ export function vacantCell(board: TokenCells, cell: BoardCell) {
 export function openingRefusal(world: ServerWorld, progress: ProgressState): string | null {
   if (worldBattleOpen(world)) return 'BATTLE_OPEN';
   if (isCampLocation(world.locationKey)) return 'PORTAL_IN_CAMP';
-  if (!progress.teleport) return 'TELEPORT_LOCKED';
   if (progress.heroPortal) return 'PORTAL_ALREADY_OPEN';
   return null;
+}
+
+export function teleportRefusal({ knowledge, teleport }: ProgressState): 'TELEPORT_LOCKED' | null {
+  return canTeleport({ skills: knowledge.skills, devTeleport: teleport })
+    ? null
+    : 'TELEPORT_LOCKED';
 }
 
 export function portalPlaces(world: ServerWorld): IHexCoordinates[] {

@@ -12,6 +12,7 @@ import { heroCellOf } from '../world/hero-presence';
 import { getHexNeighbors, hexDistance } from '../utils/hex-utils';
 import { projectWorldSnapshot } from '../world/client-projection';
 import { interact } from '../token-interaction/interact';
+import { portalPlaces } from './options';
 import { expireHeroPortal, openHeroPortal } from './interaction';
 
 function setup() {
@@ -323,14 +324,13 @@ describe('the scroll says why it does not open', () => {
     expect(use(run.inventory.equip.weapon!.id).ok).toBe(true);
   });
 
-  it.each(['PORTAL_IN_CAMP', 'TELEPORT_LOCKED', 'PORTAL_ALREADY_OPEN', 'NO_PORTAL_SPACE'])(
+  it.each(['PORTAL_IN_CAMP', 'PORTAL_ALREADY_OPEN', 'NO_PORTAL_SPACE'])(
     'REQ-RETURN-033 the snapshot and the command give the same reason %s',
     (code) => {
       const { run, open, world, camp, cell } = setup();
       const opened = code === 'PORTAL_ALREADY_OPEN' ? open() : null;
       if (opened?.ok)
         Object.assign(run, { progress: opened.progress, inventory: opened.inventory });
-      if (code === 'TELEPORT_LOCKED') run.progress.teleport = false;
       if (code === 'PORTAL_IN_CAMP') {
         run.world = camp;
         teleportHero(camp, { columnIndex: 7, rowIndex: 5 });
@@ -353,4 +353,45 @@ describe('the scroll says why it does not open', () => {
       expect(openHeroPortal(run, { action: 'USE', toolId, at: cell })).toMatchObject({ code });
     },
   );
+});
+
+describe('REQ-RETURN-037 only a hero who can teleport uses the hero portal', () => {
+  it('REQ-RETURN-037 the scroll gets its places, and USE is refused without a charge', () => {
+    const { run, open, cell } = setup();
+    run.progress.teleport = false;
+    const { inventory, progress, world } = run;
+    const before = structuredClone([inventory, progress]);
+
+    const shown = projectWorldSnapshot(world, 'PLAYER', [], inventory.equip, progress);
+
+    expect(shown.toolUses).toEqual([
+      { toolId: inventory.equip.weapon!.id, places: portalPlaces(world) },
+    ]);
+    expect(portalPlaces(world)).toContainEqual(cell);
+    expect(open()).toMatchObject({ ok: false, code: 'TELEPORT_LOCKED', events: [] });
+    expect([inventory, progress]).toEqual(before);
+  });
+
+  it('REQ-RETURN-037 the learned skill opens the portal without the dev switch', () => {
+    const { run, open } = setup();
+    run.progress.teleport = false;
+    run.progress.knowledge.skills = { a_crest: 1, a_teleport: 1 };
+
+    expect(open().ok).toBe(true);
+  });
+
+  it('REQ-RETURN-037 an open disc refuses a hero who lost the skill', () => {
+    const { run, open, hand } = setup();
+    const opened = open();
+    if (!opened.ok) throw new Error(opened.code);
+    const progress = { ...opened.progress, teleport: false };
+    const targetId = progress.heroPortal!.origin.tokenId;
+
+    const outcome = interact(
+      { ...run, ...opened, progress },
+      { toolId: hand, targetId, action: EHexActionType.ENTER },
+    );
+
+    expect(outcome).toMatchObject({ ok: false, code: 'TELEPORT_LOCKED' });
+  });
 });

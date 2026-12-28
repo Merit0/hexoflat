@@ -95,7 +95,10 @@ export const CONSTRUCTION_CONTENT = {
     actions: {
       [EHexActionType.ENTER]: { label: 'Enter', requiredTool: HEXOBJECT_KEYS.HAND, willCost: 0 },
     },
-    enter: { type: 'HERO_PORTAL' },
+    enter: {
+      type: 'HERO_PORTAL',
+      requires: [{ kind: 'TELEPORT', refusal: 'TELEPORT_LOCKED' }],
+    },
   },
   [HEXOBJECT_KEYS.HEAVEN_PORTAL]: {
     hexobjectKey: HEXOBJECT_KEYS.HEAVEN_PORTAL,
@@ -115,6 +118,7 @@ export const CONSTRUCTION_CONTENT = {
     },
     enter: {
       type: 'WORLD',
+      requires: [{ kind: 'TELEPORT', refusal: 'ANGELS_ONLY', freeFrom: EDimension.HEAVEN }],
       transition: {
         from: ['surface'],
         to: { source: 'BOARD', board: 'aurora' },

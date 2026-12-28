@@ -71,6 +71,7 @@ describe('REQ-HEAVEN-001 the gate joins Silesia North and Aurora', () => {
     exploreCells(north.map, NORTH_GATE);
     const run = runOn(north);
     run.progress.knowledge.current = 0;
+    run.progress.knowledge.skills = { a_crest: 1, a_teleport: 1 };
 
     const up = arrived(enter(run, NORTH_GATE));
     const landed = heroCellOf(up.destination)!;
@@ -81,6 +82,25 @@ describe('REQ-HEAVEN-001 the gate joins Silesia North and Aurora', () => {
     expect(back.destination).toBe(north);
     expect(hexDistance(heroCellOf(north)!, NORTH_GATE)).toBe(1);
     expect(back.progress.knowledge.current).toBe(0);
+  });
+});
+
+describe('REQ-HEAVEN-007 only a hero who can teleport goes to heaven', () => {
+  it('REQ-HEAVEN-007 the gate refuses a hero without the skill and moves nobody', () => {
+    teleportHero(north, { columnIndex: 10, rowIndex: 5 });
+    exploreCells(north.map, NORTH_GATE);
+
+    const outcome = enter(runOn(north), NORTH_GATE);
+
+    expect(outcome).toMatchObject({ ok: false, code: 'ANGELS_ONLY' });
+    expect(heroCellOf(north)).toEqual({ columnIndex: 10, rowIndex: 5 });
+  });
+
+  it('REQ-HEAVEN-007 the way back to earth stays open without the skill', () => {
+    teleportHero(aurora, { columnIndex: 7, rowIndex: 13 });
+    exploreCells(aurora.map, AURORA_GATE);
+
+    expect(arrived(enter(runOn(aurora), AURORA_GATE)).destination).toBe(north);
   });
 });
 

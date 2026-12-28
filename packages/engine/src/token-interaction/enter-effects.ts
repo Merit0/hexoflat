@@ -12,6 +12,7 @@ import type { TravelOutcome, TravelRun } from '../world/travel-types';
 import { enterDelve } from './enter-delve';
 import { enterPortal } from './enter-portal';
 import { withEntryPaid } from './entry-price';
+import { entryRefusal } from './entry-requirements';
 import { leaveDelve } from './leave-delve';
 
 type EnterEffect = (
@@ -40,8 +41,10 @@ export function enterTarget(
   const token = tokenOnBoard(map, id);
   const destination = objectActionDestination(token, EHexActionType.ENTER);
   if (!destination) return refuse('NOT_A_GATE');
-  const paying = (enter: (paidRun: TravelRun) => TravelOutcome) =>
-    withEntryPaid(run, token, cell.coordinates, enter);
+  const paying = (enter: (paidRun: TravelRun) => TravelOutcome) => {
+    const refusal = entryRefusal(run, token);
+    return refusal ? refuse(refusal) : withEntryPaid(run, token, cell.coordinates, enter);
+  };
   switch (destination.type) {
     case 'HERO_PORTAL':
       return paying((paidRun) => enterHeroPortal(paidRun, heroAt, id));

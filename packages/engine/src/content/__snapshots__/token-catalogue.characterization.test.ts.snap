@@ -1308,6 +1308,13 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
       },
     },
     "enter": {
+      "requires": [
+        {
+          "freeFrom": "heaven",
+          "kind": "TELEPORT",
+          "refusal": "ANGELS_ONLY",
+        },
+      ],
       "transition": {
         "arrival": "RETURN_GATE",
         "crossesDimension": true,
@@ -1504,6 +1511,12 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
       },
     },
     "enter": {
+      "requires": [
+        {
+          "kind": "TELEPORT",
+          "refusal": "TELEPORT_LOCKED",
+        },
+      ],
       "type": "HERO_PORTAL",
     },
     "heal": undefined,

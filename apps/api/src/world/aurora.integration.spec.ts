@@ -55,13 +55,31 @@ describe.skipIf(!inject('dbAvailable'))('the way to Aurora (real Postgres)', () 
     });
   }
 
-  it('REQ-HEAVEN-001 the server opens Aurora, saves it and brings the hero back for free', async () => {
+  async function heroAtNorthGate() {
     const { userId, heroId } = await kit.newPlayer();
     await placeHeroIn(world, userId, heroId, 'silesia-north');
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
     const north = await served(userId, heroId);
     const held = await readStoredWorld(kit.db, expeditionId, north.boardId);
     await storeHeroOn(kit.db, { heroId, expeditionId }, held, { columnIndex: 10, rowIndex: 5 });
+    return { userId, heroId, north };
+  }
+
+  async function allowTeleport(userId: string, heroId: string) {
+    const { revision } = await progressOf(userId, heroId);
+    const switched = await kit.service.execute(userId, {
+      commandId: randomUUID(),
+      heroId,
+      aggregate: 'progress',
+      expectedRevision: revision,
+      command: { type: 'SWITCH_TELEPORT', payload: { heroId, teleport: true } },
+    });
+    expect(switched.result).toBe('applied');
+  }
+
+  it('REQ-HEAVEN-001 the server opens Aurora, saves it and brings the hero back for free', async () => {
+    const { userId, heroId, north } = await heroAtNorthGate();
+    await allowTeleport(userId, heroId);
     const will = (await progressOf(userId, heroId)).state.knowledge.current;
 
     const up = await enterGate(userId, heroId);
@@ -79,30 +97,13 @@ describe.skipIf(!inject('dbAvailable'))('the way to Aurora (real Postgres)', () 
     expect(JSON.stringify([north, aurora])).not.toContain('transition');
   });
 
-  it('REQ-GATE-055 every gate offers ENTER to a free hand while the teleport is off', async () => {
-    const { userId, heroId } = await kit.newPlayer();
-    await placeHeroIn(world, userId, heroId, 'silesia-north');
-    const expeditionId = await ensureExpedition(kit.db, userId, heroId);
-    const north = await served(userId, heroId);
-    const held = await readStoredWorld(kit.db, expeditionId, north.boardId);
-    await storeHeroOn(kit.db, { heroId, expeditionId }, held, { columnIndex: 10, rowIndex: 5 });
-    for (const teleport of [true, false]) {
-      const { revision } = await progressOf(userId, heroId);
-      const switched = await kit.service.execute(userId, {
-        commandId: randomUUID(),
-        heroId,
-        aggregate: 'progress',
-        expectedRevision: revision,
-        command: { type: 'SWITCH_TELEPORT', payload: { heroId, teleport } },
-      });
-      expect(switched).toMatchObject({ result: 'applied' });
-    }
+  it('REQ-HEAVEN-007 the server keeps a hero without the skill on earth', async () => {
+    const { userId, heroId } = await heroAtNorthGate();
+    const before = await progressOf(userId, heroId);
 
-    const { tokens } = await served(userId, heroId);
-    const up = await enterGate(userId, heroId);
-    const back = await enterGate(userId, heroId);
+    const refused = await enterGate(userId, heroId);
 
-    expect(tokens.find(({ kind }) => kind === 'heaven-portal')?.options).toHaveLength(2);
-    expect([up.result, back.result]).toEqual(['applied', 'applied']);
+    expect(refused).toMatchObject({ result: 'rejected', code: 'ANGELS_ONLY' });
+    expect((await progressOf(userId, heroId)).state).toEqual(before.state);
   });
 });

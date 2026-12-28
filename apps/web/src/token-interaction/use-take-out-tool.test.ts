@@ -7,6 +7,7 @@ import { fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
 import { useBannerMessageStore } from '@/stores/banner-message-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import type { ToolRing } from '@/tool-ring/tool-ring';
+import { showRefusal } from '@/services/world/refusal-messages';
 import { useTakeOutTool } from './use-take-out-tool';
 
 vi.mock('@/services/player/player-socket', async () =>
@@ -49,7 +50,6 @@ it('REQ-RETURN-035 a hand goes to the ring without a place', () => {
 it.each([
   ['BATTLE_OPEN', 'inBattle'],
   ['PORTAL_IN_CAMP', 'scrollInCamp'],
-  ['TELEPORT_LOCKED', 'teleportLocked'],
   ['PORTAL_ALREADY_OPEN', 'portalAlreadyOpen'],
   ['NO_PORTAL_SPACE', 'noPortalSpace'],
 ])('REQ-RETURN-035 the banner tells the served reason %s and sends nothing', (refusal, text) => {
@@ -60,4 +60,17 @@ it.each([
   expect(place).not.toHaveBeenCalled();
   expect(sentCommands).toEqual([]);
   expect(useBannerMessageStore().text).toBe(i18n.global.t(`moveBlocked.${text}`));
+});
+
+it.each([
+  ['TELEPORT_LOCKED', 'Need to learn Teleport skill!'],
+  ['ANGELS_ONLY', 'Only Angels can fly!'],
+])('REQ-RETURN-038 the banner tells a hero without the skill %s', (code, text) => {
+  const locale = i18n.global.locale.value;
+  i18n.global.locale.value = 'en';
+
+  showRefusal(code);
+  i18n.global.locale.value = locale;
+
+  expect(useBannerMessageStore().text).toBe(text);
 });

@@ -8,8 +8,10 @@ import {
 import { tokenHeartPoints } from '@hexoflat/engine/combat/heart-points';
 import { itemTokenTypeOf } from '@hexoflat/engine/content/token-type-rules';
 import type { ItemToken } from '@hexoflat/engine/tokens/token-schema';
+import { canTeleport } from '@hexoflat/engine/skills/can-teleport';
 import { tokenLightName } from '@/render/token-look';
 import { useHeroInventoryStore, type InventoryItem } from '@/stores/hero-inventory-store';
+import { useHeroStore } from '@/stores/hero-store';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
 import { inventoryDragState } from '@/composables/use-inventory-drag';
 import { stashDrag } from '@/composables/stash-drag-state';
@@ -124,7 +126,10 @@ export function resolveInventoryItemTooltip(
     equipped,
     compareWith,
     amount: item.amount,
-    teleport: teleportProjection.value,
+    teleport: canTeleport({
+      skills: useHeroStore().knowledge?.skills ?? {},
+      devTeleport: teleportProjection.value,
+    }),
   });
   return withToken(view, item.token);
 }

@@ -13,6 +13,7 @@ import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { TOKEN_UNKNOWN_KEY, isContentKey } from './content-keys';
 import { EHexActionType } from '../enums/hex-action-type';
 import { MAX_EQUIPMENT_HEARTS } from '../combat/heart-slots';
+import { EntryRequirementSchema, type EntryRequirement } from './entry-requirement';
 import { TransitionContractSchema, type TransitionContract } from './transition-contract';
 import { TREASURE_SEEKER_MAP_KEY } from '../registry/quest-map-key';
 import type { TToolKeys } from './tools.content';
@@ -42,8 +43,12 @@ const enterSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('WORLD'),
     transition: TransitionContractSchema.optional(),
+    requires: z.array(EntryRequirementSchema).min(1).optional(),
   }),
-  z.strictObject({ type: z.literal('HERO_PORTAL') }),
+  z.strictObject({
+    type: z.literal('HERO_PORTAL'),
+    requires: z.array(EntryRequirementSchema).min(1).optional(),
+  }),
 ]);
 
 const healSchema = z.object({
@@ -326,6 +331,8 @@ export interface IHexobjectMeta {
     weightKG?: number;
   };
   yields?: THexYields;
-  enter?: { type: 'WORLD'; transition?: TransitionContract } | { type: 'HERO_PORTAL' };
+  enter?: { requires?: EntryRequirement[] } & (
+    { type: 'WORLD'; transition?: TransitionContract } | { type: 'HERO_PORTAL' }
+  );
   heal?: { amountPerTick: number; radius?: number };
 }

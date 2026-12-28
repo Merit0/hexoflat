@@ -1,4 +1,4 @@
-import { openingRefusal, portalPlaces, vacantCell } from './options';
+import { openingRefusal, portalPlaces, teleportRefusal, vacantCell } from './options';
 import { boardByIdOf, closeHeroPortal } from './close-hero-portal';
 import { endpointOn, HERO_PORTAL_LIFETIME_MS } from './state';
 import { homeOf, journeyOf } from '../world/journey';
@@ -35,7 +35,7 @@ function campTarget(camp: ServerWorld) {
 
 export function openHeroPortal(run: PortalRun, { toolId, at }: ToolUse): WorldOutcome {
   const { world, inventory, progress: current } = run;
-  const refusal = openingRefusal(world, current);
+  const refusal = openingRefusal(world, current) ?? teleportRefusal(current);
   if (refusal) return refuse(refusal);
   const hand = toolsOf(run.heroId).find(
     ({ slot }) => inventory.equip[slot]?.id === toolId && inventory.equip[slot]?.key === SCROLL,
