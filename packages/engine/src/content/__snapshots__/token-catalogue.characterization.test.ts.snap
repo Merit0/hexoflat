@@ -255,7 +255,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
       "ENTER": {
         "durationMs": 400,
         "label": "Enter",
-        "requiredTool": "hand",
         "willCost": 0,
       },
     },
@@ -1298,6 +1297,90 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
 }
 `;
 
+exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TOK-03 heaven-portal resolves to the same prototype, meta, tags and object 1`] = `
+{
+  "meta": {
+    "actions": {
+      "ENTER": {
+        "label": "Enter",
+        "requiredTool": "hand",
+        "willCost": 0,
+      },
+    },
+    "enter": {
+      "requires": [
+        {
+          "freeFrom": "heaven",
+          "kind": "TELEPORT",
+          "refusal": "ANGELS_ONLY",
+        },
+      ],
+      "transition": {
+        "arrival": "RETURN_GATE",
+        "crossesDimension": true,
+        "from": [
+          "surface",
+        ],
+        "to": {
+          "board": "aurora",
+          "source": "BOARD",
+        },
+      },
+      "type": "WORLD",
+    },
+    "heal": undefined,
+    "key": "heaven-portal",
+    "subtitle": "content.heavenPortal.subtitle",
+    "title": "content.heavenPortal.title",
+    "traits": undefined,
+    "yields": undefined,
+  },
+  "object": {
+    "alwaysVisible": undefined,
+    "collision": "solid",
+    "construction": {
+      "integrity": 1000,
+      "isLocked": false,
+    },
+    "description": "content.heavenPortal.description",
+    "groupType": "construction",
+    "hexobjectKey": "heaven-portal",
+    "id": "0:0:heaven-portal",
+    "isInteractable": true,
+    "spritePath": "/hex-assets/hex-constructs/heaven/heaven-portal/heaven-portal.png",
+    "tileBackground": undefined,
+  },
+  "prototype": {
+    "alwaysVisible": undefined,
+    "collision": "solid",
+    "construction": {
+      "integrity": 1000,
+      "isLocked": false,
+    },
+    "description": "content.heavenPortal.description",
+    "groupType": "construction",
+    "hexobjectKey": "heaven-portal",
+    "isInteractable": true,
+    "spritePath": "/hex-assets/hex-constructs/heaven/heaven-portal/heaven-portal.png",
+    "tileBackground": undefined,
+  },
+  "tags": [
+    "portal",
+  ],
+  "transition": {
+    "arrival": "RETURN_GATE",
+    "crossesDimension": true,
+    "from": [
+      "surface",
+    ],
+    "to": {
+      "board": "aurora",
+      "source": "BOARD",
+    },
+  },
+}
+`;
+
 exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TOK-03 hero resolves to the same prototype, meta, tags and object 1`] = `
 {
   "meta": {
@@ -1336,6 +1419,149 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
 }
 `;
 
+exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TOK-03 hero-portal resolves to the same prototype, meta, tags and object 1`] = `
+{
+  "meta": {
+    "actions": {
+      "USE": {
+        "label": "Use",
+        "requiredTool": "hero-portal",
+      },
+    },
+    "enter": undefined,
+    "heal": undefined,
+    "key": "hero-portal",
+    "subtitle": "Opens a portal home",
+    "title": "Hero Portal",
+    "traits": {
+      "maxStack": 50,
+      "stackKey": "hero-portal",
+      "stackable": true,
+      "weightKG": 0.05,
+    },
+    "yields": undefined,
+  },
+  "object": {
+    "alwaysVisible": undefined,
+    "collision": "solid",
+    "description": "A one-use scroll. Use it next to you to open a portal to the camp.",
+    "groupType": "loot",
+    "hexobjectKey": "hero-portal",
+    "id": "0:0:hero-portal",
+    "isInteractable": true,
+    "loot": {
+      "amount": 1,
+      "name": "Hero Portal",
+      "tokenType": {
+        "boss": false,
+        "kind": "spark",
+      },
+      "traits": {
+        "maxStack": 50,
+        "stackKey": "hero-portal",
+        "stackable": true,
+        "weightKG": 0.05,
+      },
+      "usePrice": 10,
+    },
+    "spritePath": "/hex-assets/hex-loot/teleport-scroll-token.png",
+    "tileBackground": undefined,
+  },
+  "prototype": {
+    "alwaysVisible": undefined,
+    "collision": "solid",
+    "description": "A one-use scroll. Use it next to you to open a portal to the camp.",
+    "groupType": "loot",
+    "hexobjectKey": "hero-portal",
+    "isInteractable": true,
+    "loot": {
+      "amount": 1,
+      "name": "Hero Portal",
+      "tokenType": {
+        "boss": false,
+        "kind": "spark",
+      },
+      "traits": {
+        "maxStack": 50,
+        "stackKey": "hero-portal",
+        "stackable": true,
+        "weightKG": 0.05,
+      },
+      "usePrice": 10,
+    },
+    "spritePath": "/hex-assets/hex-loot/teleport-scroll-token.png",
+    "tileBackground": undefined,
+  },
+  "tags": [
+    "portal",
+    "rare",
+  ],
+  "transition": null,
+}
+`;
+
+exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TOK-03 hero-portal-endpoint resolves to the same prototype, meta, tags and object 1`] = `
+{
+  "meta": {
+    "actions": {
+      "ENTER": {
+        "label": "Enter",
+        "requiredTool": "hand",
+        "willCost": 0,
+      },
+    },
+    "enter": {
+      "requires": [
+        {
+          "kind": "TELEPORT",
+          "refusal": "TELEPORT_LOCKED",
+        },
+      ],
+      "type": "HERO_PORTAL",
+    },
+    "heal": undefined,
+    "key": "hero-portal-endpoint",
+    "subtitle": "Way home",
+    "title": "Hero Portal",
+    "traits": undefined,
+    "yields": undefined,
+  },
+  "object": {
+    "alwaysVisible": undefined,
+    "collision": "solid",
+    "construction": {
+      "integrity": 1000,
+      "isLocked": false,
+    },
+    "description": "A passage between the camp and the place where the scroll was used.",
+    "groupType": "construction",
+    "hexobjectKey": "hero-portal-endpoint",
+    "id": "0:0:hero-portal-endpoint",
+    "isInteractable": true,
+    "spritePath": "/hex-assets/hex-constructs/hero-portal/portal-runes-frame.png",
+    "tileBackground": undefined,
+  },
+  "prototype": {
+    "alwaysVisible": undefined,
+    "collision": "solid",
+    "construction": {
+      "integrity": 1000,
+      "isLocked": false,
+    },
+    "description": "A passage between the camp and the place where the scroll was used.",
+    "groupType": "construction",
+    "hexobjectKey": "hero-portal-endpoint",
+    "isInteractable": true,
+    "spritePath": "/hex-assets/hex-constructs/hero-portal/portal-runes-frame.png",
+    "tileBackground": undefined,
+  },
+  "tags": [
+    "portal",
+  ],
+  "transition": null,
+}
+`;
+
 exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TOK-03 homeland-gate resolves to the same prototype, meta, tags and object 1`] = `
 {
   "meta": {
@@ -1343,7 +1569,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
       "ENTER": {
         "durationMs": 400,
         "label": "Enter",
-        "requiredTool": "hand",
         "willCost": 0,
       },
     },
@@ -1543,7 +1768,10 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
   "hand",
   "healing-spring",
   "health-bottle",
+  "heaven-portal",
   "hero",
+  "hero-portal",
+  "hero-portal-endpoint",
   "homeland-gate",
   "inferno",
   "knowledge-book",
@@ -1552,7 +1780,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
   "mountain",
   "pickaxe",
   "quest-board",
-  "return-scroll",
   "rock",
   "saw",
   "shield",
@@ -1916,87 +2143,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "tileBackground": undefined,
   },
   "tags": [],
-  "transition": null,
-}
-`;
-
-exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TOK-03 return-scroll resolves to the same prototype, meta, tags and object 1`] = `
-{
-  "meta": {
-    "actions": {
-      "USE": {
-        "label": "Use",
-        "requiredTool": "return-scroll",
-      },
-    },
-    "enter": undefined,
-    "heal": undefined,
-    "key": "return-scroll",
-    "subtitle": "Opens a portal home",
-    "title": "Return Scroll",
-    "traits": {
-      "maxStack": 50,
-      "stackKey": "return-scroll",
-      "stackable": true,
-      "weightKG": 0.05,
-    },
-    "yields": undefined,
-  },
-  "object": {
-    "alwaysVisible": undefined,
-    "collision": "solid",
-    "description": "A one-use scroll. Use it next to you to open a portal to the camp.",
-    "groupType": "loot",
-    "hexobjectKey": "return-scroll",
-    "id": "0:0:return-scroll",
-    "isInteractable": true,
-    "loot": {
-      "amount": 1,
-      "name": "Return Scroll",
-      "tokenType": {
-        "boss": false,
-        "kind": "spark",
-      },
-      "traits": {
-        "maxStack": 50,
-        "stackKey": "return-scroll",
-        "stackable": true,
-        "weightKG": 0.05,
-      },
-      "usePrice": 10,
-    },
-    "spritePath": "/hex-assets/hex-loot/teleport-scroll-token.png",
-    "tileBackground": undefined,
-  },
-  "prototype": {
-    "alwaysVisible": undefined,
-    "collision": "solid",
-    "description": "A one-use scroll. Use it next to you to open a portal to the camp.",
-    "groupType": "loot",
-    "hexobjectKey": "return-scroll",
-    "isInteractable": true,
-    "loot": {
-      "amount": 1,
-      "name": "Return Scroll",
-      "tokenType": {
-        "boss": false,
-        "kind": "spark",
-      },
-      "traits": {
-        "maxStack": 50,
-        "stackKey": "return-scroll",
-        "stackable": true,
-        "weightKG": 0.05,
-      },
-      "usePrice": 10,
-    },
-    "spritePath": "/hex-assets/hex-loot/teleport-scroll-token.png",
-    "tileBackground": undefined,
-  },
-  "tags": [
-    "portal",
-    "rare",
-  ],
   "transition": null,
 }
 `;

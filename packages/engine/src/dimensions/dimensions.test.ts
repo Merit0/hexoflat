@@ -52,6 +52,7 @@ describe('dimension ownership', () => {
       'silesia-west': 'earth',
       'silesia-east': 'earth',
       'silesia-south': 'earth',
+      aurora: 'heaven',
       cave: 'underworld',
     });
   });

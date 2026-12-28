@@ -1,3 +1,5 @@
+import { attachVortex, type PortalVortex } from './portal-vortex';
+import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { Container } from 'pixi.js';
 import { getPrototype } from '@hexoflat/engine';
 import { contentKey } from '@hexoflat/engine/content/content-keys';
@@ -17,10 +19,13 @@ type WalkStep = WorldWalk['steps'][number];
 interface TokenNode {
   kind: string;
   token: HexToken;
+  portal?: PortalVortex;
 }
 
 export interface TokenLayer {
-  syncTokens(tokens: BoardSnapshot['tokens']): void;
+  enterPortal(heroId: string, portalId: string): Promise<void>;
+  exitPortal(heroId: string, cell: IHexCoordinates): Promise<void>;
+  syncTokens(tokens: BoardSnapshot['tokens'], boardId?: string): void;
   playWalk(
     tokenId: string,
     steps: readonly WalkStep[],
@@ -36,25 +41,49 @@ function createNode(kind: string): TokenNode {
   const token = createHexToken(spritePath, groupType);
   token.layout(w, h);
   token.body.position.set(w / 2, h / 2);
-  return { kind, token };
+  return {
+    kind,
+    token,
+    portal: attachVortex(kind, token),
+  };
 }
 
 export function createTokenLayer(worldContainer: Container): TokenLayer {
   const container = new Container();
   worldContainer.addChild(container);
   const nodes = new Map<string, TokenNode>();
+  const fading = new Set<TokenNode>();
   let moving: Tween | null = null;
+  let travellingHero: HexToken | undefined;
   const unregister = registerTokenLayer(() => !moving);
 
   function stopWalk(): void {
     const running = moving;
     moving = null;
     running?.cancel();
+    if (!travellingHero) return;
+    travellingHero.body.rotation = 0;
+    travellingHero.body.scale.set(1);
+    travellingHero.root.alpha = 1;
+    travellingHero = undefined;
   }
 
-  function dropNode(id: string, { token }: TokenNode): void {
-    token.destroy();
+  function destroyNode(node: TokenNode) {
+    node.portal?.destroy();
+    node.token.destroy();
+  }
+
+  function dropNode(id: string, node: TokenNode): void {
     nodes.delete(id);
+    fade(node);
+  }
+
+  function fade(node: TokenNode) {
+    if (!node.portal) return destroyNode(node);
+    fading.add(node);
+    node.portal.fadeOut(() => {
+      if (fading.delete(node)) destroyNode(node);
+    });
   }
 
   function nodeOf({ id, kind }: BoardSnapshot['tokens'][number]): TokenNode {
@@ -66,8 +95,21 @@ export function createTokenLayer(worldContainer: Container): TokenLayer {
     return node;
   }
 
-  function syncTokens(tokens: BoardSnapshot['tokens']): void {
+  let displayedBoard: string | undefined;
+
+  function clearNodes() {
+    for (const node of nodes.values()) destroyNode(node);
+    for (const node of fading) destroyNode(node);
+    nodes.clear();
+    fading.clear();
+  }
+
+  function syncTokens(tokens: BoardSnapshot['tokens'], boardId?: string): void {
     stopWalk();
+    if (boardId !== displayedBoard) {
+      clearNodes();
+      displayedBoard = boardId;
+    }
     const present = new Set(tokens.map(({ id }) => id));
     for (const [id, node] of nodes) if (!present.has(id)) dropNode(id, node);
     for (const view of tokens) {
@@ -107,13 +149,61 @@ export function createTokenLayer(worldContainer: Container): TokenLayer {
     }
   }
 
+  async function animateHero(
+    hero: HexToken,
+    portal: { x: number; y: number },
+    phase: 'enter' | 'exit',
+  ) {
+    stopWalk();
+    const { x, y } = hero.root;
+    container.addChild(hero.root);
+    const entering = phase === 'enter';
+    const frame = (progress: number) => {
+      const eased = easeOutCubic(progress);
+      const depth = entering ? eased : 1 - eased;
+      hero.root.position.set(x + (portal.x - x) * depth, y + (portal.y - y) * depth);
+      hero.body.rotation = (entering ? 1 : -1) * depth * Math.PI * 2;
+      hero.body.scale.set(1 - 0.85 * depth);
+      hero.root.alpha = 1 - depth;
+    };
+    travellingHero = hero;
+    frame(0);
+    const tween = runTween(entering ? 650 : 500, frame);
+    moving = tween;
+    await tween.done;
+    if (moving !== tween) return;
+    moving = null;
+    if (!entering) hero.body.rotation = 0;
+  }
+
   return {
+    async enterPortal(heroId, portalId) {
+      const hero = nodes.get(heroId)?.token;
+      const portal = nodes.get(portalId)?.token;
+      if (hero && portal) await animateHero(hero, portal.root.position, 'enter');
+    },
+    async exitPortal(heroId, cell) {
+      const hero = nodes.get(heroId)?.token;
+      if (!hero) return;
+      const position = calcHexPixelPosition({ coordinates: cell }, w, h);
+      const visible = [...nodes.values()].some(
+        (node) =>
+          node.portal && node.token.root.x === position.x && node.token.root.y === position.y,
+      );
+      if (!visible) {
+        const fadingPortal = createNode(HEXOBJECT_KEYS.HERO_PORTAL_ENDPOINT);
+        fadingPortal.token.root.position.set(position.x, position.y);
+        container.addChild(fadingPortal.token.root);
+        fade(fadingPortal);
+      }
+      await animateHero(hero, position, 'exit');
+    },
     syncTokens,
     playWalk,
     destroy() {
       stopWalk();
       unregister();
-      for (const [id, node] of nodes) dropNode(id, node);
+      clearNodes();
       container.destroy();
     },
   };

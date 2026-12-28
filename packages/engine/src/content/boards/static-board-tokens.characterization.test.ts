@@ -18,6 +18,7 @@ const STATIC_BOARDS: readonly LocationKey[] = [
   'silesia-west',
   'silesia-east',
   'silesia-south',
+  'aurora',
 ];
 
 function overridesOf(hexobject: THexobject): string {

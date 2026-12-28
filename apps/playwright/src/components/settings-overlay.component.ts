@@ -11,6 +11,19 @@ export class SettingsOverlayComponent extends BaseComponent {
     return this.page.getByTestId('settings-locale-select');
   }
 
+  private get portalsCheckbox() {
+    return this.page.getByTestId('settings-portals-checkbox');
+  }
+
+  async clickPortals(): Promise<void> {
+    await this.portalsCheckbox.click();
+  }
+
+  async verifyPortals(portals: 'ON' | 'OFF'): Promise<void> {
+    await expect(this.portalsCheckbox).toBeEnabled();
+    await expect(this.portalsCheckbox).toBeChecked({ checked: portals === 'ON' });
+  }
+
   async close(): Promise<void> {
     await this.closeButton.click();
   }

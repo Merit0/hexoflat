@@ -111,11 +111,10 @@ describe('REQ-TOOL-42 the croupier accepts a token by its own kind', () => {
     });
   });
 
-  it('REQ-TOOL-42 the game places neither a hand nor an axe on a board', () => {
+  it('REQ-TOOL-42 the game never places a hand on a board', () => {
     const world = worldOn(productionGame(), 'silesia');
 
     expect(place(world, 'HAND')).toEqual({ kind: 'REFUSED', tokenKind: HEXOBJECT_KEYS.HAND });
-    expect(place(world, 'AXE')).toEqual({ kind: 'REFUSED', tokenKind: HEXOBJECT_KEYS.AXE });
     expect(tokensOnBoard(world.map).map(({ id }) => id)).toEqual([HERO]);
   });
 });

@@ -76,7 +76,7 @@ describe('planSortStash', () => {
       stash: {
         0: item(K.COINS, 3, 'coins-a'),
         1: item(K.SWORD, 1, 'sword'),
-        3: item(K.RETURN_SCROLL, 2, 'scroll'),
+        3: item(K.HERO_PORTAL, 2, 'scroll'),
         4: item(K.COINS, 4, 'coins-b'),
         5: item(K.HEALTH_BOTTLE, 6, 'bottle-a'),
         6: item(K.AXE, 1, 'axe'),
@@ -92,7 +92,7 @@ describe('planSortStash', () => {
     expect(order).toEqual([
       'sword:1',
       'axe:1',
-      'return-scroll:2',
+      'hero-portal:2',
       'health-bottle:10',
       'health-bottle:3',
       'coins:7',

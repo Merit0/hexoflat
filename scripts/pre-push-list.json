@@ -28,7 +28,11 @@
         "src/hero-movement/move-planner.test.ts",
         "src/map/fog-all-maps.test.ts",
         "src/map/object-placement.test.ts",
+        "src/token-interaction/analyse-interaction.test.ts",
+        "src/token-interaction/enter-delve.test.ts",
+        "src/token-interaction/enter-portal.test.ts",
         "src/world/actor-stand.test.ts",
+        "src/world/aurora.test.ts",
         "src/world/board-arrival.test.ts",
         "src/world/board-cells-format.test.ts",
         "src/world/board-entry-projection.characterization.test.ts",
@@ -77,6 +81,7 @@
       ],
       "api": [
         "src/player/player.gateway.integration.spec.ts",
+        "src/world/aurora.integration.spec.ts",
         "src/world/board-cells-formats-migration.integration.spec.ts",
         "src/world/boards-without-tokens-migration.integration.spec.ts",
         "src/world/client-projection-bytes.integration.spec.ts",
@@ -90,6 +95,7 @@
         "src/world/no-arrival-log.spec.ts",
         "src/world/stored-board-owner.integration.spec.ts",
         "src/world/token-commands.integration.spec.ts",
+        "src/world/token-layout.integration.spec.ts",
         "src/world/transition-fixture.integration.spec.ts",
         "src/world/world.integration.spec.ts"
       ],
@@ -107,6 +113,7 @@
         "src/render/use-hex-board.lifecycle.test.ts",
         "src/services/world/apply-walk.test.ts",
         "src/services/world/board-snapshot.test.ts",
+        "src/services/world/portal-animation.test.ts",
         "src/services/world/presence-location.test.ts",
         "src/services/world/served-world-diffs.characterization.test.ts",
         "src/services/world/served-world-invalid-snapshot.test.ts",
@@ -122,10 +129,19 @@
         "src/stores/world-map-store.descriptor.test.ts",
         "src/stores/world-map-store.test.ts",
         "src/stores/world-map-swap-order.test.ts",
-        "src/stores/world-map-swap-paths.test.ts"
+        "src/stores/world-map-swap-paths.test.ts",
+        "src/token-card/token-card.test.ts",
+        "src/token-card/token-hover.test.ts"
       ],
       "e2e": {
-        "hook": ["E2E-AUTH-01", "E2E-BOARD-01", "E2E-BOARD-02", "E2E-BOARD-03", "E2E-BOARD-04"],
+        "hook": [
+          "E2E-AUTH-01",
+          "E2E-BOARD-01",
+          "E2E-BOARD-02",
+          "E2E-BOARD-03",
+          "E2E-BOARD-04",
+          "E2E-HOVER-01"
+        ],
         "full": ["E2E-BOARD-05"]
       }
     },
@@ -142,6 +158,28 @@
       ],
       "e2e": {
         "hook": ["E2E-TOOL-01", "E2E-TOOL-02", "E2E-TOOL-03", "E2E-TOOL-04"],
+        "full": []
+      }
+    },
+    {
+      "name": "portal",
+      "engine": [
+        "src/aggregates/switch-portals.test.ts",
+        "src/aggregates/switch-teleport.test.ts",
+        "src/world/recover-lost-level.test.ts",
+        "src/hero-portal/interaction.test.ts",
+        "src/content/boards/laid-tokens.test.ts",
+        "src/world/token-layout.test.ts"
+      ],
+      "api": [],
+      "web": [
+        "src/components/overlays/settings-overlay.test.ts",
+        "src/composables/use-hero-portal-expiry.test.ts",
+        "src/token-interaction/use-take-out-tool.test.ts",
+        "src/token-interaction/use-token-interaction.test.ts"
+      ],
+      "e2e": {
+        "hook": ["E2E-PORTAL-01", "E2E-PORTAL-02", "E2E-PORTAL-03"],
         "full": []
       }
     }

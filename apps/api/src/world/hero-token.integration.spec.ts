@@ -196,7 +196,7 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
     const { userId, heroId } = await kit.newPlayer();
 
     expect(await presenceOf(userId, heroId)).toBeNull();
-    expect(await world.ensure(userId, heroId, CAMP)).toMatchObject({ tokens: [] });
+    expect(servedHeroCell(await world.ensure(userId, heroId, CAMP))).toBeNull();
   });
 
   it.each([CAMP, 'silesia', 'cave'] as const)(

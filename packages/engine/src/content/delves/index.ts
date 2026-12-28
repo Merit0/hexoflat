@@ -7,8 +7,17 @@ export { DELVE_TABLE_RULES } from './delve-rules.content';
 
 export const DELVE_PROFILES: readonly DelveProfile[] = [...SILESIA_DELVES];
 
-export function delveProfileOf(id: string): DelveProfile {
+export class UnknownDelveProfileError extends Error {
+  override readonly name = 'UnknownDelveProfileError';
+  readonly code = 'UNKNOWN_DELVE_PROFILE';
+
+  constructor(readonly profileId: string | undefined) {
+    super(`unknown delve profile "${profileId}"`);
+  }
+}
+
+export function delveProfileOf(id: string | undefined): DelveProfile {
   const profile = DELVE_PROFILES.find((candidate) => candidate.id === id);
-  if (!profile) throw new Error(`unknown delve profile "${id}"`);
+  if (!profile) throw new UnknownDelveProfileError(id);
   return profile;
 }

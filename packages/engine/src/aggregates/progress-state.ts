@@ -1,3 +1,4 @@
+import { heroPortalSchema } from '../hero-portal/state';
 import { z } from 'zod';
 import { createKnowledgeState, knowledgeStateSchema } from '../knowledge/state';
 import { LOCATION_KEYS } from '../registry/location-key';
@@ -32,6 +33,9 @@ export const heroHealthSchema = z
   })
   .strict();
 
+export const portalSwitchSchema = z.enum(['ON', 'OFF']);
+export type PortalSwitch = z.infer<typeof portalSwitchSchema>;
+
 export const progressStateSchema = z
   .object({
     claimedRewards: z.array(z.string().min(1)).max(1000),
@@ -50,6 +54,9 @@ export const progressStateSchema = z
     delves: delvesStateSchema.optional(),
     effort: effortStateSchema.optional(),
     graveExitWarningAcknowledged: z.boolean(),
+    portals: portalSwitchSchema.optional(),
+    teleport: z.boolean().optional(),
+    heroPortal: heroPortalSchema.optional(),
   })
   .strict();
 export type ProgressState = z.infer<typeof progressStateSchema>;

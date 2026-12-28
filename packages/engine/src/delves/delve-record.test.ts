@@ -1,6 +1,6 @@
 import { reloadedWorld, savedBoardOf } from '../world/saved-board-test-setup';
 import { afterEach, describe, expect, it } from 'vitest';
-import { DELVE_ENTRY_MODEL } from '../content/boards/models/delve-entry';
+import { DELVE_SMALL_CAVE_MODEL } from '../content/boards/models/delve-small-cave';
 import { BOARD_MODELS } from '../content/boards/models';
 import { DELVE_PROFILES, DELVE_TABLE_RULES } from '../content/delves';
 import { emptyProgressState } from '../aggregates/progress-state';
@@ -194,16 +194,18 @@ describe('REQ-DELVE-007 the number of caves', () => {
 
 describe('the recipe version', () => {
   afterEach(() => {
-    BOARD_MODELS['delve-entry'] = DELVE_ENTRY_MODEL;
+    BOARD_MODELS['delve-small-cave'] = DELVE_SMALL_CAVE_MODEL;
   });
 
   it('a built level is never rebuilt after the recipe version changes; a new delve uses it', () => {
     const { delves } = enter(undefined);
-    const version = DELVE_ENTRY_MODEL.version + 1;
-    BOARD_MODELS['delve-entry'] = { ...DELVE_ENTRY_MODEL, version };
+    const version = DELVE_SMALL_CAVE_MODEL.version + 1;
+    BOARD_MODELS['delve-small-cave'] = { ...DELVE_SMALL_CAVE_MODEL, version };
     const again = enter(delves);
     expect(again.entered?.fresh).toBe(false);
-    expect(again.delves.records[NORTH].levels[0].recipeVersion).toBe(DELVE_ENTRY_MODEL.version);
+    expect(again.delves.records[NORTH].levels[0].recipeVersion).toBe(
+      DELVE_SMALL_CAVE_MODEL.version,
+    );
     const other = enter(delves, WEST);
     expect(other.entered?.record.levels[0].recipeVersion).toBe(version);
     expect(
@@ -285,9 +287,9 @@ it('REQ-SAVE-21 rejects a planless delve even with progress v19', () => {
   });
   const progress = { ...emptyProgressState(HERO), delves };
   const saved: unknown = JSON.parse(JSON.stringify(progress));
-  expect(readAggregate('progress', 20, saved)).toEqual(progress);
+  expect(readAggregate('progress', 21, saved)).toEqual(progress);
   const old = { ...delves, records: { [NORTH]: { ...record, generation: undefined } } };
-  expect(() => readAggregate('progress', 20, { ...progress, delves: old })).toThrow(
+  expect(() => readAggregate('progress', 21, { ...progress, delves: old })).toThrow(
     expect.objectContaining({ code: 'SAVE_DOCUMENT_INVALID' }),
   );
 });

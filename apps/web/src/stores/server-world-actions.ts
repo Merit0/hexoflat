@@ -2,6 +2,7 @@ import { applyWalk } from '@/services/world/apply-walk';
 import {
   heroCellOn,
   updateBoardSnapshot,
+  parseBoardSnapshot,
   type BoardSnapshot,
 } from '@/services/world/board-snapshot';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
@@ -12,6 +13,7 @@ import {
   refetchServedWorld,
   refusedStep,
   walkOnServerWorld,
+  type InteractCommand,
   type ReplayDeps,
   type ServerStepOutcome,
   type WalkCommand,
@@ -39,10 +41,18 @@ export function applyWorldResultAction(
 ): LocationKey | null {
   const board = host.snapshot;
   if (!board || !holdsMap(host, result.mapId)) return null;
-  const travelling = result.ok && result.travel && result.walk;
+  const travelling = result.ok && result.travel;
   if (result.replayed && !travelling) {
     void host.refetchWorld();
     return null;
+  }
+  if (result.ok && !travelling && result.touched?.length) {
+    installTravelledWorlds(result);
+    const changed = result.touched.find(({ locationKey }) => locationKey === board.locationKey);
+    if (changed) {
+      host.swapMap({ kind: 'refetched', served: parseBoardSnapshot(changed.world) });
+      return null;
+    }
   }
   if (result.ok && !travelling) {
     const served = result.walk ? applyWalk(board, result) : updateBoardSnapshot(board, result);
@@ -76,7 +86,7 @@ export async function refetchWorldAction(host: ServerWorldHost) {
 export async function walkOnServerAction(
   host: ServerWorldHost,
   hero: ServerWorldHero,
-  command: WalkCommand,
+  command: WalkCommand | InteractCommand,
 ): Promise<ServerStepOutcome> {
   if (!host.currentMapId || !heroCellOn(host.snapshot)) return refusedStep('NO_WORLD');
   const mapId = host.currentMapId;

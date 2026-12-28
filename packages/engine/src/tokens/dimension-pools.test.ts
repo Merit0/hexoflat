@@ -131,7 +131,7 @@ describe('stored base identity', () => {
 describe('shared and private loot availability', () => {
   it('allows coins, scrolls and potions everywhere without changing their ownership', () => {
     for (const dimension of Object.values(EDimension)) {
-      for (const itemKey of ['coins', 'return-scroll', 'health-bottle'] as const)
+      for (const itemKey of ['coins', 'hero-portal', 'health-bottle'] as const)
         expect(dropAvailableIn({ itemKey }, dimension)).toBe(true);
     }
     expect(availableInDimension({ dimension: EDimension.EARTH }, EDimension.HEAVEN)).toBe(false);
@@ -143,7 +143,7 @@ describe('shared and private loot availability', () => {
     entries: [
       { itemKey: 'sword', baseKey: 'earth-sword', weight: 100, amount: [1, 1] },
       { itemKey: 'sword', baseKey: 'heaven-sword', weight: 1, amount: [1, 1] },
-      { itemKey: 'return-scroll', weight: 1, amount: [1, 1] },
+      { itemKey: 'hero-portal', weight: 1, amount: [1, 1] },
     ],
   };
 

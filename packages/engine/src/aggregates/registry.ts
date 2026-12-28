@@ -24,6 +24,7 @@ function projectProgress(state: ProgressState, server: AggregateServerState, now
   const questBoard = projectQuestBoard(state.quests);
   const { day } = gameDayAt(state.day, now);
   const visible = { ...state };
+  delete visible.heroPortal;
   delete visible.delves;
   delete visible.effort;
   const effortChallenge = projectEffortChallenge(state);
@@ -48,7 +49,7 @@ export interface IAggregateDefinition<TState> {
 
 const inventoryDefinition: IAggregateDefinition<InventoryState> = {
   kind: 'inventory',
-  schemaVersion: 6,
+  schemaVersion: 7,
   schema: inventoryStateSchema as unknown as z.ZodType<InventoryState>,
   createInitial: ({ heroId }) => emptyInventoryState(heroId),
   project: (state) => state,
@@ -56,7 +57,7 @@ const inventoryDefinition: IAggregateDefinition<InventoryState> = {
 
 const progressDefinition: IAggregateDefinition<ProgressState> = {
   kind: 'progress',
-  schemaVersion: 20,
+  schemaVersion: 21,
   schema: progressStateSchema,
   createInitial: ({ heroId }) => emptyProgressState(heroId),
   project: projectProgress,

@@ -23,6 +23,12 @@ import { presenceOn } from './board-arrival';
 import type { Presence } from '../aggregates/progress-state';
 import type { THexobject } from '../abstraction/hexobject-abstraction';
 import { teleportHero } from './hero-presence-test-setup';
+import { EHexActionType } from '../enums/hex-action-type';
+import { interact } from '../token-interaction/interact';
+import { toolsOf } from '../tools/hero-tools';
+import { exploreCells } from './exploration-test-setup';
+import { PORTAL_KINDS } from './enabled-token-kinds';
+import { withTokensLaidOut } from './token-layout';
 
 export type JourneyVia = 'GATE' | 'ENTRANCE' | 'EDGE' | 'RELOAD';
 
@@ -154,7 +160,7 @@ function equipped(run: TravelRun): TravelRun {
   run.progress.knowledge.skills = { a_crest: 1, a_teleport: 6 };
   run.progress.knowledge.current = 200;
   const draft = { current: run.inventory, events: [] as never[] };
-  grantToDraft(draft, HEXOBJECT_KEYS.RETURN_SCROLL, 3, 'dev');
+  grantToDraft(draft, HEXOBJECT_KEYS.HERO_PORTAL, 3, 'dev');
   run.inventory = draft.current;
   return run;
 }
@@ -168,7 +174,7 @@ export function visitTable(profileId = 'silesia-cave-south'): JourneyTable {
   const table = inside(profileId);
   table.run.progress.knowledge.skills = { a_crest: 1, a_teleport: 6 };
   const draft = { current: table.run.inventory, events: [] as never[] };
-  grantToDraft(draft, HEXOBJECT_KEYS.RETURN_SCROLL, 3, 'dev');
+  grantToDraft(draft, HEXOBJECT_KEYS.HERO_PORTAL, 3, 'dev');
   table.run = { ...table.run, inventory: draft.current };
   return {
     docs: table.docs,
@@ -213,7 +219,7 @@ function rowOf(
     will: run.progress.knowledge.current,
     hearts: run.progress.health.current,
     trips: run.progress.trips,
-    scrolls: countItem(toAggregate(run.inventory), HEXOBJECT_KEYS.RETURN_SCROLL),
+    scrolls: countItem(toAggregate(run.inventory), HEXOBJECT_KEYS.HERO_PORTAL),
     keys: delveKeys(run.inventory),
     events: events.map(({ type }) => type).filter((type) => !type.startsWith('FOG')),
   };
@@ -257,7 +263,33 @@ function unlockedFor(
   return draft.current ?? table.run.inventory;
 }
 
+export function layPortals(worlds: Iterable<ServerWorld>): void {
+  for (const { map } of [...worlds].map((world) => withTokensLaidOut(world, 'DRAWN')))
+    for (const { coordinates } of map.cells) {
+      const token = tokenOn(map, { coordinates });
+      if (token && PORTAL_KINDS.includes(token.hexobjectKey)) exploreCells(map, coordinates);
+    }
+}
+
+export function enterPortalAt(run: TravelRun, portal: IHexCoordinates): TravelOutcome {
+  const { map } = run.world;
+  const option = {
+    toolId: toolsOf(run.heroId)[0].id,
+    targetId: tokenIdOn(map, { coordinates: portal })!,
+    action: EHexActionType.ENTER,
+  } as const;
+  return interact(run, option);
+}
+
+function throughPortal(table: JourneyTable, path: string, key: THexobjectKey): JourneyRow {
+  layPortals(table.docs.values());
+  const portal = standBeside(table.run.world, key);
+  const move = moveOf(table, path, 'GATE', key);
+  return landed(table, move, enterPortalAt(table.run, portal));
+}
+
 export function throughGate(table: JourneyTable, path: string, key: THexobjectKey): JourneyRow {
+  if (PORTAL_KINDS.includes(key)) return throughPortal(table, path, key);
   const gate = standBeside(table.run.world, key);
   table.run.inventory = unlockedFor(table, key, gate);
   const move = moveOf(table, path, 'GATE', key);

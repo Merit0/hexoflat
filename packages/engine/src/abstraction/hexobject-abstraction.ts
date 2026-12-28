@@ -119,6 +119,8 @@ export interface IConstruction {
   chestType?: EChestType;
   lootTableId?: string;
   delveProfileId?: string;
+  transitionBoard?: string;
+  transitionCrossesDimension?: true;
 }
 
 export interface IWeapon {

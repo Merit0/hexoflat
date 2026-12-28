@@ -68,6 +68,28 @@
         <span>{{ t('settings.toolRing') }}</span>
       </label>
 
+      <label class="setting-row">
+        <input
+          data-testid="settings-portals-checkbox"
+          :checked="portalProjection === 'ON'"
+          :disabled="arePortalsLocked"
+          type="checkbox"
+          @click.prevent="switchPortalSetting('SWITCH_PORTALS')"
+        />
+        <span>{{ t('settings.portals') }}</span>
+      </label>
+
+      <label class="setting-row">
+        <input
+          data-testid="settings-teleport-checkbox"
+          :checked="teleportProjection"
+          :disabled="arePortalsLocked"
+          type="checkbox"
+          @click.prevent="switchPortalSetting('SWITCH_TELEPORT')"
+        />
+        <span>{{ t('settings.teleport') }}</span>
+      </label>
+
       <button
         v-if="isDev"
         class="dev-btn"
@@ -95,23 +117,36 @@
         class="dev-btn"
         data-testid="settings-dev-add-coins-button"
         type="button"
-        @click="addCoins"
+        @click="grantItem(HEXOBJECT_KEYS.COINS, DEV_COINS_GRANT)"
       >
         {{ t('settings.devAddCoins') }}
+      </button>
+
+      <button
+        v-if="isDev"
+        class="dev-btn"
+        data-testid="settings-dev-add-scrolls-button"
+        type="button"
+        @click="grantItem(HEXOBJECT_KEYS.HERO_PORTAL, 10)"
+      >
+        {{ t('settings.devAddScrolls') }}
       </button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { defineAsyncComponent } from 'vue';
+import { computed, defineAsyncComponent } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useOverlayStore } from '@/stores/overlay-store';
 import { useUiSettingsStore } from '@/stores/ui-settings-store';
 import { useHeroStore } from '@/stores/hero-store';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { useBannerMessageStore } from '@/stores/banner-message-store';
-import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
+import { useWorldMapStore } from '@/stores/world-map-store';
+import { sendProgress } from '@/services/inventory/inventory-sync';
+import { portalProjection, teleportProjection } from '@/services/world/portal-projection';
+import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { SUPPORTED_LOCALES, type TLocale } from '@/i18n/locale';
 
 const LOCALE_LABELS: Record<TLocale, string> = {
@@ -124,6 +159,8 @@ const overlayStore = useOverlayStore();
 const uiSettings = useUiSettingsStore();
 const heroStore = useHeroStore();
 const bannerMessage = useBannerMessageStore();
+const world = useWorldMapStore();
+const arePortalsLocked = computed(() => heroStore.isHeroMoving || !world.heroCell);
 
 const isDev = import.meta.env.DEV;
 const DevDelveAccess = import.meta.env.DEV
@@ -132,9 +169,31 @@ const DevDelveAccess = import.meta.env.DEV
 const DEV_WILL_GRANT = 50;
 const DEV_COINS_GRANT = 500;
 
-function addCoins() {
-  const result = useHeroInventoryStore().putToInventory(HEXOBJECT_KEYS.COINS, DEV_COINS_GRANT);
+function grantItem(key: THexobjectKey, amount: number) {
+  const result = useHeroInventoryStore().putToInventory(key, amount);
   if (!result.ok && result.message) bannerMessage.showMessage(result.message);
+}
+
+async function switchPortalSetting(command: 'SWITCH_PORTALS' | 'SWITCH_TELEPORT') {
+  if (arePortalsLocked.value) return;
+  heroStore.isHeroMoving = true;
+  try {
+    const portals = portalProjection.value === 'ON' ? 'OFF' : 'ON';
+    const answer = await sendProgress(
+      command,
+      command === 'SWITCH_PORTALS' ? { portals } : { teleport: !teleportProjection.value },
+      { withKnowledgeRevision: false },
+    );
+    if (!answer.ok) {
+      bannerMessage.showMessage(t('moveBlocked.refusedWithCode', { code: answer.code ?? '' }));
+      return;
+    }
+    const before = world.snapshot;
+    await world.refetchWorld();
+    if (world.snapshot === before) bannerMessage.showMessage(t('moveBlocked.refused'));
+  } finally {
+    heroStore.isHeroMoving = false;
+  }
 }
 
 function close() {

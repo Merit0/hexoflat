@@ -65,7 +65,6 @@ export const CONSTRUCTION_CONTENT = {
       [EHexActionType.ENTER]: {
         label: 'Enter',
         durationMs: 400,
-        requiredTool: HEXOBJECT_KEYS.HAND,
         willCost: 0,
       },
     },
@@ -79,6 +78,55 @@ export const CONSTRUCTION_CONTENT = {
     },
   },
 
+  [HEXOBJECT_KEYS.HERO_PORTAL_ENDPOINT]: {
+    hexobjectKey: HEXOBJECT_KEYS.HERO_PORTAL_ENDPOINT,
+    dimension: EDimension.HEAVEN,
+    sharedWith: 'all',
+    tags: ['portal'],
+    groupType: EHexobjectGroup.CONSTRUCTION,
+    placement: { terrain: 'PASSABLE', avoidExit: true },
+    isInteractable: true,
+    title: 'Hero Portal',
+    subtitle: 'Way home',
+    description: 'A passage between the camp and the place where the scroll was used.',
+    collision: EHexCollision.SOLID,
+    spritePath: '/hex-assets/hex-constructs/hero-portal/portal-runes-frame.png',
+    construction: { integrity: 1000, isLocked: false },
+    actions: {
+      [EHexActionType.ENTER]: { label: 'Enter', requiredTool: HEXOBJECT_KEYS.HAND, willCost: 0 },
+    },
+    enter: {
+      type: 'HERO_PORTAL',
+      requires: [{ kind: 'TELEPORT', refusal: 'TELEPORT_LOCKED' }],
+    },
+  },
+  [HEXOBJECT_KEYS.HEAVEN_PORTAL]: {
+    hexobjectKey: HEXOBJECT_KEYS.HEAVEN_PORTAL,
+    dimension: EDimension.HEAVEN,
+    sharedWith: [EDimension.EARTH],
+    tags: ['portal'],
+    groupType: EHexobjectGroup.CONSTRUCTION,
+    isInteractable: true,
+    title: 'content.heavenPortal.title',
+    subtitle: 'content.heavenPortal.subtitle',
+    description: 'content.heavenPortal.description',
+    collision: EHexCollision.SOLID,
+    spritePath: '/hex-assets/hex-constructs/heaven/heaven-portal/heaven-portal.png',
+    construction: { integrity: 1000, isLocked: false },
+    actions: {
+      [EHexActionType.ENTER]: { label: 'Enter', requiredTool: HEXOBJECT_KEYS.HAND, willCost: 0 },
+    },
+    enter: {
+      type: 'WORLD',
+      requires: [{ kind: 'TELEPORT', refusal: 'ANGELS_ONLY', freeFrom: EDimension.HEAVEN }],
+      transition: {
+        from: ['surface'],
+        to: { source: 'BOARD', board: 'aurora' },
+        arrival: 'RETURN_GATE',
+        crossesDimension: true,
+      },
+    },
+  },
   ...DELVE_CONSTRUCTION_CONTENT,
 
   [HEXOBJECT_KEYS.HOMELAND_GATE]: {
@@ -97,7 +145,6 @@ export const CONSTRUCTION_CONTENT = {
       [EHexActionType.ENTER]: {
         label: 'Enter',
         durationMs: 400,
-        requiredTool: HEXOBJECT_KEYS.HAND,
         willCost: 0,
       },
     },

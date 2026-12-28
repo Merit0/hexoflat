@@ -1,6 +1,6 @@
 import { heroCellOn } from '@/services/world/board-snapshot';
 import { describe, expect, it, vi } from 'vitest';
-import { projectWorldForClient, revealedCellsOf } from '@hexoflat/engine/world/client-projection';
+import { projectWorldSnapshot, revealedCellsOf } from '@hexoflat/engine/world/client-projection';
 import { isExplored } from '@hexoflat/engine/world/exploration-test-setup';
 import { explorerOf } from '@hexoflat/engine/world/game-boards';
 import { heroCellOf } from '@hexoflat/engine/world/hero-presence';
@@ -22,7 +22,7 @@ describe('world command snapshot', () => {
     const via = heroCellOf(world)!;
     const [at] = getHexNeighbors(via);
     const reach = [{ at, via, steps: 1, cost: 1 }];
-    const destination = { ...projectWorldForClient(world, 'PLAYER'), reach };
+    const destination = { ...projectWorldSnapshot(world, 'PLAYER', []), reach };
     const arrive = vi.fn();
     const result = worldResultOf({
       commandId: 'WORLD_TRAVEL',
@@ -60,7 +60,7 @@ describe('world command snapshot', () => {
       startItems: {},
     };
     const board = parseBoardSnapshot({
-      ...projectWorldForClient(world, 'PLAYER'),
+      ...projectWorldSnapshot(world, 'PLAYER', []),
       reach: [],
       engagement,
     });
@@ -98,7 +98,7 @@ describe('world command snapshot', () => {
       testGame(),
     );
     const snapshot = parseBoardSnapshot({
-      ...projectWorldForClient(world, 'PLAYER'),
+      ...projectWorldSnapshot(world, 'PLAYER', []),
       reach: [],
     });
     const { revealCount } = explorerOf(world.map);
@@ -138,7 +138,7 @@ describe('world command snapshot', () => {
 
     expect(revealed.length).toBeGreaterThan(0);
     expect(updated).toEqual({
-      ...projectWorldForClient(outcome.world, 'PLAYER'),
+      ...projectWorldSnapshot(outcome.world, 'PLAYER', []),
       reach: reachTreeOf([]),
     });
     expect(heroCellOn(snapshot)).not.toEqual(heroCellOn(updated));

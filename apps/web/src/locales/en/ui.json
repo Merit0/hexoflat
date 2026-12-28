@@ -14,13 +14,38 @@
     "devAddShield": "Dev: +1 shield",
     "freeShopRefresh": "Dev: free shop refresh",
     "toolRing": "Dev: tool ring",
+    "teleport": "Teleport",
+    "portals": "Portals",
+    "devAddScrolls": "+10 scrolls",
     "devAddCoins": "Dev: +500 coins",
     "tradeTab": "Enable the Trade tab (experimental)"
   },
   "hexInfo": {
-    "will": "{n} Will"
+    "tags": {
+      "locked": "Locked",
+      "broken": "Broken",
+      "interactable": "Interactable",
+      "empty": "Empty"
+    },
+    "stats": {
+      "weight": "Weight",
+      "amount": "Amount"
+    },
+    "hints": {
+      "chestLoot": "Loot scatters onto the free places around it; in cramped surroundings some of it is lost."
+    },
+    "actions": "Actions",
+    "free": "Free",
+    "will": "{n} Will",
+    "kg": "kg"
   },
   "moveBlocked": {
+    "noPortalSpace": "No free space around the hero",
+    "teleportLocked": "Need to learn Teleport skill!",
+    "angelsOnly": "Only Angels can fly!",
+    "portalExpired": "The portal has expired",
+    "portalAlreadyOpen": "A portal pair is already open",
+    "scrollInCamp": "Hero Portal cannot be used in camp",
     "refused": "Could not complete the action.",
     "refusedWithCode": "Could not complete the action ({code}).",
     "panel": "Close the Book of Will or use Escape to move",
@@ -28,7 +53,8 @@
     "blockedTile": "You can't walk there",
     "tooFar": "Too far, or the way is blocked",
     "noWill": "Not enough Will",
-    "inBattle": "A battle is on — finish it first"
+    "inBattle": "A battle is on — finish it first",
+    "dungeonClosed": "The dungeon is closed for now"
   },
   "tool": {
     "read": "Read",

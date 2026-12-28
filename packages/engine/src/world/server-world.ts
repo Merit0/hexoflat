@@ -18,6 +18,7 @@ import {
 } from '../boards/board-descriptors';
 import { mapTierSchema } from '../tokens/token-keys';
 import { HAND_SLOTS } from '../tools/hero-tools';
+import { TOKEN_ACTIONS } from '../token-interaction/analyse-interaction';
 import type { BoardGeneration } from '../board-setup/pipeline/generation-diagnostics';
 import { sha256Hex } from '../utils/hash/sha256';
 import { deriveStream } from '../utils/random-seeded';
@@ -104,6 +105,7 @@ const clientTokenViewSchema = z.strictObject({
   id: z.string().min(1),
   kind: z.string().min(1),
   coordinates: cellCoordinatesSchema,
+  options: z.array(z.strictObject({ toolId: z.string().min(1), action: z.enum(TOKEN_ACTIONS) })),
 });
 export type ClientTokenView = Readonly<z.infer<typeof clientTokenViewSchema>>;
 
@@ -114,6 +116,12 @@ const clientBoardDescriptorSchema = z.discriminatedUnion('kind', [
   }),
 ]);
 
+const toolUseOptionSchema = z.union([
+  z.strictObject({ toolId: z.string().min(1), places: z.array(cellCoordinatesSchema).min(1) }),
+  z.strictObject({ toolId: z.string().min(1), refusal: z.string().min(1) }),
+]);
+export type ToolUseOption = z.infer<typeof toolUseOptionSchema>;
+
 export const clientWorldSnapshotSchema = z.strictObject({
   contentVersion: z.literal(CONTENT_VERSION),
   locationKey: z.enum(LOCATION_KEYS),
@@ -123,6 +131,10 @@ export const clientWorldSnapshotSchema = z.strictObject({
   boardId: z.string().min(1),
   cells: z.array(clientCellViewSchema),
   tokens: z.array(clientTokenViewSchema),
+  portalExpiry: z
+    .strictObject({ originId: z.string().min(1), remainingMs: z.number().int().nonnegative() })
+    .optional(),
+  toolUses: z.array(toolUseOptionSchema).optional(),
   tools: z.array(
     z.strictObject({
       id: z.string().min(1),

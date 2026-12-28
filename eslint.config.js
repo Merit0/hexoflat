@@ -127,6 +127,26 @@ const placementOnlyForCroupier = {
   },
 };
 
+const contentApartFromInteraction = {
+  files: ['packages/engine/src/content/**/*.ts'],
+  rules: {
+    'import-x/no-restricted-paths': [
+      'error',
+      {
+        basePath: repoRoot,
+        zones: [
+          PLACEMENT_ZONE,
+          {
+            target: 'packages/engine/src/content',
+            from: 'packages/engine/src/token-interaction',
+            message: 'Content is data: it knows no token interaction.',
+          },
+        ],
+      },
+    ],
+  },
+};
+
 const TOOL_RING_DIR = 'apps/web/src/tool-ring';
 const WALK_AND_RENDER = [
   'render',
@@ -293,6 +313,7 @@ export default tseslint.config(
   },
 
   placementOnlyForCroupier,
+  contentApartFromInteraction,
   toolRingApart,
   closedModule(BOARD_MODULE, BOARD_MODULE),
   closedModule(['board-creator'], BOARD_CREATOR_MODULE),
@@ -439,6 +460,10 @@ export default tseslint.config(
   })),
   closedCore(BOARD_CORE, 'A board core file imports only other core files and zod.'),
   closedCore(['tools'], 'A tool knows no other game code: tools/ imports only itself and zod.'),
+  closedCore(
+    ['token-interaction/analyse-interaction.ts', 'enums/hex-action-type.ts'],
+    'The analyser compares two token types: it knows no board, world, Placement or hero.',
+  ),
 
   // apps/playwright, part 1: type-aware linting for the whole e2e package.
   // The one rule that matters most for Playwright is no-floating-promises —

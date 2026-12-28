@@ -54,6 +54,7 @@ const BOARDS: [string, () => ServerWorld][] = [
       'silesia-west',
       'silesia-east',
       'silesia-south',
+      'aurora',
       'cave',
     ] as const
   ).map((key): [string, () => ServerWorld] => [key, () => locationWorld(key)]),

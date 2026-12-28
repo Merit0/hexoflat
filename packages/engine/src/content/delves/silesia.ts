@@ -4,7 +4,7 @@ import type { DelveProfile } from './delve-profile-schema';
 const SILESIA_CAVE = {
   version: 3,
   dimension: EDimension.UNDERWORLD,
-  entryRecipe: 'delve-entry',
+  entryRecipe: 'delve-small-cave',
   caveRecipe: 'delve-cave',
   bossRecipe: 'cave-boss',
   squadSpacing: 3,

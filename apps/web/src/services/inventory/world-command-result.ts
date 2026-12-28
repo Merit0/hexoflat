@@ -4,6 +4,7 @@ import {
   revealedCellsResponseSchema,
   worldReachSchema,
   worldWalkSchema,
+  type ClientTokenView,
 } from '@hexoflat/engine/world/server-world';
 import { z } from 'zod';
 import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
@@ -24,6 +25,8 @@ export type TWorldCommand =
   | 'REQUEST_EFFORT_STEP'
   | 'ANSWER_EFFORT_STEP'
   | 'WORLD_ACTION'
+  | 'WORLD_INTERACT'
+  | 'WORLD_EXPIRE_PORTAL'
   | 'WORLD_TRAVEL';
 
 interface WorldCommandProjection {
@@ -31,6 +34,8 @@ interface WorldCommandProjection {
   at?: z.infer<typeof cellCoordinatesSchema>;
   tokenEvents?: WorldCommandResponse['tokenEvents'];
   revealed: WorldCommandResponse['revealed'];
+  revealedTokens?: ClientTokenView[];
+  toolUses?: WorldCommandResponse['toolUses'];
   hero: WorldCommandResponse['hero'];
   events: DomainEvent[];
   effects: WorldEffect[];
@@ -72,6 +77,8 @@ const worldProjectionSchema = revealedCellsResponseSchema.extend({
     })
     .nullable(),
   engagement: clientWorldSnapshotSchema.shape.engagement.optional(),
+  revealedTokens: clientWorldSnapshotSchema.shape.tokens.optional(),
+  toolUses: clientWorldSnapshotSchema.shape.toolUses,
   walk: worldWalkSchema.optional(),
   at: cellCoordinatesSchema.optional(),
   reach: worldReachSchema.optional(),
@@ -88,6 +95,7 @@ export class InvalidWorldResponseError extends Error {
 
 type IncomingWorldResponse = Omit<WorldCommandResponse, 'revealed'> & {
   revealed: unknown;
+  revealedTokens?: unknown;
   reach?: unknown;
   walk?: unknown;
   at?: unknown;
@@ -96,6 +104,8 @@ type IncomingWorldResponse = Omit<WorldCommandResponse, 'revealed'> & {
 export function worldResultOf(response: IncomingWorldResponse, mapId?: string): WorldCommandResult {
   const projection = worldProjectionSchema.safeParse({
     revealed: response.revealed,
+    revealedTokens: response.revealedTokens,
+    toolUses: response.toolUses,
     reach: response.reach,
     hero: response.hero,
     engagement: response.engagement,
@@ -138,7 +148,11 @@ export function worldResultOf(response: IncomingWorldResponse, mapId?: string): 
     : { ...refused, reach: tree };
 }
 
-const playerReachSchema = revealedCellsResponseSchema.extend({ reach: worldReachSchema });
+const playerReachSchema = revealedCellsResponseSchema.extend({
+  reach: worldReachSchema,
+  revealedTokens: worldProjectionSchema.shape.revealedTokens,
+  toolUses: worldProjectionSchema.shape.toolUses,
+});
 export type PlayerReachListener = (update: HeldBoardUpdate) => void;
 
 export class UnboundPlayerReachListenerError extends Error {
@@ -163,7 +177,13 @@ export function publishPlayerReach(
     );
   if (!listener) throw new UnboundPlayerReachListenerError();
   const revealed = 'revealed' in response ? response.revealed : undefined;
-  const projection = playerReachSchema.safeParse({ reach: response.reach, revealed });
+  const revealedTokens = 'revealedTokens' in response ? response.revealedTokens : undefined;
+  const projection = playerReachSchema.safeParse({
+    reach: response.reach,
+    toolUses: 'toolUses' in response ? response.toolUses : undefined,
+    revealed,
+    revealedTokens,
+  });
   if (!projection.success) throw new InvalidReachError(projection.error);
   const progress = response.aggregates.progress?.state as Partial<ProgressState> | undefined;
   listener({

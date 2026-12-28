@@ -8,6 +8,7 @@ import { EHexActionType } from '../../enums/hex-action-type';
 import {
   DELVE_LOCATION,
   LOCATION_DIMENSIONS,
+  boardRoleOf,
   isDelveLocation,
   isLocationKey,
   locationRow,
@@ -15,7 +16,11 @@ import {
 import { transitionNamedBoard } from '../../map/transition-contract-of';
 import { assertNever } from '../../utils/assert-never';
 import { CONTENT } from '../content-map';
-import { withTransitionOverrides, type TransitionContract } from '../transition-contract';
+import {
+  withTransitionOverrides,
+  type TransitionContract,
+  type TransitionTarget,
+} from '../transition-contract';
 import { STATIC_DRAWINGS, type StaticBoardDrawing } from './index';
 
 const ENTER: string = EHexActionType.ENTER;
@@ -166,34 +171,48 @@ function markerProblem(drawing: StaticBoardDrawing): string | null {
     : `has its arrival marker on "${cell ?? 'nothing'}", not on open ground`;
 }
 
-function arrivalFailures(
+function hasGateBack(
   content: TransitionContent,
-  drawings: readonly StaticBoardDrawing[],
-  target: string,
+  drawing: StaticBoardDrawing,
   origin: string,
-): TransitionFailure[] {
-  const drawing =
-    drawings.find(({ id }) => id === target) ??
-    (isLocationKey(target) ? locationRow(target).drawing : undefined);
-  if (!drawing)
-    return [fail('TRANSITION_NO_ARRIVAL', `board "${target}" has no drawing to arrive on`)];
-  const entries = drawnEntries(drawing);
-  const gateBack = entries.some(({ hexobjectKey, overrides }) => {
+): boolean {
+  return drawnEntries(drawing).some(({ hexobjectKey, overrides }) => {
     const contract = typeContract(content, hexobjectKey);
     return (
       !!contract && transitionNamedBoard(withTransitionOverrides(contract, overrides)) === origin
     );
   });
-  const entryObject = isLocationKey(target) ? locationRow(target).entryObject : undefined;
-  const byEntry = !!entryObject && entries.some(({ hexobjectKey }) => hexobjectKey === entryObject);
-  if (gateBack || byEntry) return [];
-  const problem = markerProblem(drawing);
-  return problem
-    ? [fail('TRANSITION_NO_ARRIVAL', `board "${target}" reached from "${origin}" ${problem}`)]
-    : [];
 }
 
-function boardTargetOf({ to }: TransitionContract): string | null {
+function hasEntryObject(drawing: StaticBoardDrawing, target: string): boolean {
+  const entryObject = isLocationKey(target) ? locationRow(target).entryObject : undefined;
+  return (
+    !!entryObject && drawnEntries(drawing).some(({ hexobjectKey }) => hexobjectKey === entryObject)
+  );
+}
+
+function arrivalFailures(
+  content: TransitionContent,
+  drawings: readonly StaticBoardDrawing[],
+  { to }: TransitionContract,
+  origin: string,
+): TransitionFailure[] {
+  const target = boardTargetOf(to);
+  if (target === null) return [];
+  const drawing =
+    drawings.find(({ id }) => id === target) ??
+    (isLocationKey(target) ? locationRow(target).drawing : undefined);
+  if (!drawing)
+    return [fail('TRANSITION_NO_ARRIVAL', `board "${target}" has no drawing to arrive on`)];
+  if (hasGateBack(content, drawing, origin)) return [];
+  const reached = `board "${target}" reached from "${origin}"`;
+  if (to.source === 'BOARD')
+    return [fail('TRANSITION_NO_GATE_BACK', `${reached} has no gate back`)];
+  const problem = hasEntryObject(drawing, target) ? null : markerProblem(drawing);
+  return problem ? [fail('TRANSITION_NO_ARRIVAL', `${reached} ${problem}`)] : [];
+}
+
+function boardTargetOf(to: TransitionTarget): string | null {
   switch (to.source) {
     case 'BOARD':
       return to.board;
@@ -212,10 +231,19 @@ function originOf({ to }: TransitionContract, drawingId: string): string {
   return to.source === 'LEVEL_UP' ? DELVE_LOCATION : drawingId;
 }
 
+function roleFailures(
+  owner: string,
+  { from }: TransitionContract,
+  boardId: string,
+): TransitionFailure[] {
+  const role = isLocationKey(boardId) ? boardRoleOf(boardId) : null;
+  if (!role || from.includes(role)) return [];
+  return [fail('TRANSITION_WRONG_BOARD', `${owner} works only on ${from.join(', ')}, not ${role}`)];
+}
+
 function placementFailures(
   content: TransitionContent,
   drawing: StaticBoardDrawing,
-  drawings: readonly StaticBoardDrawing[],
   entrances: EDimension[],
 ): TransitionFailure[] {
   return drawnEntries(drawing).flatMap(({ hexobjectKey, overrides }) => {
@@ -236,11 +264,45 @@ function placementFailures(
         ),
       ];
     const effective = withTransitionOverrides(contract, overrides);
-    const failures = contractFailures(owner, effective, drawing.dimension, entrances);
-    const target = boardTargetOf(effective);
-    if (failures.length > 0 || target === null) return failures;
-    return arrivalFailures(content, drawings, target, originOf(effective, drawing.id));
+    return [
+      ...roleFailures(owner, effective, drawing.id),
+      ...contractFailures(owner, effective, drawing.dimension, entrances),
+    ];
   });
+}
+
+function drawnArrivalFailures(
+  content: TransitionContent,
+  drawing: StaticBoardDrawing,
+  drawings: readonly StaticBoardDrawing[],
+): TransitionFailure[] {
+  return drawnEntries(drawing).flatMap(({ hexobjectKey, overrides }) => {
+    const contract = typeContract(content, hexobjectKey);
+    if (!contract) return [];
+    const effective = withTransitionOverrides(contract, overrides);
+    return arrivalFailures(content, drawings, effective, originOf(effective, drawing.id));
+  });
+}
+
+function ambiguousGates(
+  content: TransitionContent,
+  drawing: StaticBoardDrawing,
+): TransitionFailure[] {
+  const targets = parseBoardRows(drawing.rows)
+    .flat()
+    .flatMap((letter) => {
+      const entry = drawing.legend[letter];
+      const contract = entry && typeContract(content, entry.hexobjectKey);
+      if (contract?.to.source !== 'BOARD') return [];
+      return transitionNamedBoard(withTransitionOverrides(contract, entry.overrides)) ?? [];
+    });
+  const repeated = targets.filter((target, index) => targets.indexOf(target) !== index);
+  return [...new Set(repeated)].map((target) =>
+    fail(
+      'TRANSITION_AMBIGUOUS_GATE',
+      `"${drawing.id}" has more than one gate to "${target}", so the way back is not clear`,
+    ),
+  );
 }
 
 function orphanFailures(
@@ -250,7 +312,7 @@ function orphanFailures(
   return Object.keys(content).flatMap((key) => {
     const contract = typeContract(content, key);
     if (contract?.to.source !== 'LEVEL_UP' || unknownTarget(contract) !== null) return [];
-    return arrivalFailures(content, drawings, contract.to.orphanBoard, DELVE_LOCATION);
+    return arrivalFailures(content, drawings, contract, DELVE_LOCATION);
   });
 }
 
@@ -259,9 +321,14 @@ export function transitionContractFailures(
   drawings: readonly StaticBoardDrawing[] = STATIC_DRAWINGS,
 ): TransitionFailure[] {
   const entrances = entranceDimensions(content, drawings);
-  return [
+  const contracts = [
     ...Object.entries(content).flatMap(([key, entry]) => typeFailures(key, entry, entrances)),
-    ...drawings.flatMap((drawing) => placementFailures(content, drawing, drawings, entrances)),
+    ...drawings.flatMap((drawing) => placementFailures(content, drawing, entrances)),
+  ];
+  if (contracts.length > 0) return contracts;
+  return [
+    ...drawings.flatMap((drawing) => drawnArrivalFailures(content, drawing, drawings)),
+    ...drawings.flatMap((drawing) => ambiguousGates(content, drawing)),
     ...orphanFailures(content, drawings),
   ];
 }

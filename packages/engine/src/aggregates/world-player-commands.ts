@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { EHexActionType } from '../enums/hex-action-type';
 import { LOCATION_KEYS } from '../registry/location-key';
+import { TOKEN_ACTIONS } from '../token-interaction/analyse-interaction';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 
 const coordinates = z.object({
@@ -23,6 +24,7 @@ const clientHint = z
       .strict(),
   })
   .strict();
+const tokenId = z.string().min(1).max(256);
 const base = { heroId: z.string().min(1) };
 const onMap = { ...base, expectedMapId: z.string().min(1).max(128) };
 
@@ -64,13 +66,36 @@ export const WORLD_COMMAND_SCHEMAS = {
         .object({
           ...onMap,
           coordinates: coordinates.strict(),
-          actionType: z.enum(EHexActionType),
+          actionType: z.enum(EHexActionType).exclude([EHexActionType.ENTER]),
           toolKey: z.string().refine((key) => KNOWN_KEYS.has(key), 'unknown tool'),
           client: clientHint.optional(),
         })
         .strict(),
     })
     .strict(),
+  WORLD_INTERACT: z
+    .object({
+      type: z.literal('WORLD_INTERACT'),
+      payload: z.union([
+        z.strictObject({
+          ...onMap,
+          toolId: tokenId,
+          targetId: tokenId,
+          action: z.enum(TOKEN_ACTIONS),
+        }),
+        z.strictObject({
+          ...onMap,
+          toolId: tokenId,
+          at: coordinates.strict(),
+          action: z.literal('USE'),
+        }),
+      ]),
+    })
+    .strict(),
+  WORLD_EXPIRE_PORTAL: z.strictObject({
+    type: z.literal('WORLD_EXPIRE_PORTAL'),
+    payload: z.strictObject({ ...onMap, originId: tokenId }),
+  }),
   WORLD_TRAVEL: z
     .object({
       type: z.literal('WORLD_TRAVEL'),
@@ -95,7 +120,9 @@ export const MAP_BOUND_WORLD_COMMANDS = [
   'REQUEST_EFFORT_STEP',
   'ANSWER_EFFORT_STEP',
   'WORLD_ACTION',
+  'WORLD_INTERACT',
   'WORLD_TRAVEL',
+  'WORLD_EXPIRE_PORTAL',
 ] as const satisfies readonly TWorldCommandType[];
 
 export function isWorldCommandType(type: string): type is TWorldCommandType {

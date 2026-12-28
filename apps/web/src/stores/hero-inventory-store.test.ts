@@ -19,7 +19,7 @@ vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
 );
 
-const SCROLL = HEXOBJECT_KEYS.RETURN_SCROLL;
+const SCROLL = HEXOBJECT_KEYS.HERO_PORTAL;
 const POTION = HEXOBJECT_KEYS.HEALTH_BOTTLE;
 
 describe('useHeroInventoryStore: countItem / takeFromInventory', () => {

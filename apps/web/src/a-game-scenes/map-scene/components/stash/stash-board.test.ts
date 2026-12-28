@@ -83,7 +83,7 @@ describe('stash board layout', () => {
 
   it('lists every bag item first, sorted by category, tokenType and key, free cells after them', async () => {
     const inventory = useHeroInventoryStore();
-    for (const key of [K.COINS, K.SWORD, K.HEALTH_BOTTLE, K.AXE, K.SHIELD, K.RETURN_SCROLL]) {
+    for (const key of [K.COINS, K.SWORD, K.HEALTH_BOTTLE, K.AXE, K.SHIELD, K.HERO_PORTAL]) {
       inventory.putToInventory(key, key === K.COINS ? 5 : 1);
     }
     await nextTick();
@@ -94,7 +94,7 @@ describe('stash board layout', () => {
       K.SHIELD,
       K.SWORD,
       K.AXE,
-      K.RETURN_SCROLL,
+      K.HERO_PORTAL,
       K.HEALTH_BOTTLE,
       K.COINS,
     ]);
@@ -316,7 +316,7 @@ describe('stash filters, actions and the bag overflow button', () => {
   it('says there is nothing to store instead of staying silent', async () => {
     await ownChests(1);
     const inventory = useHeroInventoryStore();
-    inventory.takeFromInventory(K.RETURN_SCROLL, inventory.countItem(K.RETURN_SCROLL));
+    inventory.takeFromInventory(K.HERO_PORTAL, inventory.countItem(K.HERO_PORTAL));
     byId('stash-store-resources')!.click();
     await nextTick();
     const bannerMessage = useBannerMessageStore();
@@ -385,7 +385,7 @@ describe('stash filters, actions and the bag overflow button', () => {
         K.COINS,
         K.MANA_BOTTLE,
         K.ENERGY_BOTTLE,
-        K.RETURN_SCROLL,
+        K.HERO_PORTAL,
       ]) {
         inventory.putToInventory(key, 1);
       }

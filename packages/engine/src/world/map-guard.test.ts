@@ -21,6 +21,8 @@ const payloads: Record<(typeof MAP_BOUND_WORLD_COMMANDS)[number], Record<string,
     actionType: EHexActionType.TAKE,
     toolKey: HEXOBJECT_KEYS.HAND,
   },
+  WORLD_INTERACT: { toolId: 'hero-1:hand:weapon', targetId: 'map-a:2:3', action: 'ENTER' },
+  WORLD_EXPIRE_PORTAL: { originId: 'play:t1' },
   WORLD_TRAVEL: { via: { kind: 'exit' } },
 };
 
@@ -38,6 +40,12 @@ describe('world commands name the map they expect (MAPFIX-2)', () => {
         client: { tool: { ...tool, durability: { current: 50, max: 100 } } },
       }),
     ).toBe(false);
+  });
+
+  it('REQ-GATE-020 WORLD_ACTION no longer accepts ENTER', () => {
+    const payload = { ...payloads.WORLD_ACTION, expectedMapId: MAP };
+
+    expect(parse('WORLD_ACTION', { ...payload, actionType: EHexActionType.ENTER })).toBe(false);
   });
 
   it.each(MAP_BOUND_WORLD_COMMANDS)(

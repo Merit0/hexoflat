@@ -20,6 +20,7 @@ export type LegendOverrides = z.infer<typeof LegendOverridesSchema>;
 
 export const LegendEntrySchema = z.strictObject({
   hexobjectKey: hexobjectKeySchema,
+  replacement: hexobjectKeySchema.optional(),
   overrides: LegendOverridesSchema.optional(),
 });
 export type LegendEntry = z.input<typeof LegendEntrySchema>;

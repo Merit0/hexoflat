@@ -1,4 +1,7 @@
-import { explorerOf } from '@hexoflat/engine/world/game-boards';
+import { projectWorldSnapshot } from '@hexoflat/engine/world/client-projection';
+import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
+import { expireHeroPortal, openHeroPortal } from '@hexoflat/engine/hero-portal/interaction';
+import { GameBoards, explorerOf } from '@hexoflat/engine/world/game-boards';
 import {
   AGGREGATES,
   playerCommandAggregate,
@@ -20,17 +23,18 @@ import {
 } from '@hexoflat/engine';
 import {
   clientEngagement,
-  clientWorld,
   fakeKnowledgeStep,
   fixtureReach,
   freshFakeWorld,
   revealedSince,
 } from './fake-world-builders';
 import { enterRefusal } from '@hexoflat/engine/world/enter-rule';
+import { WORLD_COMMAND_SCHEMAS } from '@hexoflat/engine/aggregates/world-player-commands';
+import { interact } from '@hexoflat/engine/token-interaction/interact';
 import { mapRefusal } from '@hexoflat/engine/world/map-guard';
 import { presenceOn } from '@hexoflat/engine/world/board-arrival';
 import { withTestHeroBack, teleportHero } from '@hexoflat/engine/world/hero-presence-test-setup';
-import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
+import { worldsWithTokenChanges } from '@hexoflat/engine/world/world-finders';
 import type { TravelArrival } from '@hexoflat/engine/world/travel-types';
 import { walkWorld } from '@hexoflat/engine/world/world-walk';
 import { canEnter, HERO_ARRIVAL } from '@hexoflat/engine/world/cell-entry';
@@ -228,7 +232,14 @@ export function fakeEnsureWorld(locationKey: string) {
 
 const fakeReach = (held: ServerWorld) => fixtureReach(held, moverOf(store!));
 
-export const fakeClientWorld = (held: ServerWorld) => clientWorld(held, fakeReach(held));
+export const fakeClientWorld = (held: ServerWorld) =>
+  projectWorldSnapshot(
+    held,
+    'PLAYER',
+    fakeReach(held),
+    store!.inventory.state.equip,
+    store!.progress.state,
+  );
 
 const refuseFakeWorld = (commandId: string, code: string) =>
   fakeWorldRefusal(commandId, code, snapshot().aggregates);
@@ -278,8 +289,18 @@ function handleWorld(envelope: PlayerEnvelope) {
   };
   const { type } = command;
   const finders = fakeFinders(run.world);
+  finders.game.tokenEvents.drain();
   const travelRun = { ...run, ...finders };
-  const travel = type === 'WORLD_TRAVEL' ? travelWorld(travelRun, payload.via) : undefined;
+  const interaction =
+    type === 'WORLD_INTERACT'
+      ? WORLD_COMMAND_SCHEMAS.WORLD_INTERACT.parse(command).payload
+      : undefined;
+  const travel =
+    type === 'WORLD_TRAVEL'
+      ? travelWorld(travelRun, payload.via)
+      : interaction?.action === EHexActionType.ENTER
+        ? interact(travelRun, interaction)
+        : undefined;
   if (travel) return travelFake(base, run.world, travel);
   const { revealCount } = explorerOf(run.world.map);
   const movement =
@@ -290,6 +311,15 @@ function handleWorld(envelope: PlayerEnvelope) {
         : undefined;
   const outcome =
     movement ??
+    (type === 'WORLD_EXPIRE_PORTAL'
+      ? expireHeroPortal(
+          travelRun,
+          WORLD_COMMAND_SCHEMAS.WORLD_EXPIRE_PORTAL.parse(command).payload.originId,
+        )
+      : undefined) ??
+    (interaction && interaction.action !== EHexActionType.ENTER
+      ? openHeroPortal(travelRun, interaction)
+      : undefined) ??
     (type === 'REQUEST_EFFORT_STEP' ? requestEffortStep(run, payload.target) : undefined);
   if (!outcome) return refuseFakeWorld(commandId, 'INVALID_COMMAND');
   if (!outcome.ok) {
@@ -317,9 +347,13 @@ function handleWorld(envelope: PlayerEnvelope) {
     }
     walk = { steps: walk.steps, stopReason: 'TRAVEL_REFUSED', code: crossed.code };
   }
+  const boards = worldsWithTokenChanges(finders, outcome.world);
   saveFakeWorld(outcome.world, outcome);
   return {
     ...base,
+    ...(boards.length > 1 || type === 'WORLD_EXPIRE_PORTAL'
+      ? { touched: boards.map(fixtureWorldDocument) }
+      : {}),
     walk,
     reach: fakeReach(outcome.world),
     events: outcome.events,
@@ -342,7 +376,7 @@ function fakeFinders(current: ServerWorld) {
       away([...storedWorlds.values()].find((w) => w.locationKey === location && w !== current)),
     loadById: (mapId: string) => away(storedWorlds.get(mapId)),
     create: (key: string) => away(freshWorld(key))!,
-    game: testGame(),
+    game: GameBoards.ofBoard(current.map),
   };
 }
 
@@ -365,6 +399,7 @@ function saveFakeWorld(next: ServerWorld, { progress, inventory }: FakeWorldStat
 
 function saveFakeTravel(travel: TravelArrival) {
   const { departed, destination, removed } = travel;
+  const boards = worldsWithTokenChanges(fakeFinders(departed), departed, destination);
   for (const [mapId, held] of storedWorlds) {
     if (held.locationKey === departed.locationKey) storedWorlds.delete(mapId);
   }
@@ -372,7 +407,8 @@ function saveFakeTravel(travel: TravelArrival) {
   saveFakeWorld(destination, travel);
   return {
     travel: fixtureWorldDocument(destination),
-    touched: [departed]
+    touched: boards
+      .filter((other) => other.map.id !== destination.map.id)
       .filter((other) => !removed.includes(other.map.id))
       .map(fixtureWorldDocument),
   };

@@ -7,22 +7,26 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NO_GEAR } from './hero-sight-test-setup';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { CONTENT } from '../content/content-map';
-import { STATIC_DRAWINGS } from '../content/boards';
+import { STATIC_DRAWINGS, type StaticBoardDrawing } from '../content/boards';
+import { formatBoardRow, parseBoardRows } from '../boards/board-rows';
 import {
   transitionContractFailures,
   assertTransitionContracts,
   type TransitionContent,
 } from '../content/boards/validate-transitions';
+import type * as ContentMap from '../content/content-map';
 import type * as Catalogue from '../content/boards/board-catalogue';
 import {
   FIXTURE_BOARD,
   FIXTURE_DRAWING,
   campWithFixtureGate,
+  contentWithGateBack,
   withTransitionFixture,
 } from '../content/boards/transition-fixtures';
 
 const HERO = 'hero-tr';
 const CATALOGUE = '../content/boards/board-catalogue';
+const CONTENT_MAP = '../content/content-map';
 const { CAVE_ENTRANCE, HOMELAND_GATE, TREE } = HEXOBJECT_KEYS;
 
 function contentWith(
@@ -169,6 +173,10 @@ async function engine() {
 describe('REQ-TR-02 a new board in another dimension is reachable with data only', () => {
   beforeEach(() => {
     vi.resetModules();
+    vi.doMock(CONTENT_MAP, async (importOriginal) => {
+      const original = await importOriginal<typeof ContentMap>();
+      return { ...original, CONTENT: contentWithGateBack(original.CONTENT) };
+    });
     vi.doMock(CATALOGUE, async (importOriginal) => {
       const original = await importOriginal<typeof Catalogue>();
       return {
@@ -179,6 +187,7 @@ describe('REQ-TR-02 a new board in another dimension is reachable with data only
   });
 
   afterEach(() => {
+    vi.doUnmock(CONTENT_MAP);
     vi.doUnmock(CATALOGUE);
     vi.resetModules();
   });
@@ -205,16 +214,55 @@ describe('REQ-TR-02 a new board in another dimension is reachable with data only
     return drawings.map((drawing) => (drawing.id === FIXTURE_BOARD ? fixture : drawing));
   }
 
-  it('REQ-TR-06 a target board with no resolvable arrival fails content load', async () => {
+  it('REQ-TR-06 a target board without a gate back fails content load, with or without a marker', async () => {
     const api = await engine();
-    const drawings = await drawingsWithFixture({ ...FIXTURE_DRAWING, arrival: undefined });
-    expect(() => api.validateBoardContent(drawings)).toThrow(/^TRANSITION_NO_ARRIVAL/);
+    const gateless = { ...FIXTURE_DRAWING, legend: {}, rows: ['.'] };
+    for (const arrival of [{ columnIndex: 0, rowIndex: 0 }, undefined]) {
+      const drawings = await drawingsWithFixture({ ...gateless, arrival });
+      expect(() => api.validateBoardContent(drawings)).toThrow(/^TRANSITION_NO_GATE_BACK/);
+    }
+  });
+});
+
+describe('REQ-TR-07 a drawn gate that the engine cannot serve fails content load', () => {
+  const drawingsWith = (id: string, patch: (drawing: StaticBoardDrawing) => StaticBoardDrawing) =>
+    STATIC_DRAWINGS.map((drawing) => (drawing.id === id ? patch(drawing) : drawing));
+
+  function openCellOf(id: string) {
+    const { rows } = STATIC_DRAWINGS.find((drawing) => drawing.id === id)!;
+    const grid = parseBoardRows(rows);
+    const rowIndex = grid.findIndex((cells) => cells.includes('.'));
+    return { columnIndex: grid[rowIndex].indexOf('.'), rowIndex };
+  }
+
+  function withLetter(drawing: StaticBoardDrawing, letter: string, hexobjectKey: string) {
+    const grid = parseBoardRows(drawing.rows);
+    const row = grid.findIndex((cells) => cells.includes('.'));
+    grid[row][grid[row].indexOf('.')] = letter;
+    const legend = { ...drawing.legend, [letter]: { hexobjectKey } };
+    return { ...drawing, legend, rows: grid.map(formatBoardRow) };
+  }
+
+  it('REQ-TR-07 a cave entrance in the camp', () => {
+    const drawings = drawingsWith('camping', (camp) => withLetter(camp, 'Z', CAVE_ENTRANCE));
+    expect(codesOf(CONTENT, drawings)).toEqual(['TRANSITION_WRONG_BOARD']);
   });
 
-  it('REQ-TR-06 an arrival marker off open ground fails content load', async () => {
-    const api = await engine();
-    const walled = { ...FIXTURE_DRAWING, arrival: { columnIndex: 30, rowIndex: 6 } };
-    const drawings = await drawingsWithFixture(walled);
-    expect(() => api.validateBoardContent(drawings)).toThrow(/^TRANSITION_NO_ARRIVAL/);
+  it('REQ-TR-07 two gates from one board to the same board', () => {
+    const drawings = drawingsWith('camping', (camp) => withLetter(camp, 'Z', HOMELAND_GATE));
+    expect(codesOf(CONTENT, drawings)).toEqual(['TRANSITION_AMBIGUOUS_GATE']);
+  });
+
+  it('REQ-TR-06 a lost level goes to a board with an arrival marker on open ground', () => {
+    const content = contentWith(HEXOBJECT_KEYS.CAVE_EXIT, (entry) => {
+      enterOf(entry).transition.to = { source: 'LEVEL_UP', orphanBoard: 'silesia-west' };
+    });
+    const at = (arrival: StaticBoardDrawing['arrival']) =>
+      codesOf(
+        content,
+        drawingsWith('silesia-west', (west) => ({ ...west, arrival })),
+      );
+    expect(at({ columnIndex: 30, rowIndex: 6 })).toEqual(['TRANSITION_NO_ARRIVAL']);
+    expect(at(openCellOf('silesia-west'))).toEqual([]);
   });
 });

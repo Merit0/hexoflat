@@ -7,11 +7,15 @@ export const SILESIA_BOARD = {
   background: '/hex-assets/board-hexes/grass-hex.png',
   legend: {
     A: { hexobjectKey: 'tree', overrides: { regrowMs: 25000 } },
-    C: { hexobjectKey: 'camping-entrance' },
+    C: { hexobjectKey: 'camping-entrance', replacement: 'tree' },
     H: { hexobjectKey: 'health-bottle' },
     K: { hexobjectKey: 'mountain' },
     R: { hexobjectKey: 'rock' },
-    V: { hexobjectKey: 'cave-entrance', overrides: { delveProfileId: 'silesia-cave-north' } },
+    V: {
+      hexobjectKey: 'cave-entrance',
+      replacement: 'rock',
+      overrides: { delveProfileId: 'silesia-cave-north' },
+    },
   },
   // 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17
   rows: [

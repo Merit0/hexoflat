@@ -25,5 +25,11 @@ export interface TravelArrival {
   effects: WorldEffect[];
 }
 
-export type TravelOutcome =
-  TravelArrival | { ok: false; code: string; events: DomainEvent[]; effects: WorldEffect[] };
+export interface TravelRefusal {
+  ok: false;
+  code: string;
+  events: DomainEvent[];
+  effects: WorldEffect[];
+}
+
+export type TravelOutcome = TravelArrival | TravelRefusal;

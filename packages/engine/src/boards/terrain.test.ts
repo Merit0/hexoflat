@@ -22,6 +22,17 @@ describe('TERRAIN registry', () => {
     expect(isTerrainPassable('water')).toBe(false);
   });
 
+  it('TERRAIN:snow, TERRAIN:moss, TERRAIN:crystal and TERRAIN:marble are open coloured floor', () => {
+    const drawn = { '*': 'snow', ':': 'moss', '%': 'crystal', '+': 'marble' };
+    for (const [symbol, id] of Object.entries(drawn)) {
+      expect(terrainFromSymbol(symbol)).toBe(id);
+      expect(TERRAIN[id as keyof typeof TERRAIN]).toMatchObject({
+        passable: true,
+        alwaysVisible: false,
+      });
+    }
+  });
+
   it('TERRAIN maps drawing symbols back to non-ground terrain', () => {
     expect(terrainFromSymbol('^')).toBe('mountain');
     expect(terrainFromSymbol('=')).toBe('water');

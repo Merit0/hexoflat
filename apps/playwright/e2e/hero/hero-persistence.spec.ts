@@ -9,7 +9,7 @@ test.describe('the hero lives on the server', { tag: ['@hero'] }, () => {
 
     await new HeroPersistenceFeature().verifyNewHeroHasNothing([
       K.coins,
-      K.returnScroll,
+      K.heroPortal,
       K.sword,
       K.shield,
     ]);

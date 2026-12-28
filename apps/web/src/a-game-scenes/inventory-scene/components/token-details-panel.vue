@@ -7,17 +7,13 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useHeroInventoryStore, type InventoryItem } from '@/stores/hero-inventory-store';
-import { useHeroStore } from '@/stores/hero-store';
 import { resolveInventoryItemTooltip } from '@/composables/use-item-tooltip';
 import ItemTooltip from '@/components/gui/item-tooltip/item-tooltip.vue';
 
 const props = defineProps<{ item: InventoryItem }>();
 
 const inventory = useHeroInventoryStore();
-const heroStore = useHeroStore();
-const view = computed(() =>
-  resolveInventoryItemTooltip(inventory, props.item, heroStore.knowledge?.skills),
-);
+const view = computed(() => resolveInventoryItemTooltip(inventory, props.item));
 </script>
 
 <style scoped>

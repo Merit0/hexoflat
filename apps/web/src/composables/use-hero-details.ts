@@ -153,20 +153,20 @@ function strikeOf(key: THexobjectKey): number {
   return ITEM_TYPES.find((type) => type.key === key)?.strike ?? UNARMED_STRIKE;
 }
 
-function toHandItem(item: { key: THexobjectKey; token?: ItemToken }, skills: SkillRanks): HandItem {
+function toHandItem(item: { key: THexobjectKey; token?: ItemToken }): HandItem {
   const view = resolveInventoryView(item.key);
   return {
     titleKey: view.title,
     ...(item.token ? { token: item.token } : {}),
     lightName: itemLightName(item),
-    willCost: resolveItemTooltip(item.key, { skills }).use?.will ?? null,
+    willCost: resolveItemTooltip(item.key).use?.will ?? null,
   };
 }
 
-function heldItem(item: InventoryItem | null, skills: SkillRanks): HeldItem | null {
+function heldItem(item: InventoryItem | null): HeldItem | null {
   if (!item) return null;
   return {
-    item: toHandItem(item, skills),
+    item: toHandItem(item),
     power: strikeOf(item.key),
   };
 }
@@ -180,7 +180,6 @@ export function useHeroDetails() {
     const hero = heroStore.hero;
     const key = heroStore.nav.locationKey;
     const knowledge = heroStore.knowledge;
-    const skills = knowledge?.skills ?? {};
     const equipped = inventory.equippedItems;
     const defense = resolveHeroStats(Object.values(equipped)).blockSides;
 
@@ -201,8 +200,8 @@ export function useHeroDetails() {
       skillProgress: knowledge?.skillProgress ?? {},
       skillsLocked: heroStore.isHeroMoving || world.engaged,
       will: knowledge ? { current: knowledge.current, capacity: knowledge.capacity } : null,
-      weapon: heldItem(equipped.weapon, skills),
-      shield: heldItem(equipped.shield, skills),
+      weapon: heldItem(equipped.weapon),
+      shield: heldItem(equipped.shield),
       defense,
     });
   });

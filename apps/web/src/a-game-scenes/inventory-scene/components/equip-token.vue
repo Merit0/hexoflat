@@ -53,6 +53,7 @@
 import { computed, inject, onBeforeUnmount, ref, type CSSProperties } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { TOOL_RING } from '@/tool-ring/tool-ring';
+import { useTakeOutTool } from '@/token-interaction/use-take-out-tool';
 import { showsCounter } from '@/composables/item-counter';
 import { useHeroInventoryStore, type InventoryItem } from '@/stores/hero-inventory-store';
 import { itemLook } from '@/render/token-look';
@@ -71,6 +72,7 @@ const dragHandle = useInventoryDragHandle(() => props.item.id);
 
 const { t } = useI18n();
 const ring = inject(TOOL_RING, null);
+const takeOut = useTakeOutTool(ring);
 const isTool = computed(() => ring?.tools.value.some(({ id }) => id === props.item.id) ?? false);
 const isUseOpen = ref(false);
 
@@ -122,7 +124,7 @@ function onFocusOut({ currentTarget, relatedTarget }: FocusEvent) {
 
 function useTool() {
   isUseOpen.value = false;
-  ring?.place(props.item.id);
+  takeOut(props.item.id);
 }
 
 function onPointerDown(e: PointerEvent) {

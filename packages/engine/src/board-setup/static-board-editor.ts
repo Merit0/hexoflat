@@ -18,7 +18,7 @@ const LETTER_ALPHABET = [
 ];
 
 function legendEntriesEqual(a: LegendEntry, b: LegendEntry): boolean {
-  if (a.hexobjectKey !== b.hexobjectKey) return false;
+  if (a.hexobjectKey !== b.hexobjectKey || a.replacement !== b.replacement) return false;
   return JSON.stringify(a.overrides ?? {}) === JSON.stringify(b.overrides ?? {});
 }
 

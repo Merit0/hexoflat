@@ -32,6 +32,7 @@ const SURFACES = [
   'silesia-west',
   'silesia-east',
   'silesia-south',
+  'aurora',
 ];
 
 const EARTH_DELVE = { dimension: EDimension.EARTH };
@@ -97,7 +98,7 @@ describe('delve profiles (REQ-DELVE-001)', () => {
     (_label, squad, allowed) => {
       const all = changed({ ...EARTH_DELVE, allowForeign: [...allowed, squad] });
       expect(delveProfileProblems(all)).toEqual([
-        'recipe "delve-entry" belongs to underworld, not to earth',
+        'recipe "delve-small-cave" belongs to underworld, not to earth',
         'recipe "delve-cave" belongs to underworld, not to earth',
         'recipe "cave-boss" belongs to underworld, not to earth',
       ]);

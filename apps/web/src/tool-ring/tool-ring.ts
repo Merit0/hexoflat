@@ -49,9 +49,15 @@ export function createToolRing({ board, inputAllowed }: ToolRingPorts) {
     spot.value = { toolId: next.id, cell: out?.cell ?? near };
   }
 
-  function place(toolId: string): void {
-    const cell = shown.value?.cell ?? places.value.at(0);
-    if (!inputAllowed.value || !cell || !tools.value.some(({ id }) => id === toolId)) return;
+  function place(toolId: string, preferred?: Cell): void {
+    const cell = preferred ?? shown.value?.cell ?? places.value.at(0);
+    if (
+      !inputAllowed.value ||
+      !cell ||
+      !isPlace(cell) ||
+      !tools.value.some(({ id }) => id === toolId)
+    )
+      return;
     spot.value = { toolId, cell };
   }
 

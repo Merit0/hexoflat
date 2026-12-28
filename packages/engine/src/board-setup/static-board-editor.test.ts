@@ -40,6 +40,23 @@ describe('findOrAllocateLegendLetter', () => {
     expect(letter).toBe('B');
   });
 
+  it('REQ-GATE-046 allocates a new letter when only the replacement differs', () => {
+    const legend = { G: { hexobjectKey: 'homeland-gate', replacement: 'tree' } };
+
+    const letter = findOrAllocateLegendLetter(legend, { hexobjectKey: 'homeland-gate' });
+
+    expect(letter).not.toBe('G');
+  });
+
+  it('REQ-GATE-046 an edit of another cell keeps the replacement', () => {
+    const legend = { G: { hexobjectKey: 'homeland-gate', replacement: 'tree' } };
+    const drawing = { ...tinyDrawing(), legend, rows: ['G . .'] };
+
+    const edited = placeWallAt(drawing, { columnIndex: 2, rowIndex: 0 });
+
+    expect(edited).toMatchObject({ legend, rows: ['G . #'] });
+  });
+
   it('skips letters already taken by unrelated entries', () => {
     const legend = {
       A: { hexobjectKey: HEXOBJECT_KEYS.TREE },

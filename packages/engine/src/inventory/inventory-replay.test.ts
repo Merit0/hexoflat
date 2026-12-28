@@ -35,7 +35,7 @@ function script(): HexEngineCommand[] {
     payload: { heroId: HERO, revision, key, amount, source: 'pickup' },
   });
   return [
-    grant(0, HEXOBJECT_KEYS.RETURN_SCROLL, 5),
+    grant(0, HEXOBJECT_KEYS.HERO_PORTAL, 5),
     grant(1, HEXOBJECT_KEYS.HEALTH_BOTTLE, 5),
     grant(2, HEXOBJECT_KEYS.SWORD, 1),
     {
@@ -44,7 +44,7 @@ function script(): HexEngineCommand[] {
     },
     {
       type: 'CONSUME_ITEM',
-      payload: { heroId: HERO, revision: 4, key: HEXOBJECT_KEYS.RETURN_SCROLL, amount: 2 },
+      payload: { heroId: HERO, revision: 4, key: HEXOBJECT_KEYS.HERO_PORTAL, amount: 2 },
     },
     { type: 'STORE_RESOURCES', payload: { heroId: HERO, revision: 5 } },
     { type: 'SORT_STASH', payload: { heroId: HERO, revision: 6 } },

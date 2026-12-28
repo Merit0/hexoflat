@@ -1,3 +1,5 @@
+import type { ProgressState } from '../aggregates/progress-state';
+import { portalOptions, toolUsesOf } from '../hero-portal/options';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { boardKeepsFog, type FogBoard } from './board-fog';
 import type { ClientEngagement, Engagement } from '../squads/engagement';
@@ -6,7 +8,12 @@ import type { ClientCellView, ClientTokenView, ServerWorld, WorldReach } from '.
 import type HexMapModel from '../map/models/hex-map-model';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import { CONTENT_VERSION } from '../content/content-version';
-import { toolsOf } from '../tools/hero-tools';
+import { toolsOf, type ActorTool } from '../tools/hero-tools';
+import {
+  interactionOptions,
+  slotTokensOf,
+  type HandItems,
+} from '../token-interaction/interaction-options';
 import { coordinateKey } from '../utils/hex-utils';
 import { explorerOf } from './game-boards';
 import { isHeroToken } from './hero-presence';
@@ -86,7 +93,10 @@ function isCellShown(map: HexMapModel, at: IHexCoordinates, board: ProjectedBoar
   return board === 'UNFOGGED' || explorerOf(map).isExplored(at);
 }
 
-export function visibleTokensOf(map: HexMapModel, board: ProjectedBoard): ClientTokenView[] {
+export function visibleTokensOf(
+  map: HexMapModel,
+  board: ProjectedBoard,
+): Omit<ClientTokenView, 'options'>[] {
   const registry = TokenRegistry.required(map);
   return map.cells
     .filter(({ coordinates }) => isCellShown(map, coordinates, board))
@@ -102,10 +112,45 @@ export function visibleTokensOf(map: HexMapModel, board: ProjectedBoard): Client
     );
 }
 
+function withOptions(
+  tokens: readonly Omit<ClientTokenView, 'options'>[],
+  tools: readonly ActorTool[],
+  handItems: HandItems,
+  mapId: string,
+  heroPortal?: ProgressState['heroPortal'],
+): ClientTokenView[] {
+  const slotTokens = slotTokensOf(tools, handItems);
+  return tokens.map((token) => {
+    const options = interactionOptions(token.kind, slotTokens);
+    return { ...token, options: portalOptions(token, mapId, heroPortal, options) };
+  });
+}
+
+function actorToolsOn(map: HexMapModel): readonly ActorTool[] {
+  const actor = tokensOnBoard(map).find(isHeroToken);
+  return actor ? toolsOf(actor.id) : [];
+}
+
+export function revealedTokensOf(
+  world: ServerWorld,
+  cells: readonly IHexCoordinates[],
+  view: BoardView,
+  handItems: HandItems,
+  progress?: ProgressState,
+): ClientTokenView[] {
+  const board = projectedBoardOf(world, view);
+  if (board !== 'FOGGED') return [];
+  const { map } = world;
+  const revealed = new Set(cells.map(coordinateKey));
+  const tokens = visibleTokensOf(map, board).filter(({ coordinates }) =>
+    revealed.has(coordinateKey(coordinates)),
+  );
+  return withOptions(tokens, actorToolsOn(map), handItems, map.id, progress?.heroPortal);
+}
+
 export function projectWorldForClient(world: ServerWorld, view: BoardView) {
   const { map, background, questEntrances } = world;
   const board = projectedBoardOf(world, view);
-  const actor = tokensOnBoard(map).find(isHeroToken);
   const cells = map.cells.map((tile): ClientCellView => {
     if (isCellShown(map, tile.coordinates, board))
       return projectRevealedCell(map.id, tile, background);
@@ -115,7 +160,7 @@ export function projectWorldForClient(world: ServerWorld, view: BoardView) {
     boardId: map.id,
     cells,
     tokens: visibleTokensOf(map, board),
-    tools: actor ? toolsOf(actor.id) : [],
+    tools: actorToolsOn(map),
     contentVersion: CONTENT_VERSION,
     locationKey: world.locationKey,
     descriptor: projectDescriptorForClient(world.descriptor),
@@ -127,6 +172,23 @@ export function projectWorldForClient(world: ServerWorld, view: BoardView) {
   };
 }
 
-export function projectWorldSnapshot(world: ServerWorld, view: BoardView, reach: WorldReach) {
-  return { ...projectWorldForClient(world, view), reach };
+const BARE_HANDS: HandItems = { weapon: null, shield: null };
+
+export function projectWorldSnapshot(
+  world: ServerWorld,
+  view: BoardView,
+  reach: WorldReach,
+  handItems: HandItems = BARE_HANDS,
+  progress?: ProgressState,
+) {
+  const projected = projectWorldForClient(world, view);
+  const tokens = withOptions(
+    projected.tokens,
+    projected.tools,
+    handItems,
+    world.map.id,
+    progress?.heroPortal,
+  );
+  const toolUses = progress ? toolUsesOf(world, progress, handItems) : [];
+  return { ...projected, tokens, reach, ...(toolUses.length ? { toolUses } : {}) };
 }

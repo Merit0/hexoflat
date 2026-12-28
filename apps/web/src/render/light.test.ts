@@ -11,9 +11,9 @@ describe('lightFrameUrlForKey', () => {
     );
   });
 
-  it('gives camp gear the gray idol light and the return scroll the yellow spark light', () => {
+  it('gives camp gear the gray idol light and Hero Portal the yellow spark light', () => {
     expect(lightFrameUrlForKey(HEXOBJECT_KEYS.SWORD)).toBe('/hex-assets/hex-frames/gray-light.png');
-    expect(lightFrameUrlForKey(HEXOBJECT_KEYS.RETURN_SCROLL)).toBe(
+    expect(lightFrameUrlForKey(HEXOBJECT_KEYS.HERO_PORTAL)).toBe(
       '/hex-assets/hex-frames/yellow-light.png',
     );
   });

@@ -53,12 +53,12 @@ describe('counter chip in the Inventory grid', () => {
   it('shows a chip on potions and scrolls and none on a sword', async () => {
     inventory.putToInventory(K.HEALTH_BOTTLE, 1);
     inventory.putToInventory(K.SWORD, 1);
-    inventory.putToInventory(K.RETURN_SCROLL, 1);
+    inventory.putToInventory(K.HERO_PORTAL, 1);
     app!.mount(host);
     await nextTick();
     const bottle = inventory.items.find((item) => item.key === K.HEALTH_BOTTLE)!;
     const sword = inventory.items.find((item) => item.key === K.SWORD)!;
-    const scroll = inventory.items.find((item) => item.key === K.RETURN_SCROLL)!;
+    const scroll = inventory.items.find((item) => item.key === K.HERO_PORTAL)!;
     expect(chipFor(bottle.slotKey)?.textContent?.trim()).toBe('1');
     expect(chipFor(scroll.slotKey)).not.toBeNull();
     expect(chipFor(sword.slotKey)).toBeNull();

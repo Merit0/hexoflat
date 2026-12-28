@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
 import { worldResultOf } from '@/services/inventory/world-command-result';
-import { pathOf, reachTreeOf, updateBoardSnapshot, type BoardSnapshot } from './board-snapshot';
+import {
+  applyHeldUpdate,
+  pathOf,
+  reachTreeOf,
+  updateBoardSnapshot,
+  type BoardSnapshot,
+} from './board-snapshot';
 
 const hero = { columnIndex: 4, rowIndex: 2 };
 const first = { columnIndex: 5, rowIndex: 2 };
@@ -80,5 +87,69 @@ describe('server reach path', () => {
     expect(() => worldResultOf(rejected)).toThrow(
       expect.objectContaining({ code: 'INVALID_REACH_CHAIN' }),
     );
+  });
+});
+
+describe('REQ-CAVE-006 a step adds the revealed tokens to the board', () => {
+  const heroToken = { id: 'hero-1', kind: 'hero', coordinates: hero, options: [] };
+  const entrance = {
+    id: 'reach-map:6:2',
+    kind: 'cave-entrance',
+    coordinates: second,
+    options: [{ toolId: 'hero-1:hand:weapon', action: EHexActionType.ENTER as const }],
+  };
+  const board = {
+    boardId: 'reach-map',
+    locationKey: 'silesia',
+    cells: [{ kind: 'hidden', coordinates: second }],
+    tokens: [heroToken],
+    engagement: null,
+    reach: reachTreeOf(reach, hero),
+  } as unknown as BoardSnapshot;
+  const step = (revealedTokens: unknown) =>
+    worldResultOf({
+      ...response,
+      hero: { ...response.hero, coordinates: first },
+      reach: [],
+      revealedTokens,
+    }) as Parameters<typeof updateBoardSnapshot>[1];
+
+  it('REQ-CAVE-006 the entrance and its options are on the board at once', () => {
+    const { tokens } = updateBoardSnapshot(board, step([entrance]));
+
+    expect(tokens).toEqual([entrance, { ...heroToken, coordinates: first }]);
+  });
+
+  it('REQ-CAVE-006 a token that is already on the board is not doubled', () => {
+    const known = updateBoardSnapshot(board, step([entrance]));
+
+    const { tokens } = updateBoardSnapshot(known, step([{ ...entrance, options: [] }]));
+
+    expect(tokens.filter(({ id }) => id === entrance.id)).toEqual([{ ...entrance, options: [] }]);
+  });
+
+  it('REQ-CAVE-006 an answer without tokens keeps the tokens of the board', () => {
+    const known = updateBoardSnapshot(board, step([entrance]));
+
+    expect(updateBoardSnapshot(known, step(undefined)).tokens).toContainEqual(entrance);
+  });
+
+  it('REQ-CAVE-006 a step with KNOWLEDGE adds the entrance', () => {
+    const { tokens } = applyHeldUpdate(board, {
+      place: { locationKey: 'silesia', mapId: 'reach-map' },
+      heroCell: first,
+      revealed: [],
+      revealedTokens: [entrance],
+      reach: [],
+    });
+
+    expect(tokens).toContainEqual(entrance);
+  });
+
+  it('REQ-CAVE-006 a token without options is refused at the edge', () => {
+    const { options, ...bare } = entrance;
+
+    expect(options).toHaveLength(1);
+    expect(() => step([bare])).toThrow(expect.objectContaining({ code: 'INVALID_WORLD_RESPONSE' }));
   });
 });

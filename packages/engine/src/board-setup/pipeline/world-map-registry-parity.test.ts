@@ -4,6 +4,7 @@ import { CAMPING_BOARD } from '../../content/boards/static/camping';
 import { SILESIA_NORTH_BOARD } from '../../content/boards/static/silesia-north';
 import { SILESIA_WEST_BOARD } from '../../content/boards/static/silesia-west';
 import { SILESIA_EAST_BOARD } from '../../content/boards/static/silesia-east';
+import { AURORA_BOARD } from '../../content/boards/static/aurora';
 import { SILESIA_SOUTH_BOARD } from '../../content/boards/static/silesia-south';
 import { SILESIA_BOARD } from '../../content/boards/static/silesia';
 import { StaticBoardDrawingSchema } from '../../content/boards/schemas';
@@ -18,6 +19,7 @@ describe('REQ-BOARD-003 MapRegistry static locations built through the pipeline'
     ['silesia-west', SILESIA_WEST_BOARD, 'FOG' as const],
     ['silesia-east', SILESIA_EAST_BOARD, 'FOG' as const],
     ['silesia-south', SILESIA_SOUTH_BOARD, 'FOG' as const],
+    ['aurora', AURORA_BOARD, 'FOG' as const],
   ])(
     'REQ-BOARD-003 %s has the fog of its drawing and the hash of its drawing',
     (key, drawing, fog) => {
@@ -40,6 +42,7 @@ describe('REQ-BOARD-003 MapRegistry static locations built through the pipeline'
     'silesia-west',
     'silesia-east',
     'silesia-south',
+    'aurora',
   ] as const)(
     'REQ-BOARD-003 %s is the same board after any number of entries with any seed',
     (key) => {

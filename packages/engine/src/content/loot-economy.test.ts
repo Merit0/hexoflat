@@ -73,11 +73,11 @@ describe('REQ-LOOT-103 loot content is validated at load', () => {
       rolls: [1, 1],
       entries: [
         { itemKey: HEXOBJECT_KEYS.COINS, weight: 1, amount: [1, 1] },
-        { itemKey: HEXOBJECT_KEYS.RETURN_SCROLL, weight: 1, amount: [1, 1] },
+        { itemKey: HEXOBJECT_KEYS.HERO_PORTAL, weight: 1, amount: [1, 1] },
       ],
     };
     expect(lootTableProblems({ unpriced: table }, () => null)).toEqual([
-      '[loot:unpriced] return-scroll is sellable loot without a coinPrice',
+      '[loot:unpriced] hero-portal is sellable loot without a coinPrice',
     ]);
   });
 

@@ -51,7 +51,7 @@ export function drop(itemKey: LootDrop['itemKey'], amount: number, guaranteed = 
 export const COINS = HEXOBJECT_KEYS.COINS;
 export const POTION = HEXOBJECT_KEYS.HEALTH_BOTTLE;
 export const ENERGY = HEXOBJECT_KEYS.ENERGY_BOTTLE;
-export const SCROLL = HEXOBJECT_KEYS.RETURN_SCROLL;
+export const SCROLL = HEXOBJECT_KEYS.HERO_PORTAL;
 export const SWORD = HEXOBJECT_KEYS.SWORD;
 
 export const CHEST_TABLE: LootTable = {

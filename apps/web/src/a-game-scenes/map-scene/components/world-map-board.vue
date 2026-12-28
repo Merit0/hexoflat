@@ -1,6 +1,6 @@
 <template>
   <div class="world-board">
-    <div ref="containerRef" class="hex-map" data-testid="hex-map">
+    <div ref="containerRef" class="hex-map" data-testid="hex-map" @click="hover.leave">
       <canvas
         ref="boardCanvasRef"
         class="hex-board-canvas"
@@ -21,7 +21,9 @@
           :tile-width="screenTileSize.w"
           :tile-height="screenTileSize.h"
           @put-back="ring.putBack"
-        />
+        >
+          <token-action-button v-if="offered" :action="offered.action" @act="interact()" />
+        </tool-hex-tile>
         <component
           :is="editor?.StaticBoardCoordinatesOverlay"
           v-if="editor?.store.isEditing && snapshot"
@@ -32,6 +34,11 @@
       </board-overlay-layer>
       <effort-step-panel />
     </div>
+    <hex-info-popover
+      :view="hoveredCard"
+      :anchor="cardAnchor"
+      :hover-key="hoveredToken?.id ?? null"
+    />
     <component :is="editor?.StaticBoardEditorPanel" v-if="editor?.store.isEditing" />
   </div>
 </template>
@@ -47,13 +54,21 @@ import { activeDelveLevel } from '@/services/delves/delve-projection';
 import { itemLook } from '@/render/token-look';
 import { useHexBoard } from '@/render/use-hex-board';
 import { useBoardCamera } from '@/composables/use-board-camera';
+import { knowledgePanelMode } from '@/composables/use-knowledge-panel';
 import { getActivePinia } from 'pinia';
 import { useHeroStore } from '@/stores/hero-store';
+import { useOverlayStore } from '@/stores/overlay-store';
 import BoardOverlayLayer from '@/components/gui/board/board-overlay-layer.vue';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { useToolRing } from '@/tool-ring/tool-ring';
 import { useToolRingInput } from '@/tool-ring/use-tool-ring-input';
 import ToolHexTile from '@/tool-ring/tool-hex-tile.vue';
+import TokenActionButton from '@/token-interaction/token-action-button.vue';
+import { useTokenInteraction } from '@/token-interaction/use-token-interaction';
+import { tokenCardOf, type TokenCardTexts } from '@/token-card/token-card';
+import HexInfoPopover from '@/token-card/hex-info-popover.vue';
+import { useTokenHover } from '@/token-card/use-token-hover';
 import EffortStepPanel from './effort-step-panel.vue';
 
 const props = defineProps<{
@@ -61,11 +76,34 @@ const props = defineProps<{
   snapshot: BoardSnapshot | null;
   referenceFrame: BoardFrame | null;
 }>();
-const { t } = useI18n();
+const i18n = useI18n();
+const { t } = i18n;
 const hero = useHeroStore();
+const overlay = useOverlayStore();
 const requestStep = useWorldCellClick(askEffortStep);
 const ring = useToolRing();
 const { shown: shownTool } = ring;
+const { offered, interact } = useTokenInteraction({
+  tool: shownTool,
+  tokens: computed(() => props.snapshot?.tokens ?? []),
+});
+const hover = useTokenHover({
+  board: toRef(props, 'snapshot'),
+  isPanelOpen: computed(() => knowledgePanelMode.value !== null || overlay.stack.length > 0),
+});
+const hoveredToken = computed(() => {
+  const token = hover.token.value;
+  const covered = shownTool.value?.cell;
+  if (!token || !covered) return token;
+  return coordinateKey(token.coordinates) === coordinateKey(covered) ? null : token;
+});
+const cardTexts: TokenCardTexts = {
+  t: (key, params) => i18n.t(key, params ?? {}),
+  te: (key) => i18n.te(key),
+};
+const hoveredCard = computed(
+  () => hoveredToken.value && tokenCardOf(hoveredToken.value.kind, cardTexts),
+);
 const handSlots = useHandSlots();
 const shownSprite = computed(() => {
   const token = handSlots.value.find(({ id }) => id === shownTool.value?.toolId);
@@ -115,11 +153,23 @@ const { containerRef, canvasSize, frameRect, camera, screenTileSize } = useBoard
   toRef(props, 'stageElement'),
 );
 
-useToolRingInput({
-  ring,
-  surface: containerRef,
-  centreOf: (cell) => worldToScreen(camera.value, tileWorldCenter(cell)),
+const centreOf = (cell: Readonly<IHexCoordinates>) =>
+  worldToScreen(camera.value, tileWorldCenter(cell));
+
+useToolRingInput({ ring, surface: containerRef, centreOf });
+
+const cardAnchor = computed(() => {
+  if (!hoveredToken.value || !containerRef.value) return null;
+  const { left, top } = containerRef.value.getBoundingClientRect();
+  const { x, y } = centreOf(hoveredToken.value.coordinates);
+  const halfTile = screenTileSize.value.h / 2;
+  return { centerX: left + x, top: top + y - halfTile, bottom: top + y + halfTile };
 });
+
+function hoverCell(cell: IHexCoordinates) {
+  hover.point(cell);
+  ring.aim(cell);
+}
 
 useHexBoard({
   canvasRef: boardCanvasRef,
@@ -133,7 +183,8 @@ useHexBoard({
     if (store?.isEditing) store.selectHex(coordinates);
     else clickCell(coordinates);
   },
-  onCellHover: ring.aim,
+  onCellHover: hoverCell,
+  onCellLeave: hover.leave,
   onBoardReady: () => {
     firstFramePresented.value = true;
   },

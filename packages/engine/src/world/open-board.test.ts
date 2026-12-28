@@ -92,7 +92,7 @@ const opened = (key: (typeof LOCATION_KEYS)[number]) =>
   createServerWorld(key, `${key}-1`, SEED, HERO, NO_GEAR, testGame());
 
 const LEVELS: [string, number][] = [
-  ['delve-entry', 0],
+  ['delve-small-cave', 0],
   ['delve-cave', 1],
   ['cave-boss', 2],
 ];

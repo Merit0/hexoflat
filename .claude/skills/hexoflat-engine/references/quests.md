@@ -38,4 +38,4 @@
 
 Treasure Seeker runs are deleted since H-1 (last at `167b9bfa`): the run document, board, commands, chest, number sequences and world entrances. The quest board, offers and `quests/seeker-content.ts` (card prices, requirements and texts) stay. The run returns on `Placement` + `Croupier`, with its exploration in `BoardExplorer`.
 
-Gate arrival correction (2026-11-15): normal WORLD gate travel selects a free hex beside the destination map's configured entry object; it never restores the hero's last exploration/quest-marker position. Board-edge crossings keep their arrival-side rule, and Return Scroll portals retain their own linked return coordinates. Regression: `packages/engine/src/world/travel.test.ts`.
+Portal arrival: `WORLD_INTERACT { toolId, targetId, action: 'ENTER' }` takes the hero through a portal to a free cell beside the portal back (`token-interaction/enter-portal.ts`); it never restores the hero's last exploration/quest-marker position. Without a portal back or a free cell it refuses with `NO_PORTAL_BACK` or `NO_ARRIVAL`. Board-edge crossings keep their arrival-side rule. Regression: `packages/engine/src/token-interaction/enter-portal.test.ts`.

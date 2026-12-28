@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 import type * as Catalogue from '@hexoflat/engine/content/boards/board-catalogue';
+import type * as ContentMap from '@hexoflat/engine/content/content-map';
 import type { TestKit } from '../player/player-test-kit';
 import type { WorldService } from './world.service';
 
 const CATALOGUE = '@hexoflat/engine/content/boards/board-catalogue';
+const CONTENT_MAP = '@hexoflat/engine/content/content-map';
 
 describe.skipIf(!inject('dbAvailable'))(
   'REQ-TR-02 a fixture gate leads to a fixture board in another dimension (real Postgres)',
@@ -17,6 +19,12 @@ describe.skipIf(!inject('dbAvailable'))(
 
     beforeAll(async () => {
       vi.resetModules();
+      vi.doMock(CONTENT_MAP, async (importOriginal) => {
+        const original = await importOriginal<typeof ContentMap>();
+        const { contentWithGateBack } =
+          await import('@hexoflat/engine/content/boards/transition-fixtures');
+        return { ...original, CONTENT: contentWithGateBack(original.CONTENT) };
+      });
       vi.doMock(CATALOGUE, async (importOriginal) => {
         const original = await importOriginal<typeof Catalogue>();
         const { withTransitionFixture } =
@@ -37,6 +45,7 @@ describe.skipIf(!inject('dbAvailable'))(
 
     afterAll(async () => {
       await kit.close();
+      vi.doUnmock(CONTENT_MAP);
       vi.doUnmock(CATALOGUE);
       vi.resetModules();
     });

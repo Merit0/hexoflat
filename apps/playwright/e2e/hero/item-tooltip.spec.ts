@@ -23,18 +23,18 @@ test.describe('item tooltip', { tag: ['@hero'] }, () => {
     await verifyInventory.verifyEquippedItemTooltip(HexobjectKeys.axe, /Axe/i);
   });
 
-  test('The Return Scroll tooltip shows it needs Teleport, then its Will price once learned', async () => {
+  test('The Hero Portal tooltip shows it needs Teleport, then its Will price once learned', async () => {
     await new OpenCampingMapFeature().open();
     const verifyInventory = new VerifyInventoryFeature();
-    await verifyInventory.givenItem(HexobjectKeys.returnScroll, 5);
-    await verifyInventory.verifyContainsItem(HexobjectKeys.returnScroll);
+    await verifyInventory.givenItem(HexobjectKeys.heroPortal, 5);
+    await verifyInventory.verifyContainsItem(HexobjectKeys.heroPortal);
     await new SwitchHeroBoardTabFeature().switchTo('inventory');
 
-    await verifyInventory.verifyBagItemTooltipWillCost(HexobjectKeys.returnScroll, 10, true);
+    await verifyInventory.verifyBagItemTooltipWillCost(HexobjectKeys.heroPortal, 10, true);
 
     const board = new VerifyHeroBoardFeature();
     await board.grantSkillRank('a_crest', 1);
     await board.grantSkillRank('a_teleport', 4);
-    await verifyInventory.verifyBagItemTooltipWillCost(HexobjectKeys.returnScroll, 7, false);
+    await verifyInventory.verifyBagItemTooltipWillCost(HexobjectKeys.heroPortal, 7, false);
   });
 });

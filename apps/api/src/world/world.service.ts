@@ -1,3 +1,8 @@
+import { worldsWithTokenChanges } from '@hexoflat/engine/world/world-finders';
+import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
+import { toolUsesOf } from '@hexoflat/engine/hero-portal/options';
+import { endpointOn } from '@hexoflat/engine/hero-portal/state';
+import { expireHeroPortal, openHeroPortal } from '@hexoflat/engine/hero-portal/interaction';
 import { readJournalEvents } from '../db/journal-events';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
@@ -37,11 +42,13 @@ import {
   enterRefusal,
   relocateFixtureSchema,
   travelWorld,
+  type TravelOutcome,
   createDelveWorld,
   currentLevelOf,
   enterDelveFixture,
   type WorldFinders,
 } from '@hexoflat/engine';
+import { interact } from '@hexoflat/engine/token-interaction/interact';
 import { trackGameDay } from '@hexoflat/engine/game-day/game-day';
 import {
   CAMP_LOCATION,
@@ -59,7 +66,7 @@ import {
   worldFixtureSchema,
 } from '@hexoflat/engine/world/world-fixtures';
 import { homeOf, journeyOf } from '@hexoflat/engine/world/journey';
-import { releaseLostDelve } from '@hexoflat/engine/delves/release-lost-delve';
+import { recoverLostLevel } from '@hexoflat/engine/world/recover-lost-level';
 import { mapRefusal } from '@hexoflat/engine/world/map-guard';
 import {
   projectSquadEvents,
@@ -68,9 +75,11 @@ import {
   type ClientTokenEvent,
   type SquadEventProjection,
 } from '@hexoflat/engine/world/client-token-events';
+import { revealedTokensOf } from '@hexoflat/engine/world/client-projection';
+import type { DelveAccessConfig } from '@hexoflat/engine/delves/delve-access';
 import { presenceOn, requireArrival } from '@hexoflat/engine/world/board-arrival';
 import { heroCellOf, moveHero } from '@hexoflat/engine/world/hero-presence';
-import { readDevDelveAccess } from '../common/dev-delve-access';
+import { withTokensLaidOut } from '@hexoflat/engine/world/token-layout';
 import { boardView, e2eFixturesEnabled } from '../common/e2e-fixtures';
 import { DB, type Db } from '../db/db.module';
 import { commandJournal, itemLedger } from '../db/schema';
@@ -79,6 +88,7 @@ import { HeroesService } from '../heroes/heroes.service';
 import { explorerOf, type GameBoards } from '@hexoflat/engine/world/game-boards';
 import {
   deleteWorldDocuments,
+  drawnTokenChoiceFor,
   expeditionGame,
   gameBoardsOf,
   heroSightOf,
@@ -126,6 +136,8 @@ const baseWorldResponseSchema = revealedCellsResponseSchema.extend({
   code: z.string().optional(),
   replayed: z.boolean().optional(),
   events: z.array(z.strictObject({ type: z.string(), payload: z.unknown() })),
+  revealedTokens: clientWorldSnapshotSchema.shape.tokens.optional(),
+  toolUses: clientWorldSnapshotSchema.shape.toolUses,
   tokenEvents: z.array(z.custom<ClientTokenEvent>()).optional(),
   effects: z.array(z.custom<WorldEffect>()),
   touched: z.array(responseBoardSchema).optional(),
@@ -156,6 +168,7 @@ const noWorldResponseSchema = worldOutcomeResponseSchema.extend({
   hero: z.null(),
   reach: z.never().optional(),
   walk: z.never().optional(),
+  revealedTokens: z.never().optional(),
   tokenEvents: z.never().optional(),
   touched: z.never().optional(),
   travel: z.never().optional(),
@@ -254,6 +267,34 @@ function movementOf(run: WorldRun, command: WorldPlayerCommand) {
   }
 }
 
+type CrossingCommand = Extract<WorldPlayerCommand, { type: 'WORLD_TRAVEL' | 'WORLD_INTERACT' }>;
+
+function isCrossingCommand(command: WorldPlayerCommand): command is CrossingCommand {
+  return (
+    command.type === 'WORLD_TRAVEL' ||
+    (command.type === 'WORLD_INTERACT' && command.payload.action === EHexActionType.ENTER)
+  );
+}
+
+function everyDelveBlockedOn(locationKey: LocationKey): DelveAccessConfig {
+  return { [locationKey]: { blocked: true, blockedEntrances: [] } };
+}
+
+function crossingOutcome(run: TravelRun, command: CrossingCommand): TravelOutcome {
+  switch (command.type) {
+    case 'WORLD_TRAVEL':
+      return travelWorld(
+        { ...run, delveAccess: everyDelveBlockedOn(run.world.locationKey) },
+        command.payload.via,
+      );
+    case 'WORLD_INTERACT':
+      if (command.payload.action !== EHexActionType.ENTER) throw new Error('INVALID_CROSSING');
+      return interact(run, command.payload);
+    default:
+      return assertNever(command);
+  }
+}
+
 function worldActionOutcome(run: WorldRun, command: WorldPlayerCommand) {
   switch (command.type) {
     case 'REQUEST_EFFORT_STEP':
@@ -265,6 +306,42 @@ function worldActionOutcome(run: WorldRun, command: WorldPlayerCommand) {
     default:
       throw new Error(`Command ${command.type} does not run as a world action`);
   }
+}
+
+function remoteMapIdFor(
+  { index }: Pick<PlaceInput, 'index'>,
+  { world, progress }: WorldRun,
+  command: WorldPlayerCommand,
+): string | undefined {
+  switch (command.type) {
+    case 'WORLD_EXPIRE_PORTAL': {
+      const { heroPortal } = progress;
+      return heroPortal?.camp.mapId === world.map.id
+        ? heroPortal.origin.mapId
+        : heroPortal?.camp.mapId;
+    }
+    case 'WORLD_INTERACT':
+      return index.surface[homeOf(journeyOf(progress)).board];
+    default:
+      return undefined;
+  }
+}
+
+async function actionFinders(
+  tx: Tx,
+  input: LoadInput & Pick<PlaceInput, 'index'>,
+  run: WorldRun,
+  command: WorldPlayerCommand,
+): Promise<WorldFinders> {
+  const empty = noFinders(gameBoardsOf(tx));
+  const mapId = remoteMapIdFor(input, run, command);
+  if (!mapId || mapId === run.world.map.id) return empty;
+  const remote = await loadWorld(tx, input, mapId);
+  return {
+    ...empty,
+    loadStored: (key) => (key === remote?.locationKey ? remote : null),
+    loadById: (id) => (id === mapId ? remote : null),
+  };
 }
 
 function worldOutcomeOf(
@@ -282,6 +359,14 @@ function worldOutcomeOf(
     case 'withoutWalk':
       return trackWorldProgress(before, movement, run.now);
     case 'other':
+      if (command.type === 'WORLD_EXPIRE_PORTAL')
+        return expireHeroPortal({ ...run, ...finders }, command.payload.originId);
+      if (command.type === 'WORLD_INTERACT' && command.payload.action === 'USE')
+        return trackWorldProgress(
+          before,
+          openHeroPortal({ ...run, ...finders }, command.payload),
+          run.now,
+        );
       return trackWorldProgress(before, worldActionOutcome(run, command), run.now);
     default:
       return assertNever(movement);
@@ -335,13 +420,13 @@ async function surfaceWorld(
   if (held) return held;
   const mapId = randomUUID();
   index.surface[locationKey] = mapId;
-  return openBoard(
-    catalogueBoardSource(locationKey, mapId, await expeditionSeed(tx, expeditionId)),
-    {
+  return withTokensLaidOut(
+    openBoard(catalogueBoardSource(locationKey, mapId, await expeditionSeed(tx, expeditionId)), {
       heroId,
       sight: await heroSightOf(tx, heroId),
       game: await expeditionGame(tx, expeditionId),
-    },
+    }),
+    await drawnTokenChoiceFor(tx, heroId),
   );
 }
 
@@ -437,6 +522,15 @@ async function loadWorlds(
   return worlds;
 }
 
+function heroPortalsBridge(
+  tx: Tx,
+  input: LoadInput,
+  { heroPortal }: ProgressState,
+): Promise<Map<string, ServerWorld>> {
+  const mapIds = heroPortal ? [heroPortal.origin.mapId, heroPortal.camp.mapId] : [];
+  return loadWorlds(tx, input, mapIds);
+}
+
 async function worldFinders(
   tx: Tx,
   input: LoadInput & Pick<PlaceInput, 'index'>,
@@ -447,6 +541,7 @@ async function worldFinders(
   const worlds = await loadWorlds(tx, input, others);
   const seed = await expeditionSeed(tx, expeditionId);
   const sight = await heroSightOf(tx, heroId);
+  const choice = await drawnTokenChoiceFor(tx, heroId);
   const game = gameBoardsOf(tx);
   return {
     game,
@@ -454,7 +549,10 @@ async function worldFinders(
       (isSurfaceLocation(key) ? worlds.get(index.surface[key] ?? '') : null) ?? null,
     loadById: (mapId) => worlds.get(mapId) ?? null,
     create: (key) =>
-      openBoard(catalogueBoardSource(key, randomUUID(), seed), { heroId, sight, game }),
+      withTokensLaidOut(
+        openBoard(catalogueBoardSource(key, randomUUID(), seed), { heroId, sight, game }),
+        choice,
+      ),
   };
 }
 
@@ -468,9 +566,23 @@ const noFinders = (game: GameBoards): WorldFinders => ({
 });
 
 export function clientWorld(world: ServerWorld, mover: WorldMover) {
-  return clientWorldSnapshotSchema.parse(
-    projectWorldSnapshot(world, boardView(), reachOnHeldWorld(world, mover)),
-  );
+  const { heroPortal } = mover.progress;
+  return clientWorldSnapshotSchema.parse({
+    ...projectWorldSnapshot(
+      world,
+      boardView(),
+      reachOnHeldWorld(world, mover),
+      mover.inventory.equip,
+      mover.progress,
+    ),
+    ...(heroPortal &&
+      endpointOn(heroPortal, world.map.id) && {
+        portalExpiry: {
+          originId: heroPortal.origin.tokenId,
+          remainingMs: Math.max(0, heroPortal.expiresAt - Date.now()),
+        },
+      }),
+  });
 }
 
 async function buildWorldResponse(
@@ -496,6 +608,7 @@ async function buildWorldResponse(
     worldResponseSchema,
     projectWorldResponse({
       ...response,
+      ...(travel ? {} : { toolUses: toolUsesOf(world, current.progress, current.inventory.equip) }),
       ...(travel ? { travel } : {}),
       hero,
       reach: travel?.world.reach ?? reachOnHeldWorld(world, current),
@@ -748,48 +861,42 @@ export class WorldService {
           ? (command.payload.client as WorldClientHint | undefined)
           : undefined,
     };
-    const finders =
-      command.type === 'WORLD_TRAVEL'
-        ? await worldFinders(tx, { expeditionId, heroId, index, presence }, world)
-        : noFinders(gameBoardsOf(tx));
+    const loadInput = { expeditionId, heroId, index, presence };
+    let finders = isCrossingCommand(command)
+      ? await worldFinders(tx, loadInput, world)
+      : await actionFinders(tx, loadInput, run, command);
     const spots = prepareTokenEvents(world);
     projection.visibleSquadIds = [...spots.values()];
     const { revealCount } = explorerOf(world.map);
     const movement = movementOf(run, command);
     const walked = movement.kind === 'walk' ? movement : undefined;
-    let crossed: ReturnType<typeof travelWorld> | undefined;
+    let crossed: TravelOutcome | undefined;
     if (walked?.walk.stopReason === 'MAP_CONNECTOR') {
-      const crossingFinders = await worldFinders(
-        tx,
-        { expeditionId, heroId, index, presence },
-        world,
-      );
+      finders = await worldFinders(tx, loadInput, world);
       const crossing: TravelRun = {
         ...run,
-        ...crossingFinders,
+        ...finders,
         world: walked.world,
         progress: walked.progress,
         inventory: walked.inventory,
       };
       crossed = trackWorldProgress(walked.progress, travelWorld(crossing, { kind: 'exit' }), now);
     }
-    if (command.type === 'WORLD_TRAVEL' || crossed?.ok) {
-      const travelRun: TravelRun = { ...run, ...finders };
-      const travelled =
-        crossed?.ok && walked
-          ? {
-              ...crossed,
-              events: [...walked.events, ...crossed.events],
-              effects: [...walked.effects, ...crossed.effects],
-            }
-          : trackWorldProgress(
+    const travelled =
+      crossed?.ok && walked
+        ? {
+            ...crossed,
+            events: [...walked.events, ...crossed.events],
+            effects: [...walked.effects, ...crossed.effects],
+          }
+        : isCrossingCommand(command)
+          ? trackWorldProgress(
               progress.state,
-              travelWorld(
-                { ...travelRun, delveAccess: readDevDelveAccess() },
-                (command as Extract<WorldPlayerCommand, { type: 'WORLD_TRAVEL' }>).payload.via,
-              ),
+              crossingOutcome({ ...run, ...finders }, command),
               now,
-            );
+            )
+          : undefined;
+    if (travelled) {
       if (!travelled.ok) {
         const response = respond(
           'rejected',
@@ -805,8 +912,9 @@ export class WorldService {
         return response;
       }
       const { departed, destination, removed } = travelled;
+      const boards = worldsWithTokenChanges(finders, departed, destination);
       installQuestEntrances(destination, travelled.progress);
-      await saveWorlds(tx, expeditionId, [departed, destination], removed);
+      await saveWorlds(tx, expeditionId, boards, removed);
       await this.indexWorlds(tx, expeditionId, index, travelled.progress, destination);
       const savedProgress = await saveAggregate(
         tx,
@@ -848,7 +956,7 @@ export class WorldService {
       };
       const walk = walked?.walk;
       const receipt =
-        walk || command.type === 'WORLD_TRAVEL'
+        walk || isCrossingCommand(command)
           ? {
               walk,
               hero: presenceOn(destination),
@@ -859,7 +967,7 @@ export class WorldService {
       await journal('applied', travelled.events, null, savedProgress, receipt);
       const response = {
         ...respond('applied', undefined, travelled.events, destination, travelled.effects),
-        touched: [departed]
+        touched: boards
           .filter((other) => !removed.includes(other.map.id))
           .filter((other) => other.locationKey !== destination.locationKey)
           .map((other) => ({
@@ -929,12 +1037,17 @@ export class WorldService {
       revision: saved,
       state: outcome.progress,
     });
-    await saveWorld(tx, expeditionId, outcome.world);
+    const boards = worldsWithTokenChanges(finders, outcome.world);
+    await saveWorlds(tx, expeditionId, boards, []);
     const hero = presenceOn(outcome.world);
-    const revealed = revealedCellsOf(
+    const explored = explorerOf(outcome.world.map).cellsSince(revealCount);
+    const revealed = revealedCellsOf(outcome.world, explored, boardView());
+    const revealedTokens = revealedTokensOf(
       outcome.world,
-      explorerOf(outcome.world.map).cellsSince(revealCount),
+      explored,
       boardView(),
+      outcome.inventory.equip,
+      outcome.progress,
     );
     const walk =
       crossed?.ok === false && walked
@@ -947,10 +1060,19 @@ export class WorldService {
       result: 'applied' as const,
       events: projectSquadEvents(outcome.events, projection),
       revealed,
+      revealedTokens,
       effects: outcome.effects,
       engagement: projectEngagementForClient(outcome.world.engagement),
       hero,
       current: outcome,
+      ...(boards.length > 1 || command.type === 'WORLD_EXPIRE_PORTAL'
+        ? {
+            touched: boards.map((other) => ({
+              locationKey: other.locationKey,
+              world: clientWorld(other, outcome),
+            })),
+          }
+        : {}),
       aggregates: { inventory: projectAggregate(inventory), ...aggregates },
     };
     return receipt ? { ...response, ...receipt } : response;
@@ -1007,7 +1129,18 @@ export class WorldService {
       const index = await readWorldIndex(tx, expeditionId);
       if (await loadWorld(tx, { expeditionId, heroId, presence }, presence.mapId)) return;
       const home = homeOf(journeyOf(progress.state)).board;
-      const released = releaseLostDelve(progress.state, inventory.state, presence.mapId);
+      const bridge = await heroPortalsBridge(
+        tx,
+        { expeditionId, heroId, presence },
+        progress.state,
+      );
+      const released = recoverLostLevel(
+        progress.state,
+        inventory.state,
+        presence.mapId,
+        (mapId) => bridge.get(mapId) ?? null,
+      );
+      await saveWorlds(tx, expeditionId, [...bridge.values()], released.removed);
       const input = {
         expeditionId,
         heroId,
@@ -1016,7 +1149,6 @@ export class WorldService {
         now: Date.now(),
       };
       await placeHeroIn(tx, input, home);
-      await saveWorlds(tx, expeditionId, [], released.removed);
       await saveAggregate(tx, heroId, 'progress', progress.revision, input.progress);
       if (released.inventory !== inventory.state)
         await saveAggregate(tx, heroId, 'inventory', inventory.revision, released.inventory);
@@ -1038,10 +1170,8 @@ export class WorldService {
       const { presence } = progress.state;
       const world = await loadWorld(tx, { expeditionId, heroId, presence }, mapId);
       if (!world) return null;
-      return {
-        ...clientWorld(world, { progress: progress.state, inventory: inventory.state }),
-        serverNowMs: now,
-      };
+      const snapshot = clientWorld(world, { progress: progress.state, inventory: inventory.state });
+      return { ...snapshot, serverNowMs: now };
     });
   }
 

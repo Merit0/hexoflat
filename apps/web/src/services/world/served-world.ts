@@ -5,11 +5,13 @@ import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-c
 import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
 import type { WorldWalk } from '@hexoflat/engine/world/server-world';
+import type { Interaction } from '@hexoflat/engine/token-interaction/interaction-options';
 import {
   InvalidBoardSnapshotError,
   parseBoardSnapshot,
   type BoardSnapshot,
 } from './board-snapshot';
+import { animatePortalArrival, animatePortalEntry } from './portal-animation';
 import { fetchWorldDocument } from '@/services/player/world-cache';
 import {
   ensurePresence,
@@ -80,6 +82,7 @@ export function registerWalkPlayback(play: WalkPlayback): () => void {
 export type WalkCommand =
   | { type: 'WORLD_MOVE_TO' | 'REQUEST_EFFORT_STEP'; payload: { target: IHexCoordinates } }
   | { type: 'ANSWER_EFFORT_STEP'; payload: { challengeId: string; answer: number } };
+export type InteractCommand = { type: 'WORLD_INTERACT'; payload: Interaction };
 
 export function refusedStep(code: string | undefined): ServerStepOutcome {
   return { kind: 'rejected', ok: false, code, moved: false };
@@ -87,12 +90,12 @@ export function refusedStep(code: string | undefined): ServerStepOutcome {
 
 export async function walkOnServerWorld(
   at: { locationKey: LocationKey; mapId: string; heldBoard(): BoardSnapshot | null },
-  { type, payload }: WalkCommand,
+  { type, payload }: WalkCommand | InteractCommand,
   apply: (result: AppliedWorldCommandResult) => WalkDestination,
 ): Promise<ServerStepOutcome> {
   if (!(await ensurePresence(at))) return refusedStep(HERO_ELSEWHERE);
   const result = await sendWorldCommand(type, { expectedMapId: at.mapId, ...payload });
-  if (result.ok && (type === 'WORLD_MOVE_TO' || result.travel) && !result.walk) {
+  if (result.ok && type === 'WORLD_MOVE_TO' && !result.walk) {
     throw new InvalidWorldResponseError('Missing walk receipt');
   }
   if (!result.ok && !result.at && result.code !== MAP_MISMATCH) return refusedStep(result.code);
@@ -107,6 +110,13 @@ export async function walkOnServerWorld(
       ? { kind: 'refused', ok: false, code: result.code, moved: false, at: result.at }
       : refusedStep(result.code);
   }
+  if (type === 'WORLD_INTERACT') {
+    await animatePortalEntry(board, payload, result);
+    if (!at.heldBoard()) {
+      keepStaleAnswer(result);
+      return refusedStep(MAP_MISMATCH);
+    }
+  }
   const walk = result.walk;
   const playback = !result.replayed && walk?.steps.length ? playWalk : undefined;
   const commit = () => apply(result);
@@ -114,7 +124,10 @@ export async function walkOnServerWorld(
   if (playback && (destination ? heldLocationKey() !== destination : !at.heldBoard())) {
     return refusedStep(MAP_MISMATCH);
   }
-  if (destination) await routeToLocation(destination);
+  if (destination) {
+    await routeToLocation(destination);
+    if (type === 'WORLD_INTERACT') await animatePortalArrival(board, payload, result);
+  }
   if (result.replayed) return { kind: 'applied', ok: true, moved: false, ambush: null };
   const ambushed = result.events.some((event) => event.type === 'AMBUSH');
   const moved = !!walk?.steps.length;

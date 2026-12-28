@@ -6,11 +6,10 @@ import { freeBeside, game, HERO, inside, standBeside } from './delve-world-test-
 import { GameBoards } from './game-boards';
 import { heroCellOf } from './hero-presence';
 import { heroTileOn } from './hero-presence-test-setup';
-import type { HeroLanding } from './journey-matrix-test-setup';
+import { enterPortalAt, layPortals, type HeroLanding } from './journey-matrix-test-setup';
 import { JOURNEY_SCENARIOS } from './journey-scenarios-test-setup';
 import type { ServerWorld } from './server-world';
 import type { TokenEvent } from './token-events';
-import { travelWorld } from './travel';
 import { stepWorld } from './world-commands';
 
 function landingsOf(play: () => { table: { landings?: HeroLanding[] } }): HeroLanding[] {
@@ -58,14 +57,12 @@ describe('REQ-HERO-01 every board change of the REQ-JR-01 matrix carries the one
     });
 
   it('REQ-HERO-01 in one game the hero changes boards as the same object and id', () => {
-    const { run } = game();
+    const { run, docs } = game();
+    layPortals(docs.values());
     const shared = GameBoards.ofBoard(run.world.map);
     const hero = shared.tokenById(HERO)!;
     expect(shared.placedOn(HERO)).toBe('silesia-1');
-    const out = travelWorld(run, {
-      kind: 'gate',
-      coordinates: standBeside(run.world, HEXOBJECT_KEYS.CAMPING_ENTRANCE),
-    });
+    const out = enterPortalAt(run, standBeside(run.world, HEXOBJECT_KEYS.CAMPING_ENTRANCE));
     if (!out.ok) throw new Error(out.code);
     expect(shared.placedOn(HERO)).toBe('camping-1');
     expect(shared.tokenById(HERO)).toBe(hero);
@@ -108,11 +105,12 @@ describe('REQ-HERO-05 the hero token moves by player steps and croupier transfer
   });
 
   it('REQ-HERO-05 a board change is one croupier TOKEN_REMOVED and one TOKEN_PLACED', () => {
-    const { run } = game();
+    const { run, docs } = game();
+    layPortals(docs.values());
     const gate = standBeside(run.world, HEXOBJECT_KEYS.CAMPING_ENTRANCE);
     const gateSide = { ...heroCellOf(run.world)! };
     heroEvents(run.world);
-    const out = travelWorld(run, { kind: 'gate', coordinates: gate });
+    const out = enterPortalAt(run, gate);
     if (!out.ok) throw new Error(out.code);
     expect(heroMoves(out.destination)).toEqual([
       { type: 'TOKEN_REMOVED', at: gateSide },

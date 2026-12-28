@@ -45,10 +45,7 @@ import { WorldService, worldResponseSchema, type WorldResponse } from './world.s
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { clientWorldSnapshotSchema } from '@hexoflat/engine/world/server-world';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
-import { parseBoardRows } from '@hexoflat/engine/boards/board-rows';
 import { fixtureTokenId } from '@hexoflat/engine/world/token-ids-test-setup';
-import type { StaticBoardDrawing } from '@hexoflat/engine/content/boards/schemas';
-import { SILESIA_BOARD } from '@hexoflat/engine/content/boards/static/silesia';
 import {
   coverTestToken,
   putTestToken,
@@ -64,6 +61,14 @@ import {
 } from '@hexoflat/engine/world/exploration-test-setup';
 import { readExploredKeys } from './exploration-documents';
 import { heroCellOf } from '@hexoflat/engine/world/hero-presence';
+import type * as EnabledTokenKinds from '@hexoflat/engine/world/enabled-token-kinds';
+
+vi.mock('@hexoflat/engine/world/enabled-token-kinds', async (importOriginal) => {
+  const original = await importOriginal<typeof EnabledTokenKinds>();
+  const enabled = new Set(original.ENABLED_TOKEN_KINDS);
+  enabled.delete('mountain');
+  return { ...original, ENABLED_TOKEN_KINDS: enabled };
+});
 
 const dbAvailable = inject('dbAvailable');
 
@@ -314,7 +319,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const { player, held } = await reachProof();
     const { expeditionId, heroId } = player;
     const tile = held.map.tileAt(proofStep)!;
-    putTestToken(held.map, tile, HexObjectFactory.create('rock', HEXOBJECT_KEYS.ROCK));
+    putTestToken(held.map, tile, HexObjectFactory.create('mountain', HEXOBJECT_KEYS.MOUNTAIN));
     await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
 
     const loading = kit.db.transaction((tx) =>
@@ -653,36 +658,17 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const entered = await arrive(userId, heroId, 'silesia');
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
     const held = await readStoredWorld(kit.db, expeditionId, entered.hero!.mapId);
-    const key = HEXOBJECT_KEYS.CAMPING_ENTRANCE;
-    const { legend, rows }: StaticBoardDrawing = SILESIA_BOARD;
-    const grid = parseBoardRows(rows);
-    const { coordinates: spot } = held.map.cells.find(
-      ({ coordinates: { columnIndex, rowIndex } }) =>
-        legend[grid[rowIndex][columnIndex]]?.hexobjectKey === key,
-    )!;
-    const approach = getHexNeighbors(spot).find(
-      (hex) => held.map.tileAt(hex)?.cellType === 'ground',
-    )!;
-    await storeHeroOn(kit.db, { heroId, expeditionId }, held, approach);
-    const loadWorldDocument = worldDocuments.loadWorldDocument;
-    using gateFixture = vi.spyOn(worldDocuments, 'loadWorldDocument');
-    gateFixture.mockImplementation(async (tx, input) => {
-      const source = await loadWorldDocument(tx, input);
-      if (!source || input.mapId !== held.map.id) return source;
-      testGame().load(source);
-      const gate = source.map.tileAt(spot)!;
-      putTestToken(source.map, gate, HexObjectFactory.create(fixtureTokenId(key, spot), key));
-      exploreCells(source.map, gate.coordinates);
-      return source;
-    });
+    await storeHeroOn(kit.db, { heroId, expeditionId }, held, { columnIndex: 8, rowIndex: 5 });
     const payload = {
       expectedMapId: entered.hero!.mapId,
-      via: { kind: 'gate', coordinates: spot },
+      toolId: `${heroId}:hand:weapon`,
+      targetId: `${entered.hero!.mapId}:9:5`,
+      action: 'ENTER',
     };
     const options = { commandId: randomUUID(), revision: await progressRevision(userId, heroId) };
-    const first = await send(userId, heroId, 'WORLD_TRAVEL', payload, options);
+    const first = await send(userId, heroId, 'WORLD_INTERACT', payload, options);
 
-    const replay = await send(userId, heroId, 'WORLD_TRAVEL', payload, options);
+    const replay = await send(userId, heroId, 'WORLD_INTERACT', payload, options);
 
     expect(first, first.code).toMatchObject({
       result: 'applied',
@@ -904,6 +890,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
           toolKey: HEXOBJECT_KEYS.HAND,
         },
       ],
+      ['WORLD_INTERACT', { toolId: 'hand', targetId: 'portal', action: 'ENTER' }],
       ['WORLD_TRAVEL', { via: { kind: 'exit' } }],
     ];
 
@@ -1049,7 +1036,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     await expect(
       send(userId, heroId, 'WORLD_ACTION', {
         coordinates: { columnIndex: 1, rowIndex: 1 },
-        actionType: EHexActionTypeForTests.ENTER,
+        actionType: EHexActionTypeForTests.TAKE,
         toolKey: HEXOBJECT_KEYS.HAND,
         client: {
           tool: { dragging: false, hover: null, active: null, extra: 1 },
@@ -1094,7 +1081,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       await send(userId, heroId, 'WORLD_TRAVEL', {
         via: { kind: 'gate', coordinates: { columnIndex: 0, rowIndex: 0 } },
       }),
-    ).toMatchObject({ result: 'rejected', code: 'NOT_A_GATE' });
+    ).toMatchObject({ result: 'rejected', code: 'HIDDEN' });
     expect((await presenceOf(userId, heroId)).presence.locationKey).toBe('silesia');
   });
 

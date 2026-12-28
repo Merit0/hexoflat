@@ -13,6 +13,7 @@ export const MapTokens = {
   caveEntrance: { columnIndex: 10, rowIndex: 3 },
   caveEntranceWest: { columnIndex: 13, rowIndex: 11 },
   homelandGate: { columnIndex: 7, rowIndex: 4 },
+  campingEntrance: { columnIndex: 9, rowIndex: 5 },
 } as const satisfies Record<string, TestHexCoordinates>;
 
 export type MapToken = keyof typeof MapTokens;
@@ -25,7 +26,7 @@ export function tokenCoordinates(token: MapToken): TestHexCoordinates {
 export const HexobjectKeys = {
   axe: 'axe',
   stashChest: 'stash-chest',
-  returnScroll: 'return-scroll',
+  heroPortal: 'hero-portal',
   coins: 'coins',
   healthBottle: 'health-bottle',
   sword: 'sword',

@@ -1,6 +1,7 @@
 import { MapRegistry } from '@hexoflat/engine/registry/world-map-registry';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
+import { registerPortalAnimation } from '@/services/world/portal-animation';
 import { registerWalkPlayback } from '@/services/world/served-world';
 import {
   nextTick,
@@ -29,6 +30,7 @@ interface UseHexBoardOptions {
   costLabel(cost: number): string;
   onCellClick: (coordinates: IHexCoordinates) => void;
   onCellHover?: (coordinates: IHexCoordinates) => void;
+  onCellLeave: () => void;
   onBoardReady?: () => void;
 }
 
@@ -84,6 +86,7 @@ export function useHexBoard(opts: UseHexBoardOptions) {
         hover.value =
           cell?.kind === 'revealed' ? { at: cell.coordinates, boardId: displayedBoardId } : null;
         if (cell?.kind === 'revealed') opts.onCellHover?.(cell.coordinates);
+        else opts.onCellLeave();
       },
     });
     const tokenLayer = createTokenLayer(board.worldContainer);
@@ -129,10 +132,17 @@ export function useHexBoard(opts: UseHexBoardOptions) {
     const stopTokens = watch(
       () => opts.snapshot.value?.tokens,
       (tokens) => {
-        if (!playing.value) tokenLayer.syncTokens(tokens ?? []);
+        if (!playing.value) tokenLayer.syncTokens(tokens ?? [], opts.snapshot.value?.boardId);
       },
       { immediate: true },
     );
+    const unregisterPortal = registerPortalAnimation(async (source, target) => {
+      await nextTick();
+      const hero = heroTokenOn(source);
+      if (!hero || cancelled || source.boardId !== displayedBoardId) return;
+      if (typeof target === 'string') await tokenLayer.enterPortal(hero.id, target);
+      else await tokenLayer.exitPortal(hero.id, target);
+    });
     const unregisterWalk = registerWalkPlayback(async (source, steps, apply) => {
       const walker = heroTokenOn(source);
       if (!walker || source.boardId !== displayedBoardId) return apply();
@@ -150,7 +160,7 @@ export function useHexBoard(opts: UseHexBoardOptions) {
       } finally {
         if (!cancelled) {
           syncCells(opts.snapshot.value);
-          tokenLayer.syncTokens(opts.snapshot.value?.tokens ?? []);
+          tokenLayer.syncTokens(opts.snapshot.value?.tokens ?? [], opts.snapshot.value?.boardId);
         }
         playing.value = false;
       }
@@ -172,6 +182,7 @@ export function useHexBoard(opts: UseHexBoardOptions) {
       stopTokens();
       stopCamera();
       unregisterWalk();
+      unregisterPortal();
       tilesLayer.destroy();
       tokenLayer.destroy();
       board.destroy();

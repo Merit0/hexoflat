@@ -1,10 +1,16 @@
+import { projectWorldSnapshot } from '@hexoflat/engine/world/client-projection';
 import { readJournalEvents } from '../db/journal-events';
 import { devTokenSource } from '@hexoflat/engine/inventory/apply-stock';
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { cellCoordinatesSchema, worldReachSchema } from '@hexoflat/engine/world/server-world';
+import { revealedTokensOf } from '@hexoflat/engine/world/client-projection';
+import {
+  cellCoordinatesSchema,
+  clientWorldSnapshotSchema,
+  worldReachSchema,
+} from '@hexoflat/engine/world/server-world';
 import { explorerOf } from '@hexoflat/engine/world/game-boards';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { stepByKnowledgeCommand } from '@hexoflat/engine/world/world-commands';
@@ -81,7 +87,11 @@ import {
   type ProjectedAggregates,
 } from './player-command.types';
 
-const playerReachSchema = revealedCellsResponseSchema.extend({ reach: worldReachSchema });
+const playerReachSchema = revealedCellsResponseSchema.extend({
+  reach: worldReachSchema,
+  revealedTokens: clientWorldSnapshotSchema.shape.tokens,
+  toolUses: clientWorldSnapshotSchema.shape.toolUses,
+});
 const fogEventSchema = z.object({
   mapId: z.string(),
   coords: z.array(cellCoordinatesSchema),
@@ -118,9 +128,20 @@ function playerReach(
   mover: PlayerAggregates,
   explored: readonly IHexCoordinates[],
 ) {
+  const snapshot = projectWorldSnapshot(
+    world,
+    boardView(),
+    [],
+    mover.inventory.equip,
+    mover.progress,
+  );
   return playerReachSchema.parse({
+    toolUses: snapshot.toolUses ?? [],
     reach: reachOnHeldWorld(world, mover),
     revealed: revealedCellsOf(world, explored, boardView()),
+    revealedTokens: explored.length
+      ? revealedTokensOf(world, explored, boardView(), mover.inventory.equip, mover.progress)
+      : snapshot.tokens,
   });
 }
 

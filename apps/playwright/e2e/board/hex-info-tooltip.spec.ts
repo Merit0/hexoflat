@@ -4,6 +4,17 @@ import { HexInfoTooltipFeature } from '@features/world/hex-info-tooltip.feature'
 import { HexobjectKeys } from '@config/test-data';
 
 test.describe('hex hover card', { tag: ['@board'] }, () => {
+  test('E2E-HOVER-01 the card of the camp door shows on hover and goes with the pointer', async () => {
+    await new OpenCampingMapFeature().open();
+    const hexInfo = new HexInfoTooltipFeature();
+
+    await hexInfo.hoverToken('homelandGate');
+    await hexInfo.verifyShowsTitle(/\S/);
+    await hexInfo.leaveTheBoard();
+
+    await hexInfo.verifyIsHidden();
+  });
+
   test.skip('Hovering an item on the map shows its name @needs-tokens:drawn', async () => {
     await new OpenCampingMapFeature().open();
     const hexInfo = new HexInfoTooltipFeature();

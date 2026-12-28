@@ -1,19 +1,33 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
 import { AGGREGATES } from '../aggregates/registry';
+import type * as EntranceSpots from '../content/boards/delve-entrance-spots';
+import { drawnDelveEntrances } from '../content/boards/delve-entrance-spots';
 import { closeDelve, delveEntranceHex, delveEntranceId, openDelveLevels } from './delve-record';
 import { projectDelves } from './delve-projection';
 import { DESCEND, HERO, NORTH, SECRET, enter, mapOf, move } from './delve-test-setup';
 
+vi.mock('../content/boards/delve-entrance-spots', async (importOriginal) => {
+  const original = await importOriginal<typeof EntranceSpots>();
+  return { ...original, drawnDelveEntrances: vi.fn(original.drawnDelveEntrances) };
+});
+
 const WEST = delveEntranceId('silesia-north', { columnIndex: 13, rowIndex: 11 });
-const SOUTH = delveEntranceId('silesia-south', { columnIndex: 11, rowIndex: 3 });
 
 describe('the public view of the delve entrances', () => {
   it('every drawn entrance is FREE with its recommended capacity before anything happens', () => {
-    expect(projectDelves(undefined, 1)).toEqual({
-      [NORTH]: { status: 'FREE', recommendedCapacity: 110 },
-      [WEST]: { status: 'FREE', recommendedCapacity: 130 },
-      [SOUTH]: { status: 'FREE', recommendedCapacity: 160 },
+    const first = { columnIndex: 1, rowIndex: 1 };
+    const second = { columnIndex: 2, rowIndex: 2 };
+    vi.mocked(drawnDelveEntrances).mockReturnValueOnce([
+      { locationKey: 'silesia', hex: first, profileId: 'silesia-cave-north' },
+      { locationKey: 'silesia-west', hex: second, profileId: 'silesia-cave-west' },
+    ]);
+
+    const projected = projectDelves(undefined, 1);
+
+    expect(projected).toEqual({
+      [delveEntranceId('silesia', first)]: { status: 'FREE', recommendedCapacity: 110 },
+      [delveEntranceId('silesia-west', second)]: { status: 'FREE', recommendedCapacity: 130 },
     });
   });
 

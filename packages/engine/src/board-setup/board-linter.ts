@@ -9,18 +9,12 @@ import {
   WATER_SYMBOL,
   EXIT_SYMBOL,
 } from '../boards/board-symbols';
+import { TERRAIN_SYMBOLS } from '../boards/terrain';
 import { OPPOSITE_SIDE, type ExitSide } from '../boards/exits';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { coordinateKey } from '../utils/hex-utils';
 
-const STATIC_SYMBOLS = new Set([
-  GROUND_SYMBOL,
-  WALL_SYMBOL,
-  VOID_SYMBOL,
-  MOUNTAIN_SYMBOL,
-  WATER_SYMBOL,
-  EXIT_SYMBOL,
-]);
+const STATIC_SYMBOLS = new Set([...TERRAIN_SYMBOLS, WALL_SYMBOL, VOID_SYMBOL, EXIT_SYMBOL]);
 
 const SEAM_SYMBOLS = new Set([
   EXIT_SYMBOL,

@@ -27,6 +27,12 @@ import { createTestKit, envelope, type TestKit } from './player-test-kit';
 
 const dbAvailable = inject('dbAvailable');
 
+const campPortalOn = (boardId: string) => ({
+  id: `${boardId}:7:4`,
+  kind: 'homeland-gate',
+  coordinates: { columnIndex: 7, rowIndex: 4 },
+});
+
 function waitFor<T = unknown>(socket: ClientSocket, event: string): Promise<T> {
   return new Promise((resolve) => socket.once(event, (payload: T) => resolve(payload)));
 }
@@ -161,7 +167,7 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
           clearInterval(timer);
           resolve();
         }
-      }, 20);
+      }, 21);
     });
     expect(codes).toContain('RATE_LIMITED');
   });
@@ -200,7 +206,11 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
     expect(typeof serverNowMs).toBe('number');
     expect(map.locationKey).toBe('camping');
     expect(map.tokens).toEqual([
-      { id: heroId, kind: 'hero', coordinates: answer.hero.coordinates },
+      {
+        ...campPortalOn(map.boardId),
+        options: map.tools.map(({ id }) => ({ toolId: id, action: 'ENTER' })),
+      },
+      { id: heroId, kind: 'hero', coordinates: answer.hero.coordinates, options: [] },
     ]);
   });
 
@@ -270,7 +280,10 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
       expect(await world.snapshot(userId, heroId)).toMatchObject({
         locationKey: 'camping',
         boardId: state.presence!.mapId,
-        tokens: [{ kind: 'hero', coordinates: state.presence!.coordinates }],
+        tokens: [
+          campPortalOn(state.presence!.mapId),
+          { kind: 'hero', coordinates: state.presence!.coordinates },
+        ],
       });
       expect(await readServerDocument(kit.db, expeditionId, worldDocumentKey(lost))).toBeNull();
       const index = await readServerDocument(kit.db, expeditionId, 'srv-index');
@@ -358,12 +371,12 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
   });
 
   it.each([
-    ['inventory', 5, 409, 'SAVE_FORMAT_UNSUPPORTED'],
-    ['inventory', 7, 409, 'SAVE_FORMAT_UNSUPPORTED'],
-    ['inventory', 6, 500, 'SAVE_DOCUMENT_INVALID'],
-    ['progress', 18, 409, 'SAVE_FORMAT_UNSUPPORTED'],
-    ['progress', 21, 409, 'SAVE_FORMAT_UNSUPPORTED'],
-    ['progress', 20, 500, 'SAVE_DOCUMENT_INVALID'],
+    ['inventory', 6, 409, 'SAVE_FORMAT_UNSUPPORTED'],
+    ['inventory', 8, 409, 'SAVE_FORMAT_UNSUPPORTED'],
+    ['inventory', 7, 500, 'SAVE_DOCUMENT_INVALID'],
+    ['progress', 20, 409, 'SAVE_FORMAT_UNSUPPORTED'],
+    ['progress', 22, 409, 'SAVE_FORMAT_UNSUPPORTED'],
+    ['progress', 21, 500, 'SAVE_DOCUMENT_INVALID'],
   ] as const)(
     'REQ-SAVE-12 HTTP and socket reject unusable %s v%s',
     async (kind, schemaVersion, status, code) => {
@@ -441,7 +454,7 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
       .select()
       .from(heroAggregates)
       .where(and(eq(heroAggregates.heroId, heroId), eq(heroAggregates.kind, 'progress')));
-    expect(row.schemaVersion).toBe(20);
+    expect(row.schemaVersion).toBe(21);
     expect((row.serverState as { rngSeed?: string }).rngSeed).toMatch(/^[0-9a-f]{32}$/);
     const entered = await app.get(WorldService).execute(userId, {
       commandId: randomUUID(),

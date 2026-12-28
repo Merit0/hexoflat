@@ -27,7 +27,8 @@ import { fetchHero } from '../api/Requests';
 import { ApiError } from '../api/client';
 import { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
-import { announceConfirmedStep, showStepRefusal } from '@/services/hero-movement/land-step';
+import { announceConfirmedStep } from '@/services/hero-movement/land-step';
+import { showRefusal } from '@/services/world/refusal-messages';
 import { writeBlob } from '@/services/persistence/world-blob-store';
 import { useBannerMessageStore } from '@/stores/banner-message-store';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
@@ -264,10 +265,10 @@ export const useHeroStore = defineStore('hero', {
       if (!walk) return undefined;
       switch (walk.stopReason) {
         case 'STEP_REFUSED':
-          showStepRefusal(walk.code);
+          showRefusal(walk.code);
           return walk.code === 'INSUFFICIENT_WILL' ? walk.at : undefined;
         case 'TRAVEL_REFUSED':
-          showStepRefusal(walk.code);
+          showRefusal(walk.code);
           return undefined;
         case 'TARGET_REACHED':
         case 'MAP_CONNECTOR':
@@ -301,7 +302,7 @@ export const useHeroStore = defineStore('hero', {
         const position = { columnIndex, rowIndex };
         const outcome = await world.stepOnServer(position);
         if (outcome.kind !== 'applied') {
-          showStepRefusal(outcome.code);
+          showRefusal(outcome.code);
           if (outcome.kind === 'refused' && outcome.code === 'INSUFFICIENT_WILL') {
             await requestEffort?.(outcome.at);
           }

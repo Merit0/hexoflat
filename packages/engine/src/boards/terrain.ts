@@ -55,7 +55,39 @@ export const TERRAIN = {
     tableRule:
       'Put a shiny oil counter on the tile: in a battle a figure pushed onto it slides on.',
   },
+  snow: {
+    symbol: '*',
+    passable: true,
+    alwaysVisible: false,
+    fill: 'ground',
+    tableRule: 'A pale blue snow tile: open floor, a figure walks through it as usual.',
+  },
+  moss: {
+    symbol: ':',
+    passable: true,
+    alwaysVisible: false,
+    fill: 'ground',
+    tableRule: 'A green tile of glowing moss: open floor, a figure walks through it as usual.',
+  },
+  crystal: {
+    symbol: '%',
+    passable: true,
+    alwaysVisible: false,
+    fill: 'ground',
+    tableRule: 'A violet crystal tile: open floor, a figure walks through it as usual.',
+  },
+  marble: {
+    symbol: '+',
+    passable: true,
+    alwaysVisible: false,
+    fill: 'ground',
+    tableRule: 'A golden marble tile: open floor, a figure walks through it as usual.',
+  },
 } satisfies Record<CellTypeId, TerrainDefinition>;
+
+export const TERRAIN_SYMBOLS: readonly string[] = CELL_TYPE_IDS.flatMap(
+  (id) => TERRAIN[id].symbol ?? [],
+);
 
 export function isTerrainPassable(terrain: CellTypeId | undefined): boolean {
   return TERRAIN[terrain ?? DEFAULT_CELL_TYPE].passable;

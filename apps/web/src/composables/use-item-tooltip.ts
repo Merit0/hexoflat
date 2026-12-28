@@ -1,16 +1,17 @@
+import { teleportProjection } from '@/services/world/portal-projection';
 import { computed, shallowRef, watch } from 'vue';
 import { resolveInventoryView } from '@hexoflat/engine/utils/inventory/traits-resolver';
 import {
   resolveItemTooltip,
   type ItemTooltipView,
 } from '@hexoflat/engine/utils/inventory/item-tooltip';
-import type { SkillRanks } from '@hexoflat/engine/skills/skill-rules';
 import { tokenHeartPoints } from '@hexoflat/engine/combat/heart-points';
 import { itemTokenTypeOf } from '@hexoflat/engine/content/token-type-rules';
 import type { ItemToken } from '@hexoflat/engine/tokens/token-schema';
+import { canTeleport } from '@hexoflat/engine/skills/can-teleport';
 import { tokenLightName } from '@/render/token-look';
-import { useHeroStore } from '@/stores/hero-store';
 import { useHeroInventoryStore, type InventoryItem } from '@/stores/hero-inventory-store';
+import { useHeroStore } from '@/stores/hero-store';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
 import { inventoryDragState } from '@/composables/use-inventory-drag';
 import { stashDrag } from '@/composables/stash-drag-state';
@@ -111,7 +112,6 @@ export function showItemTooltip(itemId: string, element: HTMLElement, extra: Too
 export function resolveInventoryItemTooltip(
   inventory: ReturnType<typeof useHeroInventoryStore>,
   item: InventoryItem,
-  skills?: SkillRanks,
 ): InventoryTooltipView {
   const equippedItems = inventory.equippedItems;
   const equipSlot = resolveInventoryView(item.key).equipSlot;
@@ -122,13 +122,20 @@ export function resolveInventoryItemTooltip(
           (entry) => entry && resolveInventoryView(entry.key).equipSlot === equipSlot,
         )?.key
       : undefined;
-  const view = resolveItemTooltip(item.key, { equipped, compareWith, amount: item.amount, skills });
+  const view = resolveItemTooltip(item.key, {
+    equipped,
+    compareWith,
+    amount: item.amount,
+    teleport: canTeleport({
+      skills: useHeroStore().knowledge?.skills ?? {},
+      devTeleport: teleportProjection.value,
+    }),
+  });
   return withToken(view, item.token);
 }
 
 export function useItemTooltip() {
   const inventory = useHeroInventoryStore();
-  const heroStore = useHeroStore();
   const stash = useHeroStashStore();
 
   const view = computed<InventoryTooltipView | null>(() => {
@@ -138,7 +145,7 @@ export function useItemTooltip() {
       target.value.item ??
       inventory.items.find((entry) => entry.id === id) ??
       stash.cells.find((cell) => cell?.id === id);
-    return item ? resolveInventoryItemTooltip(inventory, item, heroStore.knowledge?.skills) : null;
+    return item ? resolveInventoryItemTooltip(inventory, item) : null;
   });
 
   watch(

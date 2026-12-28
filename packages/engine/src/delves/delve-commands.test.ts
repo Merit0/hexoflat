@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DELVE_ENTRY_MODEL } from '../content/boards/models/delve-entry';
+import { DELVE_SMALL_CAVE_MODEL } from '../content/boards/models/delve-small-cave';
 import { CONTENT_VERSION } from '../content/content-version';
 import { delveProfileOf } from '../content/delves';
 import { DELVE_COMMAND_SCHEMAS, executeDelveCommand } from './delve-commands';
@@ -49,7 +49,7 @@ describe('REQ-DELVE-004 transitions of one entrance', () => {
       index: 0,
       kind: 'entry',
       mapId,
-      recipeVersion: DELVE_ENTRY_MODEL.version,
+      recipeVersion: DELVE_SMALL_CAVE_MODEL.version,
     });
     expect(record.levels.slice(1).every((level) => level.mapId === undefined)).toBe(true);
     expect(record.levels.at(-1)?.kind).toBe('boss');

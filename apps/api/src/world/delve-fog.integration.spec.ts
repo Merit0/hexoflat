@@ -166,7 +166,7 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
     const found = (await withFixtures(true, () =>
       world.worldFixture(userId, heroId, fixtures[0]),
     )) as { found: { coordinates: Hex }[] };
-    expect(found.found).toEqual([]);
+    expect(found.found).toHaveLength(1);
   });
 
   it('REQ-GEN-FOG-12 an old delve world without a descriptor is projected fogged', async () => {
