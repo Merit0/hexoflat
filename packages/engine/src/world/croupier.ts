@@ -1,9 +1,8 @@
-import { EHexobjectGroup, type THexobject } from '../abstraction/hexobject-abstraction';
+import type { THexobject } from '../abstraction/hexobject-abstraction';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
-import { actorMayStandOn } from './actor-stand';
 import { deepFreeze } from '../utils/freeze/deep-freeze';
 import {
   acceptedTokenState,
@@ -14,6 +13,7 @@ import {
 import { BoardNotLoadedError, TokenRegistry } from './token-registry';
 import type { TokenEventSink } from './token-events';
 import type { TokenPlace } from './placement';
+import { fitsItsCell } from './token-stack';
 
 export type TokenRefusal =
   | { readonly kind: 'REFUSED'; readonly code: 'TOKEN_CELL_TAKEN' | 'TOKEN_ID_TAKEN' }
@@ -84,31 +84,14 @@ function writeState(live: THexobject, next: THexobject): void {
   sealNestedState(live);
 }
 
-function shareCell(held: THexobject, arriving: THexobject): boolean {
-  if (held.concealed) return true;
-  const heldIsHero = held.groupType === EHexobjectGroup.HERO;
-  if (heldIsHero === (arriving.groupType === EHexobjectGroup.HERO)) return false;
-  return actorMayStandOn(heldIsHero ? arriving : held, 'PLAYER');
-}
-
-function keepsItsStack(stack: readonly THexobject[], token: THexobject, next: THexobject): boolean {
-  const own = stack.indexOf(token);
-  return stack.every((held, index) => {
-    if (index === own) return true;
-    return index < own ? shareCell(held, next) : shareCell(next, held);
-  });
-}
-
 export function mayLieOn(
   registry: TokenRegistry,
   board: HexMapModel,
   at: IHexCoordinates,
   token: THexobject,
 ): boolean {
-  return registry
-    .stackAt(board, at)
-    .filter(({ id }) => id !== token.id)
-    .every((held) => shareCell(held, token));
+  const others = registry.stackAt(board, at).filter(({ id }) => id !== token.id);
+  return fitsItsCell([...others, token], token);
 }
 
 export class Croupier {
@@ -185,10 +168,16 @@ export class Croupier {
     });
   }
 
-  restoreToken(board: HexMapModel, at: IHexCoordinates, token: THexobject): TokenPlacement {
+  restoreToken(
+    board: HexMapModel,
+    at: IHexCoordinates,
+    token: THexobject,
+    above: readonly THexobject[] = [],
+  ): TokenPlacement {
     const checked = this.admissionOf({ board, at }, token);
     if (checked.kind === 'REFUSED') return checked;
     this.admit({ board, at }, token, checked.state);
+    for (const held of above) this.putOn({ board, at }, held);
     return PLACED;
   }
 
@@ -234,7 +223,9 @@ export class Croupier {
     const changed = changedFields(token, next);
     if (!changed.length) return;
     const accepted = acceptedTokenState(token, next);
-    if (!keepsItsStack(registryOf(board).stackAt(board, at), token, accepted))
+    const cell = registryOf(board).stackAt(board, at);
+    const changedCell = cell.map((held) => (held === token ? accepted : held));
+    if (!fitsItsCell(changedCell, accepted))
       throw new TokenStateRefusedError(id, ['TOKEN_CELL_TAKEN']);
     writeState(token, accepted);
     this.events.push({

@@ -96,6 +96,21 @@ describe('the token layer', () => {
     expect(treeRoot.position).toMatchObject(pixelsOf(tree.coordinates));
   });
 
+  it('REQ-TF-079 draws one node for each rock of a stack and drops only the removed one', () => {
+    const rocks = ['', '#1', '#2', '#3', '#4'].map((slot) => ({
+      ...tree,
+      id: `silesia:5:1${slot}`,
+      kind: 'rock',
+    }));
+    layer.syncTokens([hero, ...rocks]);
+    const nodes = [...drawn()];
+    expect(nodes).toHaveLength(6);
+
+    layer.syncTokens([hero, ...rocks.slice(0, 4)]);
+
+    expect(drawn()).toEqual(nodes.slice(0, 5));
+  });
+
   it('removes a token that left the snapshot', () => {
     layer.syncTokens([hero, tree]);
 

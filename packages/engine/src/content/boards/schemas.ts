@@ -1,5 +1,7 @@
 import { locationDimensionSchema } from '../../dimensions/dimensions';
 import { z } from 'zod';
+import { stackLimitOf } from '../content-accessors';
+import { isContentKey } from '../content-keys';
 import { hexobjectKeySchema } from '../content-schema';
 import { TransitionOverridesSchema } from '../transition-contract';
 import { BOARD_COLUMNS, BOARD_ROWS } from '../../boards/board-size';
@@ -18,11 +20,22 @@ export const LegendOverridesSchema = z.strictObject({
 });
 export type LegendOverrides = z.infer<typeof LegendOverridesSchema>;
 
-export const LegendEntrySchema = z.strictObject({
-  hexobjectKey: hexobjectKeySchema,
-  replacement: hexobjectKeySchema.optional(),
-  overrides: LegendOverridesSchema.optional(),
-});
+export const LegendEntrySchema = z
+  .strictObject({
+    hexobjectKey: hexobjectKeySchema,
+    replacement: hexobjectKeySchema.optional(),
+    overrides: LegendOverridesSchema.optional(),
+    instances: z.number().int().positive().optional(),
+  })
+  .superRefine(({ hexobjectKey, replacement, instances = 1 }, ctx) => {
+    for (const key of [hexobjectKey, replacement]) {
+      if (!isContentKey(key)) continue;
+      const max = stackLimitOf(key);
+      if (instances <= max) continue;
+      const message = `${instances} instances of "${key}" exceed its stack of ${max}`;
+      ctx.addIssue({ code: 'custom', path: ['instances'], message });
+    }
+  });
 export type LegendEntry = z.input<typeof LegendEntrySchema>;
 
 const rowsSchema = z

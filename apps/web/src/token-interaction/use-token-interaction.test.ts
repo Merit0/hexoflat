@@ -194,6 +194,20 @@ describe('REQ-GATE-016 ENTER shows only for the tool on the portal', () => {
   });
 });
 
+it('REQ-TF-079 the tool on a stack sends the top token, not the covered one', async () => {
+  const snapshot = world.snapshot!;
+  const portal = snapshot.tokens.find(({ kind }) => kind === 'homeland-gate')!;
+  const covered = { ...portal, id: `${portal.id}#1`, options: [] };
+  const tokens = [covered, ...snapshot.tokens];
+  world.swapMap({ kind: 'updated', served: { ...snapshot, tokens } });
+  await pointHandAt(CAMP_PORTAL);
+
+  enterButton()!.click();
+  await vi.waitFor(() => expect(sentCommands).toHaveLength(1));
+
+  expect(sentCommands[0].command).toMatchObject({ payload: { targetId: portal.id } });
+});
+
 it('REQ-GATE-012 a portal without options draws nothing and shows no message', async () => {
   withPortalOptions([]);
 

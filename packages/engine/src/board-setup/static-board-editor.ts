@@ -19,6 +19,7 @@ const LETTER_ALPHABET = [
 
 function legendEntriesEqual(a: LegendEntry, b: LegendEntry): boolean {
   if (a.hexobjectKey !== b.hexobjectKey || a.replacement !== b.replacement) return false;
+  if ((a.instances ?? 1) !== (b.instances ?? 1)) return false;
   return JSON.stringify(a.overrides ?? {}) === JSON.stringify(b.overrides ?? {});
 }
 
@@ -131,7 +132,7 @@ export function listBoardObjects(drawing: StaticBoardDrawing): BoardObjectSummar
         count: 0,
         cellKeys: [],
       };
-      summary.count += 1;
+      summary.count += entry.instances ?? 1;
       summary.cellKeys.push(coordinateKey({ columnIndex, rowIndex }));
       byKey.set(hexobjectKey, summary);
     });

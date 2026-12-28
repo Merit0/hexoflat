@@ -82,6 +82,8 @@ const tokenPlacementSchema = z.strictObject({
   avoidExit: z.boolean().optional(),
 });
 
+const tokenStackSchema = z.strictObject({ max: z.number().int().positive() });
+
 const baseContentFields = {
   hexobjectKey: hexobjectKeySchema,
   dimension: dimensionSchema,
@@ -91,6 +93,7 @@ const baseContentFields = {
   collision: z.enum(EHexCollision),
   actorStands: z.boolean().optional(),
   placement: tokenPlacementSchema.optional(),
+  stack: tokenStackSchema.optional(),
   spritePath: z.string().optional(),
   remainsSpritePath: z.string().optional(),
   alwaysVisible: z.boolean().optional(),
@@ -225,6 +228,7 @@ const HeroContentSchema = z.object({
   ...baseContentFields,
   dimension: locationDimensionSchema,
   groupType: z.literal(EHexobjectGroup.HERO),
+  stack: z.never().optional(),
 });
 
 const ToolContentSchema = z.object({

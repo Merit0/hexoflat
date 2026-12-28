@@ -1,17 +1,16 @@
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import type { HexTileModel } from '../map/models/hex-tile-model';
 import { freeCellNear } from '../world/cell-entry';
 import { arrivalStream, changeBoard, refuse } from '../world/change-board';
 import { boardAt, heroJourneyOf, visitExitOf } from '../world/journey';
 import { transitionCrossingRefusal, type AllowedTransition } from '../world/resolve-transition';
 import { boardCellsWithTokens } from '../world/token-commands';
 import { passVisit } from '../world/travel';
-import type { TravelOutcome, TravelRun } from '../world/travel-types';
+import type { GateTarget, TravelOutcome, TravelRun } from '../world/travel-types';
 
 export function leaveDelve(
   run: TravelRun,
   heroAt: IHexCoordinates,
-  exit: HexTileModel,
+  exit: GateTarget,
   { contract }: AllowedTransition,
 ): TravelOutcome {
   const { world, progress, inventory } = run;

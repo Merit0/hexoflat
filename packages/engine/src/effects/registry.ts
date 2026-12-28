@@ -5,7 +5,7 @@ import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interfac
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import type { Engagement } from '../squads/engagement';
 import { type SquadWorld } from '../squads/squad-actions';
-import { bottomTokenOn, concealedTokenOn, tokenOn } from '../world/token-commands';
+import { bottomTokenOn, concealedTokenOn, tokenOn, visibleTokensOn } from '../world/token-commands';
 
 interface EffectParameters {
   target: IHexCoordinates;
@@ -57,6 +57,10 @@ function defineEffect<const Id extends string, Schema extends z.ZodType<EffectPa
   };
 }
 
+function reachableHidden(map: SquadWorld['map'], tile: HexTileModel): THexobject | null {
+  return visibleTokensOn(map, tile).length > 1 ? null : concealedTokenOn(map, tile);
+}
+
 function removed(token: THexobject | null): TokenChange[] {
   return token ? [{ kind: 'remove', tokenId: token.id }] : [];
 }
@@ -67,7 +71,7 @@ export const EFFECTS = {
     targeted('reveal-object'),
     'Replace the cover, if any, with the object hidden on the marked hex.',
     ({ tile, world }) => {
-      const hidden = concealedTokenOn(world.map, tile);
+      const hidden = reachableHidden(world.map, tile);
       if (!hidden) return null;
       const { concealed: _, ...revealed } = hidden;
       return {
@@ -83,7 +87,7 @@ export const EFFECTS = {
     targeted('remove-object'),
     'Take the object and any cover off the marked hex.',
     ({ tile, world }) => {
-      const tokens = [tokenOn(world.map, tile), concealedTokenOn(world.map, tile)].flatMap(removed);
+      const tokens = [tokenOn(world.map, tile), reachableHidden(world.map, tile)].flatMap(removed);
       return tokens.length ? { tokens } : null;
     },
   ),

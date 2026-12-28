@@ -53,10 +53,13 @@ export function change({ map }: ServerWorld, cell: string, group: string, fields
   });
 }
 
-export const kindsOn = ({ map }: ServerWorld, cell: string) =>
-  GameBoards.ofBoard(map)
-    .tokens.stackAt(map, parseCoordinateKey(cell))
-    .map(({ hexobjectKey }) => hexobjectKey);
+const stackAt = ({ map }: ServerWorld, cell: string) =>
+  GameBoards.ofBoard(map).tokens.stackAt(map, parseCoordinateKey(cell));
+
+export const kindsOn = (world: ServerWorld, cell: string) =>
+  stackAt(world, cell).map(({ hexobjectKey }) => hexobjectKey);
+
+export const idsAt = (world: ServerWorld, cell = TREE) => stackAt(world, cell).map(({ id }) => id);
 
 export const contentsOf = (world: ServerWorld) =>
   tokensOnBoard(world.map)

@@ -24,10 +24,11 @@ import {
   remove,
   change,
   kindsOn,
+  idsAt,
   removal,
   savedWith,
 } from './drawn-token-test-setup';
-import { croupierOf } from './game-boards';
+import { croupierOf, GameBoards } from './game-boards';
 import { productionGame } from './game-boards-test-setup';
 import { heroCellOf } from './hero-presence';
 import { takeHeroAway, teleportHero } from './hero-presence-test-setup';
@@ -35,11 +36,11 @@ import { NO_GEAR } from './hero-sight-test-setup';
 import { SaveDocumentInvalidError } from './save-document-error';
 import { type SavedBoard } from './saved-board';
 import { storedBoardOf } from './saved-board-test-setup';
+import type { ServerWorld } from './server-world';
 import { deserializeWorldDocument } from './static-board-document';
-import { tokenCellOf } from './token-commands';
+import { accessibleTokenOf, tokenCellOf } from './token-commands';
 import { drawnTokenId } from './token-ids';
-import { drawnChangesToSave, type AuthoredDrawing } from './token-layout';
-import { TokenRegistry } from './token-registry';
+import { drawnChangesToSave, withTokensLaidOut, type AuthoredDrawing } from './token-layout';
 
 const redrawn = vi.hoisted((): { drawing: StaticBoardDrawing | null } => ({ drawing: null }));
 
@@ -239,10 +240,6 @@ const adopted = (saved: SavedBoard, warnings: string[] = []) => {
 
 describe('REQ-TF-061 persistence of several instances of one cell through the croupier', () => {
   const covered = [0, 1, 2, 3, 4].map((index) => record(index, { concealed: true }));
-  const idsAt = ({ map }: ReturnType<typeof opened>, cell: string) =>
-    TokenRegistry.required(map)
-      .stackAt(map, parseCoordinateKey(cell))
-      .map(({ id }) => id);
   function coveredStack() {
     const saved = savedWith(...covered);
     drawStack(5);
@@ -362,12 +359,81 @@ describe('REQ-TF-059 saved changes of a stack meet another quantity', () => {
       expect(() => opened({ ...saved, stacks })).toThrow(SaveDocumentInvalidError);
     },
   );
+});
 
-  it('REQ-TF-065 the placement rules still refuse five open rocks on one cell', () => {
+describe('REQ-TF-077 REQ-TF-078 a visible authored stack is saved and loaded', () => {
+  const topOf = (world: ServerWorld) => accessibleTokenOf(world.map, idsAt(world)[0])?.id;
+  const slots = (...indexes: number[]) => indexes.map(slot);
+  function visibleStack(instances = 5) {
+    const saved = storedBoardOf(silesia());
+    drawStack(instances);
+    return opened(saved);
+  }
+  const placeRock = ({ map }: ServerWorld) =>
+    croupierOf(map).placeNewToken(map, STACK_AT, (id) => HexObjectFactory.create(id, 'rock'));
+
+  it.each([1, 5])('REQ-TF-068 REQ-TF-077 %i drawn rocks lie openly on one cell', (count) => {
+    const world = visibleStack(count);
+
+    expect(idsAt(world)).toEqual(slots(0, 1, 2, 3, 4).slice(0, count));
+    expect(kindsOn(world, TREE)).toEqual(Array(count).fill('rock'));
+    expect(topOf(world)).toBe(slot(count - 1));
+    expect(contentsOf(reload(world))).toEqual(contentsOf(world));
+  });
+
+  it('REQ-TF-077 a partly used stack keeps its ids, its state, its order and its top', () => {
+    const world = visibleStack();
+    remove(world, `${TREE}#4`);
+    remove(world, `${TREE}#1`);
+    change(world, `${TREE}#2`, 'resource', { amount: 7 });
+
+    const again = reload(reload(world));
+
+    expect(idsAt(again)).toEqual(slots(0, 2, 3));
+    expect(topOf(again)).toBe(slot(3));
+    expect(contentsOf(again)).toEqual(contentsOf(world));
+    expect(storedBoardOf(again).drawnChanges).toEqual([
+      taken(1),
+      record(2, { resource: { amount: 7 } }),
+      taken(4),
+    ]);
+  });
+
+  it('REQ-TF-069 REQ-TF-078 played rocks stay above the drawn ones after a load', () => {
+    const world = visibleStack(3);
+    expect([placeRock(world).kind, placeRock(world).kind]).toEqual(['PLACED', 'PLACED']);
+    expect(placeRock(world)).toEqual({ kind: 'REFUSED', code: 'TOKEN_CELL_TAKEN' });
+    const order = [...slots(0, 1, 2), 'play:t1', 'play:t2'];
+    expect(idsAt(world)).toEqual(order);
+
+    const again = reload(world);
+
+    expect(idsAt(again)).toEqual(order);
+    expect(topOf(again)).toBe('play:t2');
+    expect(GameBoards.ofBoard(again.map).tokenEvents.peek()).toEqual([]);
+    expect(idsAt(withTokensLaidOut(again, 'DRAWN'))).toEqual(order);
+  });
+
+  it('REQ-TF-069 a save with a sixth rock is damaged and is not cut to five', () => {
     const saved = storedBoardOf(silesia());
     drawStack(5);
+    const extra = { at: STACK_AT, tokens: [HexObjectFactory.create('play:t1', 'rock')] };
 
-    const cause = new Error('drawn token silesia-map:5:5#1 finds its cell taken');
-    expect(() => opened(saved)).toThrow(expect.objectContaining({ cause }));
+    expect(() => opened({ ...saved, stacks: [...saved.stacks, extra] })).toThrow(
+      SaveDocumentInvalidError,
+    );
+  });
+
+  it('REQ-TF-078 TF-F23 a drawn rock that leaves and returns loads in the drawn order', () => {
+    const world = visibleStack(3);
+    const { map } = world;
+    croupierOf(map).moveToken(map, slot(0), parseCoordinateKey(FREE));
+    croupierOf(map).moveToken(map, slot(0), STACK_AT);
+    expect(idsAt(world)).toEqual(slots(1, 2, 0));
+
+    const again = reload(world);
+
+    expect(idsAt(again)).toEqual(slots(0, 1, 2));
+    expect(contentsOf(again)).toEqual(contentsOf(world));
   });
 });

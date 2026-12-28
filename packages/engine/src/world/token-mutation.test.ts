@@ -197,14 +197,15 @@ const REFUSED = [
   {
     req: '027',
     what: 'a revealed state under another token',
+    kind: HEXOBJECT_KEYS.TREE,
     next: rockWith({ concealed: undefined }),
     reason: 'TOKEN_CELL_TAKEN',
   },
 ];
 
 describe('REQ-TF-022 REQ-TF-027 a refused state change changes nothing', () => {
-  it.each(REFUSED)('REQ-TF-$req REQ-TF-027 $what is refused', ({ next, reason }) => {
-    const setup = stackOfThree('rock');
+  it.each(REFUSED)('REQ-TF-$req REQ-TF-027 $what is refused', ({ next, reason, kind }) => {
+    const setup = stackOfThree(kind ?? 'rock');
     const live = stackOf(setup)[1];
     const before = stateOf(setup);
 

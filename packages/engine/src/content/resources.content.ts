@@ -40,6 +40,7 @@ export const RESOURCE_CONTENT = {
     description: 'This is the minable Rock!',
     collision: EHexCollision.SOLID,
     spritePath: `/hex-assets/hex-resources/${HEXOBJECT_KEYS.ROCK}-token-image.png`,
+    stack: { max: 5 },
     resource: makeResource({ mineable: true }, { maxAmount: 10000 }),
     actions: {
       [EHexActionType.MINE]: {

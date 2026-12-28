@@ -1,7 +1,7 @@
 import type { TransitionArrival, TransitionContract } from '../content/transition-contract';
 import type { DelvesState } from '../delves/delve-record';
 import { upwardCommandAt } from '../delves/delve-commands';
-import { tileTransitionContract } from '../map/transition-contract-of';
+import { transitionContractOf } from '../map/transition-contract-of';
 import { BoardCatalogueError } from '../boards/board-catalogue-error';
 import {
   LOCATION_DIMENSIONS,
@@ -13,8 +13,7 @@ import {
 } from '../registry/location-key';
 import { assertNever } from '../utils/assert-never';
 import { assertTransitionContracts } from '../content/boards/validate-transitions';
-import type HexMapModel from '../map/models/hex-map-model';
-import type { HexTileModel } from '../map/models/hex-tile-model';
+import type { THexobject } from '../abstraction/hexobject-abstraction';
 
 assertTransitionContracts();
 
@@ -81,11 +80,10 @@ function targetOf(
 }
 
 export function resolveTransition(
-  map: HexMapModel,
-  tile: HexTileModel,
+  gate: THexobject | null,
   ctx: TransitionContext,
 ): ResolvedTransition {
-  const contract = tileTransitionContract(map, tile);
+  const contract = transitionContractOf(gate);
   if (!contract) return { ok: false, code: 'NOT_A_GATE' };
   const role = boardRoleOf(ctx.locationKey);
   if (!role || !contract.from.includes(role))

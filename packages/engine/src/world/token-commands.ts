@@ -6,6 +6,7 @@ import type HexMapModel from '../map/models/hex-map-model';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { tokenCellsOf, type TokenCells } from './token-cells';
+import { topOfStack } from './token-stack';
 
 type TokenCell = Pick<HexTileModel, 'coordinates'>;
 
@@ -16,6 +17,11 @@ function isObjectInSight(token: THexobject): boolean {
 export function tokenOn(map: HexMapModel, tile: TokenCell): THexobject | null {
   const stack = TokenRegistry.required(map).stackAt(map, tile.coordinates);
   return stack.findLast(isObjectInSight) ?? null;
+}
+
+export function visibleTokensOn(map: HexMapModel, tile: TokenCell): THexobject[] {
+  const stack = TokenRegistry.required(map).stackAt(map, tile.coordinates);
+  return stack.filter(isObjectInSight);
 }
 
 export function concealedTokenOn(map: HexMapModel, tile: TokenCell): THexobject | null {
@@ -38,6 +44,18 @@ export function tokenAtHex(map: HexMapModel, at: IHexCoordinates): THexobject | 
 export function tokenOnBoard(map: HexMapModel, id: string): THexobject | null {
   const registry = TokenRegistry.required(map);
   return registry.holds(map, id) ? registry.get(id) : null;
+}
+
+export function accessibleTokenOf(map: HexMapModel, id: string): THexobject | null {
+  const token = tokenOnBoard(map, id);
+  if (!token || token.concealed) return null;
+  const registry = TokenRegistry.required(map);
+  return topOfStack(registry.stackAt(map, registry.placeOf(id)!.at), token);
+}
+
+export function isCovered(map: HexMapModel, id: string): boolean {
+  const top = accessibleTokenOf(map, id);
+  return top !== null && top.id !== id;
 }
 
 export function tokenCellOf(map: HexMapModel, id: string): HexTileModel | null {

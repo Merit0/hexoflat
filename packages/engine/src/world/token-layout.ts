@@ -28,17 +28,14 @@ import { boardCellsWithTokens, tokenCellOf, tokenOnBoard } from './token-command
 import { drawnTokenIds, isDrawnTokenIdOf } from './token-ids';
 import { TokenStateRefusedError, tokenStateDelta, withTokenStateDelta } from './token-mutation';
 import { TokenRegistry } from './token-registry';
+import { stacksTogether } from './token-stack';
 
 const DRAWN_TOKEN_CHOICES = ['DRAWN', 'REPLACEMENT'] as const;
 export type DrawnTokenChoice = (typeof DRAWN_TOKEN_CHOICES)[number];
 
-interface AuthoredEntry extends LegendEntry {
-  readonly instances?: number;
-}
-
 export interface AuthoredDrawing {
   readonly rows: readonly string[];
-  readonly legend: Readonly<Record<string, AuthoredEntry>>;
+  readonly legend: Readonly<Record<string, LegendEntry>>;
 }
 
 interface DrawnToken {
@@ -185,7 +182,10 @@ function layTokens(world: ServerWorld, choice: DrawnTokenChoice): void {
   const { laid } = ledgers.of(map);
   for (const { at, drawn, token } of effectiveLayout(world, choice)) {
     if (laid.has(token.id)) continue;
-    const placement = croupier.restoreToken(map, at, { ...token });
+    const played = TokenRegistry.required(map)
+      .stackAt(map, at)
+      .filter((held) => !laid.has(held.id) && stacksTogether(held, token));
+    const placement = croupier.restoreToken(map, at, { ...token }, played);
     if (placement.kind === 'PLACED') laid.set(token.id, drawn);
     if (!('code' in placement)) continue;
     if (placement.code === 'TOKEN_STATE_REFUSED')

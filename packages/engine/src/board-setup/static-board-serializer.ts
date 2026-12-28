@@ -29,6 +29,7 @@ function serializeLegendLine(letter: string, entry: LegendEntry): string {
   if (entry.overrides && Object.keys(entry.overrides).length > 0) {
     parts.push(`overrides: ${serializeJsValue(entry.overrides)}`);
   }
+  if (entry.instances !== undefined) parts.push(`instances: ${entry.instances}`);
   const line = `    ${letter}: { ${parts.join(', ')} },`;
   if (line.length <= MAX_LINE_WIDTH) return line;
   return [`    ${letter}: {`, ...parts.map((part) => `      ${part},`), '    },'].join('\n');

@@ -17,7 +17,7 @@ import {
 import { coordinateKey } from '../utils/hex-utils';
 import { explorerOf } from './game-boards';
 import { isHeroToken } from './hero-presence';
-import { tokensOnBoard } from './token-commands';
+import { isCovered, tokensOnBoard } from './token-commands';
 import { TokenRegistry } from './token-registry';
 import { worldDropContext } from './server-world';
 
@@ -113,16 +113,17 @@ export function visibleTokensOf(
 }
 
 function withOptions(
+  map: HexMapModel,
   tokens: readonly Omit<ClientTokenView, 'options'>[],
   tools: readonly ActorTool[],
   handItems: HandItems,
-  mapId: string,
   heroPortal?: ProgressState['heroPortal'],
 ): ClientTokenView[] {
   const slotTokens = slotTokensOf(tools, handItems);
   return tokens.map((token) => {
+    if (isCovered(map, token.id)) return { ...token, options: [] };
     const options = interactionOptions(token.kind, slotTokens);
-    return { ...token, options: portalOptions(token, mapId, heroPortal, options) };
+    return { ...token, options: portalOptions(token, map.id, heroPortal, options) };
   });
 }
 
@@ -145,7 +146,7 @@ export function revealedTokensOf(
   const tokens = visibleTokensOf(map, board).filter(({ coordinates }) =>
     revealed.has(coordinateKey(coordinates)),
   );
-  return withOptions(tokens, actorToolsOn(map), handItems, map.id, progress?.heroPortal);
+  return withOptions(map, tokens, actorToolsOn(map), handItems, progress?.heroPortal);
 }
 
 export function projectWorldForClient(world: ServerWorld, view: BoardView) {
@@ -183,10 +184,10 @@ export function projectWorldSnapshot(
 ) {
   const projected = projectWorldForClient(world, view);
   const tokens = withOptions(
+    world.map,
     projected.tokens,
     projected.tools,
     handItems,
-    world.map.id,
     progress?.heroPortal,
   );
   const toolUses = progress ? toolUsesOf(world, progress, handItems) : [];

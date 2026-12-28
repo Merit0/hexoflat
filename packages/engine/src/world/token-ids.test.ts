@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { STATIC_DRAWINGS } from '../content/boards';
-import { StaticBoardDrawingSchema } from '../content/boards/schemas';
 import { parseBoardRows } from '../boards/board-rows';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { parseCoordinateKey } from '../utils/hex-utils';
@@ -174,14 +173,5 @@ describe('layout: a drawing names the instances of a cell', () => {
       { replaces: 'camping-entrance', token: { id: 'wood:0:0', hexobjectKey: 'tree' } },
       { replaces: 'camping-entrance', token: { id: 'wood:0:0#1', hexobjectKey: 'tree' } },
     ]);
-  });
-
-  it('REQ-TF-065 the content schema still refuses instances in a real drawing', () => {
-    const [real] = STATIC_DRAWINGS;
-    const [[symbol, entry]] = Object.entries(real.legend);
-    const stacked = { ...real, legend: { ...real.legend, [symbol]: { ...entry, instances: 5 } } };
-
-    expect(StaticBoardDrawingSchema.safeParse(real).success).toBe(true);
-    expect(StaticBoardDrawingSchema.safeParse(stacked).success).toBe(false);
   });
 });

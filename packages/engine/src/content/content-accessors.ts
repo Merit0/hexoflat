@@ -101,6 +101,10 @@ export function coinPriceOf(key: THexobjectKey): number | null {
   return content.coinPrice ?? null;
 }
 
+export function stackLimitOf(key: THexobjectKey): number {
+  return CONTENT[key]?.stack?.max ?? 1;
+}
+
 export function getTags(key: THexobjectKey): readonly ObjectTag[] {
   return CONTENT[key]?.tags ?? [];
 }
