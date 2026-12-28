@@ -24,6 +24,7 @@ import { NO_GEAR } from '../world/hero-sight-test-setup';
 import type { ServerWorld } from '../world/server-world';
 import { tokenAtHex, tokenCellOf, tokenIdOn, tokensOnBoard } from '../world/token-commands';
 import { withTokensLaidOut } from '../world/token-layout';
+import { travelWorld } from '../world/travel';
 import type { TravelArrival, TravelOutcome, TravelRun } from '../world/travel-types';
 import { interact } from './interact';
 
@@ -213,6 +214,26 @@ describe('REQ-CAVE-014 ENTER on the exit', () => {
     expect(back.removed).toEqual([there.destination.map.id]);
     expect(back.progress.delves?.records).toEqual({});
   });
+
+  it.each(ENTRANCES)(
+    'REQ-RESOURCE-004 WORLD_TRAVEL from the cave of $board lands on a cell without a token',
+    (entrance) => {
+      for (let steps = 0; steps < 20; steps += 1) {
+        game = productionGame();
+        const run = besideEntrance(entrance);
+        const there = arrived(enter(run, entrance.at));
+        there.progress.steps = steps;
+        const exit = exitOf(there.destination);
+        exploreCells(there.destination.map, exit);
+
+        const back = arrived(travelWorld(runIn(run, there), { kind: 'gate', coordinates: exit }));
+
+        const landing = heroCellOf(back.destination)!;
+        expect(hexDistance(landing, entrance.at)).toBe(1);
+        expect(tokenAtHex(back.destination.map, landing)).toBeNull();
+      }
+    },
+  );
 
   it('REQ-CAVE-014 the exit is free at zero Will', () => {
     const run = besideEntrance(SILESIA);

@@ -25,6 +25,7 @@
         "src/content/boards/delve-entrance-spots.test.ts",
         "src/content/boards/models/cave.test.ts",
         "src/content/boards/models/delve-level-models.test.ts",
+        "src/hero-movement/board-crossing.test.ts",
         "src/hero-movement/move-planner.test.ts",
         "src/map/fog-all-maps.test.ts",
         "src/map/object-placement.test.ts",

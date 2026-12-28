@@ -1,22 +1,49 @@
 import { describe, expect, it } from 'vitest';
-import type { LocationKey } from '../../registry/location-key';
-import { coordinateKey } from '../../utils/hex-utils';
+import { getReachableTileDistances } from '../../hero-movement/reachable-range-service';
+import { locationRow, type LocationKey } from '../../registry/location-key';
+import { coordinateKey, getHexNeighbors } from '../../utils/hex-utils';
+import { RESOURCE_KINDS, PORTAL_KINDS } from '../../world/enabled-token-kinds';
+import { exploreBoard } from '../../world/exploration-test-setup';
 import { GameBoards } from '../../world/game-boards';
 import { productionGame } from '../../world/game-boards-test-setup';
+import { heroCellOf } from '../../world/hero-presence';
 import { createServerWorld } from '../../world/hero-presence-test-setup';
 import { NO_GEAR } from '../../world/hero-sight-test-setup';
+import type { ServerWorld } from '../../world/server-world';
 import { tokensOnBoard } from '../../world/token-commands';
-import { withTokensLaidOut, type DrawnTokenChoice } from '../../world/token-layout';
+import {
+  layoutOfDrawing,
+  withTokensLaidOut,
+  type DrawnTokenChoice,
+} from '../../world/token-layout';
 
 const HERO = 'hero-1';
 
-function laidOn(board: LocationKey, choice: DrawnTokenChoice): string[] {
+function openedBoard(board: LocationKey, choice: DrawnTokenChoice): ServerWorld {
   const world = createServerWorld(board, `${board}-map`, 'seed', HERO, NO_GEAR, productionGame());
-  const { map } = withTokensLaidOut(world, choice);
+  return withTokensLaidOut(world, choice);
+}
+
+function laidOn(board: LocationKey, choice: DrawnTokenChoice) {
+  const { map } = openedBoard(board, choice);
   const { tokens } = GameBoards.ofBoard(map);
   return tokensOnBoard(map)
     .filter(({ id }) => id !== HERO)
-    .map(({ id, hexobjectKey }) => `${coordinateKey(tokens.placeOf(id)!.at)} ${hexobjectKey}`);
+    .map((token) => ({ ...token, at: coordinateKey(tokens.placeOf(token.id)!.at) }));
+}
+
+function gateCellsOn(board: LocationKey, choice: DrawnTokenChoice): string[] {
+  const { rows, legend } = locationRow(board).drawing!;
+  return layoutOfDrawing({ rows, legend }, `${board}-map`, choice)
+    .filter(({ drawnKind }) => PORTAL_KINDS.includes(drawnKind))
+    .map(({ at, token }) => `${coordinateKey(at)} ${token.hexobjectKey}`);
+}
+
+function reachOf(board: LocationKey, choice: DrawnTokenChoice) {
+  const { map, returnHex } = openedBoard(board, choice);
+  exploreBoard(map);
+  const start = heroCellOf({ map }) ?? returnHex!;
+  return { map, reached: getReachableTileDistances(map, start, map.cells.length) };
 }
 
 const BOARDS: readonly { board: LocationKey; drawn: string[]; replaced: string[] }[] = [
@@ -37,12 +64,81 @@ const BOARDS: readonly { board: LocationKey; drawn: string[]; replaced: string[]
   { board: 'aurora', drawn: ['7:14 heaven-portal'], replaced: ['7:14 rock'] },
 ];
 
-describe('REQ-GATE-044 the tokens that lie on the real boards', () => {
-  it.each(BOARDS)('REQ-GATE-044 $board holds only $drawn', ({ board, drawn }) => {
-    expect(laidOn(board, 'DRAWN')).toEqual(drawn);
+const RESOURCES: readonly { board: LocationKey; tree: number; rock: number }[] = [
+  { board: 'camping', tree: 0, rock: 0 },
+  { board: 'silesia', tree: 57, rock: 3 },
+  { board: 'silesia-north', tree: 4, rock: 3 },
+  { board: 'silesia-west', tree: 22, rock: 4 },
+  { board: 'silesia-east', tree: 8, rock: 6 },
+  { board: 'silesia-south', tree: 23, rock: 5 },
+  { board: 'aurora', tree: 0, rock: 0 },
+];
+
+const CHOICES = ['DRAWN', 'REPLACEMENT'] as const;
+const EVERY_BOARD = RESOURCES.flatMap((row) => CHOICES.map((choice) => ({ ...row, choice })));
+
+describe('REQ-GATE-044 the gates that lie on the real boards', () => {
+  it.each(BOARDS)('REQ-GATE-044 $board holds only the gates $drawn', ({ board, drawn }) => {
+    const gates = laidOn(board, 'DRAWN').filter(({ hexobjectKey }) =>
+      PORTAL_KINDS.includes(hexobjectKey),
+    );
+
+    expect(gates.map(({ at, hexobjectKey }) => `${at} ${hexobjectKey}`)).toEqual(drawn);
   });
 
-  it.each(BOARDS)('REQ-GATE-044 $board with portals OFF holds only $replaced', (row) => {
-    expect(laidOn(row.board, 'REPLACEMENT')).toEqual(row.replaced);
+  it.each(BOARDS)('REQ-GATE-044 $board with portals OFF holds $replaced', (row) => {
+    const laid = laidOn(row.board, 'REPLACEMENT');
+
+    expect(gateCellsOn(row.board, 'REPLACEMENT')).toEqual(row.replaced);
+    expect(laid.map(({ at, hexobjectKey }) => `${at} ${hexobjectKey}`)).toEqual(
+      expect.arrayContaining(row.replaced),
+    );
+    expect(laid.filter(({ hexobjectKey }) => PORTAL_KINDS.includes(hexobjectKey))).toEqual([]);
+  });
+});
+
+describe('REQ-RESOURCE-001 the trees and rocks of the drawing lie on the board', () => {
+  it.each(RESOURCES)('REQ-RESOURCE-001 $board holds $tree trees and $rock rocks', (row) => {
+    const kinds = laidOn(row.board, 'DRAWN').map(({ hexobjectKey }) => hexobjectKey);
+
+    expect(kinds.filter((kind) => kind === 'tree')).toHaveLength(row.tree);
+    expect(kinds.filter((kind) => kind === 'rock')).toHaveLength(row.rock);
+  });
+
+  it('REQ-RESOURCE-001 silesia lays a tree at 5:5 and a rock at 10:2', () => {
+    expect(laidOn('silesia', 'DRAWN')).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ at: '5:5', hexobjectKey: 'tree', id: 'silesia-map:5:5' }),
+        expect.objectContaining({ at: '10:2', hexobjectKey: 'rock', id: 'silesia-map:10:2' }),
+      ]),
+    );
+  });
+});
+
+describe('REQ-RESOURCE-002 a tree and a rock block the hero', () => {
+  it.each(EVERY_BOARD)('REQ-RESOURCE-002 $board with $choice has no route onto one', (row) => {
+    const { reached, map } = reachOf(row.board, row.choice);
+    const { tokens } = GameBoards.ofBoard(map);
+    const resources = tokensOnBoard(map).filter(({ hexobjectKey }) =>
+      RESOURCE_KINDS.includes(hexobjectKey),
+    );
+
+    for (const { id } of resources)
+      expect(reached.has(coordinateKey(tokens.placeOf(id)!.at))).toBe(false);
+  });
+});
+
+describe('REQ-RESOURCE-003 trees and rocks close no way', () => {
+  it.each(EVERY_BOARD)('REQ-RESOURCE-003 $board with $choice keeps its ways open', (row) => {
+    const { reached, map } = reachOf(row.board, row.choice);
+    const { tokens } = GameBoards.ofBoard(map);
+    const exits = map.cells.filter(({ mapConnector }) => mapConnector);
+    const gates = tokensOnBoard(map)
+      .filter(({ hexobjectKey }) => PORTAL_KINDS.includes(hexobjectKey))
+      .map(({ id }) => tokens.placeOf(id)!.at);
+
+    expect(exits.filter(({ coordinates }) => !reached.has(coordinateKey(coordinates)))).toEqual([]);
+    for (const gate of gates)
+      expect(getHexNeighbors(gate).some((hex) => reached.has(coordinateKey(hex)))).toBe(true);
   });
 });

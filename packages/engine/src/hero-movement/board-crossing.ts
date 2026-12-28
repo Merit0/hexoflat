@@ -39,6 +39,7 @@ export function planBoardCrossing(
   const to = atlasNeighbour(from, exitSide);
   if (!to) return { ok: false, reason: 'NO_NEIGHBOUR' };
 
+  const board = boardCellsWithTokens(map);
   return {
     ok: true,
     crossing: {
@@ -47,8 +48,7 @@ export function planBoardCrossing(
       exitSide,
       arrivalSide: arrivalSideFor(exitSide),
       restingSpot:
-        landingBehindExit(boardCellsWithTokens(map), heroCoordinates, exitSide) ??
-        freeCellNearExit(map, exitSide),
+        landingBehindExit(board, heroCoordinates, exitSide) ?? freeCellNearExit(board, exitSide),
     },
   };
 }

@@ -221,7 +221,9 @@ function arrivalHex(
 ): IHexCoordinates {
   const random = () => arrivalStream(destination, progress);
   const cameFrom = run.world.locationKey === to ? undefined : run.world.locationKey;
-  const beside = back?.cell ? freeCellNear(destination.map, back.cell, random()) : null;
+  const beside = back?.cell
+    ? freeCellNear(boardCellsWithTokens(destination.map), back.cell, random())
+    : null;
   const resumed = entered && !entered.fresh ? destination.returnHex : null;
   const found =
     beside ??
