@@ -13,6 +13,7 @@ const DRAWN_IDENTITY = {
 };
 
 const removedSchema = z.strictObject({ change: z.literal('REMOVED'), ...DRAWN_IDENTITY });
+const deferredSchema = z.strictObject({ change: z.literal('DEFERRED'), ...DRAWN_IDENTITY });
 const changedSchema = z
   .strictObject({
     change: z.literal('CHANGED'),
@@ -29,7 +30,8 @@ const changedSchema = z
       ctx.addIssue({ code: 'custom', message });
   });
 
-export type DrawnTokenChange = z.infer<typeof removedSchema> | z.infer<typeof changedSchema>;
+export type DrawnTokenChange =
+  z.infer<typeof removedSchema> | z.infer<typeof deferredSchema> | z.infer<typeof changedSchema>;
 export type DrawnTokenIdentity = Pick<DrawnTokenChange, 'id' | 'hexobjectKey' | 'replaces'>;
 
 export function drawnIdentityKey({ id, hexobjectKey, replaces }: DrawnTokenIdentity): string {
@@ -37,7 +39,7 @@ export function drawnIdentityKey({ id, hexobjectKey, replaces }: DrawnTokenIdent
 }
 
 export const drawnTokenChangesSchema = z
-  .array(z.discriminatedUnion('change', [removedSchema, changedSchema]))
+  .array(z.discriminatedUnion('change', [removedSchema, deferredSchema, changedSchema]))
   .superRefine((changes, ctx) => {
     const seen = new Set<string>();
     for (const change of changes) {

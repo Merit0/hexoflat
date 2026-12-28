@@ -188,8 +188,11 @@ function loadStaticWorld(
   );
   const onMissingCell = drawingChanged ? drop : refuseMissingCell;
   refuseSavedDrawnIds(map, saved.stacks);
-  adoptDrawnChanges({ map, locationKey }, saved.drawnChanges, onMissingCell);
-  const blocked = cellsBlockedByDrawing({ map, locationKey });
+  adoptDrawnChanges({ map, locationKey }, saved.drawnChanges, {
+    drawingChanged,
+    onObsolete: onMissingCell,
+  });
+  const blocked = cellsBlockedByDrawing({ map, locationKey }, saved.stacks);
   const restore = drawingChanged ? restoreOnNewDrawing : restoreOnSameDrawing;
   restore(map, saved, { sight, blocked, onMissingCell });
   const returnMoves = returnHex && (drawingChanged || blocked.has(coordinateKey(returnHex)));

@@ -191,6 +191,10 @@ describe('REQ-TF-049 damaged changes are refused', () => {
     ...extra,
   });
   const amount = changed({ state: { resource: { amount: 2 } } });
+  const deferral = { ...removal(TREE, 'tree'), change: 'DEFERRED' };
+  const rock = { change: 'CHANGED', id: idAt(ROCK), hexobjectKey: 'rock' };
+  const changedRock = { ...rock, state: { resource: { amount: 1 } } };
+  const movedRock = { ...rock, at: FREE };
 
   it.each([
     { name: 'two equal changes', records: [amount, amount] },
@@ -216,7 +220,12 @@ describe('REQ-TF-049 damaged changes are refused', () => {
     { name: 'another board', records: [{ ...removal(TREE, 'tree'), id: `camp-map:${TREE}` }] },
     { name: 'an id of a played token', records: [{ ...removal(TREE, 'tree'), id: 'play:t1' }] },
     { name: 'a move off the board', records: [changed({ at: '99:99' })] },
-    { name: 'a move onto a drawn rock', records: [changed({ at: ROCK })] },
+    { name: 'a move onto a changed rock', records: [changed({ at: ROCK }), changedRock] },
+    { name: 'a move onto a moved rock', records: [changed({ at: FREE }), movedRock] },
+    { name: 'a deferral and a removal', records: [deferral, removal(TREE, 'tree')] },
+    { name: 'a deferral with a state', records: [{ ...deferral, state: { quantity: 2 } }] },
+    { name: 'a deferral of another kind', records: [{ ...deferral, hexobjectKey: 'rock' }] },
+    { name: 'a deferral of another board', records: [{ ...deferral, id: `camp-map:${TREE}` }] },
   ])('REQ-TF-049 $name makes a damaged save', ({ records }) => {
     expect(() => opened(savedWith(...records))).toThrow(SaveDocumentInvalidError);
   });

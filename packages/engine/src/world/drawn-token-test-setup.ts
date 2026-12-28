@@ -1,5 +1,8 @@
 import type { THexobject } from '../abstraction/hexobject-abstraction';
 import { parseCoordinateKey } from '../utils/hex-utils';
+import { HexObjectFactory } from '../factory/hex-object-factory';
+import type { THexobjectKey } from '../registry/hexobjects-registry';
+import type { TokenPlacement } from './croupier';
 import type { DrawnTokenChange } from './drawn-token-changes';
 import { croupierOf, GameBoards } from './game-boards';
 import { productionGame } from './game-boards-test-setup';
@@ -73,3 +76,32 @@ export const savedWith = (...drawnChanges: unknown[]): SavedBoard => ({
   ...storedBoardOf(silesia()),
   drawnChanges: drawnChanges as DrawnTokenChange[],
 });
+
+function assertPlaced({ kind }: Pick<TokenPlacement, 'kind'>): void {
+  if (kind !== 'PLACED') throw new Error(`the token was not placed: ${kind}`);
+}
+
+export function put({ map }: ServerWorld, cell: string, kind: THexobjectKey, count = 1): void {
+  for (let placed = 0; placed < count; placed += 1)
+    assertPlaced(
+      croupierOf(map).placeNewToken(map, parseCoordinateKey(cell), (id) =>
+        HexObjectFactory.create(id, kind),
+      ),
+    );
+}
+
+export function move({ map }: ServerWorld, id: string, to: string): void {
+  assertPlaced(croupierOf(map).moveToken(map, id, parseCoordinateKey(to)));
+}
+
+export function savedWithPlayed(kind: THexobjectKey, count = 1, cell = FREE): SavedBoard {
+  const world = silesia();
+  put(world, cell, kind, count);
+  return storedBoardOf(world);
+}
+
+export const deferral = (cell: string, hexobjectKey: string) =>
+  ({ ...removal(cell, hexobjectKey), change: 'DEFERRED' }) as DrawnTokenChange;
+export const played = (...serials: number[]) => serials.map((serial) => `play:t${serial}`);
+export const slots = (...indexes: number[]) =>
+  indexes.map((index) => idAt(index ? `${FREE}#${index}` : FREE));

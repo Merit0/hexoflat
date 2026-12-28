@@ -21,6 +21,7 @@ import {
 } from './drawn-token-changes';
 import { DRAWN_TOKEN_KINDS } from './enabled-token-kinds';
 import { croupierOf } from './game-boards';
+import { isHeroToken } from './hero-presence';
 import type { SavedStack } from './restore-placement';
 import { SaveDocumentInvalidError } from './save-document-error';
 import type { ServerWorld } from './server-world';
@@ -28,7 +29,7 @@ import { boardCellsWithTokens, tokenCellOf, tokenOnBoard } from './token-command
 import { drawnTokenIds, isDrawnTokenIdOf } from './token-ids';
 import { TokenStateRefusedError, tokenStateDelta, withTokenStateDelta } from './token-mutation';
 import { TokenRegistry } from './token-registry';
-import { stacksTogether } from './token-stack';
+import { fitsItsCell } from './token-stack';
 
 const DRAWN_TOKEN_CHOICES = ['DRAWN', 'REPLACEMENT'] as const;
 export type DrawnTokenChoice = (typeof DRAWN_TOKEN_CHOICES)[number];
@@ -49,7 +50,19 @@ interface EffectiveToken {
   readonly drawn: DrawnToken;
   readonly at: IHexCoordinates;
   readonly token: THexobject;
+  readonly isSavedProgress: boolean;
 }
+
+interface AdmittedToken extends EffectiveToken {
+  readonly above: readonly THexobject[];
+}
+
+interface EffectiveLayout {
+  readonly admitted: readonly AdmittedToken[];
+  readonly deferred: readonly DrawnToken[];
+}
+
+type HeldTokens = (at: IHexCoordinates) => readonly THexobject[];
 
 interface DrawnBoard {
   readonly map: HexMapModel;
@@ -101,27 +114,72 @@ function tokensToLay(board: DrawnBoard, choice: DrawnTokenChoice): DrawnToken[] 
   return tokenLayoutOf(board, choice).filter(({ drawnKind }) => DRAWN_TOKEN_KINDS.has(drawnKind));
 }
 
-function effectiveLayout(board: DrawnBoard, choice: DrawnTokenChoice): EffectiveToken[] {
-  const changes = ledgers.find(board.map)?.changes;
-  return tokensToLay(board, choice).flatMap((drawn) => {
-    const change = changes?.get(drawnIdentityKey(identityOf(drawn)));
-    if (!change) return [{ drawn, at: drawn.at, token: drawn.token }];
-    if (change.change === 'REMOVED') return [];
+function effectiveTokens({ map }: DrawnBoard, drawnTokens: readonly DrawnToken[]) {
+  const ledger = ledgers.find(map);
+  return drawnTokens.flatMap((drawn): EffectiveToken[] => {
+    if (ledger?.laid.has(drawn.token.id)) return [];
+    const change = ledger?.changes.get(drawnIdentityKey(identityOf(drawn)));
+    if (!change)
+      return [{ drawn, at: drawn.at, token: { ...drawn.token }, isSavedProgress: false }];
+    if (change.change !== 'CHANGED') return [];
     const at = change.at === undefined ? drawn.at : parseCoordinateKey(change.at);
-    return [{ drawn, at, token: withTokenStateDelta(drawn.token, change) }];
+    return [{ drawn, at, token: withTokenStateDelta(drawn.token, change), isSavedProgress: true }];
   });
 }
 
-export function cellsBlockedByDrawing(board: DrawnBoard): ReadonlySet<string> {
+function effectiveLayout(
+  board: DrawnBoard,
+  choice: DrawnTokenChoice,
+  heldAt: HeldTokens,
+): EffectiveLayout {
+  const drawnTokens = tokensToLay(board, choice);
+  const drawnOrder = new Map(drawnTokens.map(({ token }, index) => [token.id, index]));
+  const orderOf = ({ id }: THexobject) => drawnOrder.get(id) ?? Infinity;
+  const tokens = effectiveTokens(board, drawnTokens);
+  const cells = new Map<string, readonly THexobject[]>();
+  const admitted: AdmittedToken[] = [];
+  const deferred: DrawnToken[] = [];
+  for (const wanted of [
+    ...tokens.filter(({ isSavedProgress }) => isSavedProgress),
+    ...tokens.filter(({ isSavedProgress }) => !isSavedProgress),
+  ]) {
+    const { at, token, drawn, isSavedProgress } = wanted;
+    const key = coordinateKey(at);
+    const held = cells.get(key) ?? heldAt(at);
+    const isAbove = (other: THexobject) =>
+      other.concealed === token.concealed
+        ? orderOf(other) > orderOf(token)
+        : token.concealed === true;
+    const above = held.filter(isAbove);
+    const cell = [...held.filter((other) => !isAbove(other)), token, ...above];
+    if (!isSavedProgress && !fitsItsCell(cell, token)) {
+      deferred.push(drawn);
+      continue;
+    }
+    cells.set(key, cell);
+    admitted.push({ ...wanted, above });
+  }
+  return { admitted, deferred };
+}
+
+const withoutHero = (tokens: readonly THexobject[]) =>
+  tokens.filter((token) => !isHeroToken(token));
+
+export function cellsBlockedByDrawing(
+  board: DrawnBoard,
+  saved: readonly SavedStack[],
+): ReadonlySet<string> {
+  const held = new Map(saved.map(({ at, tokens }) => [coordinateKey(at), withoutHero(tokens)]));
+  const heldAt: HeldTokens = (at) => held.get(coordinateKey(at)) ?? [];
   return new Set(
-    DRAWN_TOKEN_CHOICES.flatMap((choice) => effectiveLayout(board, choice))
+    DRAWN_TOKEN_CHOICES.flatMap((choice) => effectiveLayout(board, choice, heldAt).admitted)
       .filter(({ token }) => !actorMayStandOn(token, 'PLAYER'))
       .map(({ at }) => coordinateKey(at)),
   );
 }
 
 function assertAcceptedState({ token }: DrawnToken, change: DrawnTokenChange): void {
-  if (change.change === 'REMOVED') return;
+  if (change.change !== 'CHANGED') return;
   try {
     withTokenStateDelta(token, change);
   } catch (error) {
@@ -135,7 +193,7 @@ function withoutLostMove(
   change: DrawnTokenChange,
   onObsolete: (reason: string) => void,
 ): DrawnTokenChange[] {
-  if (change.change === 'REMOVED' || change.at === undefined) return [change];
+  if (change.change !== 'CHANGED' || change.at === undefined) return [change];
   if (map.tileAt(parseCoordinateKey(change.at))) return [change];
   onObsolete(`move of drawn token ${change.id} to cell ${change.at}: not drawn`);
   const kept = { ...change };
@@ -148,10 +206,15 @@ export function refuseSavedDrawnIds({ id }: HexMapModel, stacks: readonly SavedS
   if (taken) throw new BoardDocumentError(`saved token ${taken.id} has the id of a drawn token`);
 }
 
+interface DrawingComparison {
+  readonly drawingChanged: boolean;
+  readonly onObsolete: (reason: string) => void;
+}
+
 export function adoptDrawnChanges(
   board: DrawnBoard,
   saved: readonly DrawnTokenChange[],
-  onObsolete: (reason: string) => void,
+  { drawingChanged, onObsolete }: DrawingComparison,
 ): void {
   const { map } = board;
   const changes = drawnTokenChangesSchema.parse(saved);
@@ -170,23 +233,32 @@ export function adoptDrawnChanges(
       onObsolete(`change of drawn token ${change.id} (${change.hexobjectKey}): not drawn`);
       return [];
     }
+    if (change.change === 'DEFERRED' && drawingChanged) return [];
     assertAcceptedState(token, change);
     return withoutLostMove(board, change, onObsolete);
   });
   ledgers.of(map).changes = new Map(kept.map((change) => [drawnIdentityKey(change), change]));
 }
 
+function deferralOf(drawn: DrawnToken): [string, DrawnTokenChange] {
+  const identity = identityOf(drawn);
+  return [drawnIdentityKey(identity), { change: 'DEFERRED', ...identity }];
+}
+
 function layTokens(world: ServerWorld, choice: DrawnTokenChoice): void {
   const { map } = world;
   const croupier = croupierOf(map);
-  const { laid } = ledgers.of(map);
-  for (const { at, drawn, token } of effectiveLayout(world, choice)) {
-    if (laid.has(token.id)) continue;
-    const played = TokenRegistry.required(map)
-      .stackAt(map, at)
-      .filter((held) => !laid.has(held.id) && stacksTogether(held, token));
-    const placement = croupier.restoreToken(map, at, { ...token }, played);
-    if (placement.kind === 'PLACED') laid.set(token.id, drawn);
+  const registry = TokenRegistry.required(map);
+  const ledger = ledgers.of(map);
+  const heldAt: HeldTokens = (at) => withoutHero(registry.stackAt(map, at));
+  const layouts = {
+    DRAWN: effectiveLayout(world, 'DRAWN', heldAt),
+    REPLACEMENT: effectiveLayout(world, 'REPLACEMENT', heldAt),
+  };
+  const deferred = [...layouts.DRAWN.deferred, ...layouts.REPLACEMENT.deferred];
+  for (const { at, drawn, token, above } of layouts[choice].admitted) {
+    const placement = croupier.restoreToken(map, at, token, above);
+    if (placement.kind === 'PLACED') ledger.laid.set(token.id, drawn);
     if (!('code' in placement)) continue;
     if (placement.code === 'TOKEN_STATE_REFUSED')
       throw new TokenStateRefusedError(token.id, placement.reasons);
@@ -196,6 +268,7 @@ function layTokens(world: ServerWorld, choice: DrawnTokenChoice): void {
         new Error(`drawn token ${token.id} finds its cell taken`),
       );
   }
+  if (deferred.length) ledger.changes = new Map([...ledger.changes, ...deferred.map(deferralOf)]);
 }
 
 export function withTokensLaidOut(world: ServerWorld, choice: DrawnTokenChoice): ServerWorld {

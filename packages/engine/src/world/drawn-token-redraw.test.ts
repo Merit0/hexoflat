@@ -1,11 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { formatBoardRow, parseBoardRows } from '../boards/board-rows';
-import { runBoardPipeline } from '../board-setup/pipeline/run-board-pipeline';
-import { staticRecipe } from '../content/boards/recipes/static-recipe';
-import { type LegendEntry, type StaticBoardDrawing } from '../content/boards/schemas';
 import { HexObjectFactory } from '../factory/hex-object-factory';
-import type * as LocationKeys from '../registry/location-key';
-import { MapRegistry } from '../registry/world-map-registry';
 import { hexDistance, parseCoordinateKey } from '../utils/hex-utils';
 import { type DrawnTokenChange } from './drawn-token-changes';
 import {
@@ -33,6 +27,7 @@ import { productionGame } from './game-boards-test-setup';
 import { heroCellOf } from './hero-presence';
 import { takeHeroAway, teleportHero } from './hero-presence-test-setup';
 import { NO_GEAR } from './hero-sight-test-setup';
+import { drawnAsBefore, redraw } from './redraw-test-setup';
 import { SaveDocumentInvalidError } from './save-document-error';
 import { type SavedBoard } from './saved-board';
 import { storedBoardOf } from './saved-board-test-setup';
@@ -42,51 +37,11 @@ import { accessibleTokenOf, tokenCellOf } from './token-commands';
 import { drawnTokenId } from './token-ids';
 import { drawnChangesToSave, withTokensLaidOut, type AuthoredDrawing } from './token-layout';
 
-const redrawn = vi.hoisted((): { drawing: StaticBoardDrawing | null } => ({ drawing: null }));
+vi.mock('../registry/location-key', async (importOriginal) =>
+  (await import('./redrawn-location-test-setup')).withRedrawnSilesia(importOriginal),
+);
 
-vi.mock('../registry/location-key', async (importOriginal) => {
-  const real = await importOriginal<typeof LocationKeys>();
-  return {
-    ...real,
-    locationRow: (key: string) =>
-      key === 'silesia' && redrawn.drawing
-        ? { ...real.locationRow(key), drawing: redrawn.drawing }
-        : real.locationRow(key),
-  };
-});
-
-const realGet = MapRegistry.get.bind(MapRegistry);
-
-function redraw(edits: Record<string, string>, legend: Record<string, LegendEntry> = {}): void {
-  const real = realGet('silesia');
-  const grid = parseBoardRows(real.staticDrawing!.rows);
-  for (const [cell, symbol] of Object.entries(edits)) {
-    const { columnIndex, rowIndex } = parseCoordinateKey(cell);
-    grid[rowIndex][columnIndex] = symbol;
-  }
-  const drawing: StaticBoardDrawing = {
-    ...real.staticDrawing!,
-    legend: { ...real.staticDrawing!.legend, ...legend },
-    rows: grid.map(formatBoardRow),
-  };
-  const recipe = staticRecipe(drawing, { fog: real.recipe.fog });
-  redrawn.drawing = drawing;
-  vi.spyOn(MapRegistry, 'get').mockImplementation((key) =>
-    key === 'silesia'
-      ? {
-          ...real,
-          staticDrawing: drawing,
-          recipe,
-          create: ({ boardId }) => runBoardPipeline(recipe, { boardId, mapId: key, seed: '' }),
-        }
-      : realGet(key),
-  );
-}
-
-afterEach(() => {
-  redrawn.drawing = null;
-  vi.restoreAllMocks();
-});
+afterEach(drawnAsBefore);
 
 describe('REQ-TF-045 a new drawing meets saved changes', () => {
   function harvested(): SavedBoard {
@@ -414,14 +369,18 @@ describe('REQ-TF-077 REQ-TF-078 a visible authored stack is saved and loaded', (
     expect(idsAt(withTokensLaidOut(again, 'DRAWN'))).toEqual(order);
   });
 
-  it('REQ-TF-069 a save with a sixth rock is damaged and is not cut to five', () => {
+  it('REQ-TF-069 REQ-TF-091 a save with six played rocks is damaged and is not cut to five', () => {
     const saved = storedBoardOf(silesia());
-    drawStack(5);
-    const extra = { at: STACK_AT, tokens: [HexObjectFactory.create('play:t1', 'rock')] };
+    const played = (count: number) => ({
+      at: parseCoordinateKey(FREE),
+      tokens: Array.from({ length: count }, (_, index) =>
+        HexObjectFactory.create(`play:t${index + 1}`, 'rock'),
+      ),
+    });
+    const withPlayed = (count: number) => ({ ...saved, stacks: [...saved.stacks, played(count)] });
 
-    expect(() => opened({ ...saved, stacks: [...saved.stacks, extra] })).toThrow(
-      SaveDocumentInvalidError,
-    );
+    expect(kindsOn(opened(withPlayed(5)), FREE)).toHaveLength(5);
+    expect(() => opened(withPlayed(6))).toThrow(SaveDocumentInvalidError);
   });
 
   it('REQ-TF-078 TF-F23 a drawn rock that leaves and returns loads in the drawn order', () => {

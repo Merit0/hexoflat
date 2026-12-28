@@ -89,9 +89,11 @@ export function mayLieOn(
   board: HexMapModel,
   at: IHexCoordinates,
   token: THexobject,
+  above: readonly THexobject[] = [],
 ): boolean {
   const others = registry.stackAt(board, at).filter(({ id }) => id !== token.id);
-  return fitsItsCell([...others, token], token);
+  const below = others.filter((held) => !above.includes(held));
+  return fitsItsCell([...below, token, ...above], token);
 }
 
 export class Croupier {
@@ -174,14 +176,18 @@ export class Croupier {
     token: THexobject,
     above: readonly THexobject[] = [],
   ): TokenPlacement {
-    const checked = this.admissionOf({ board, at }, token);
+    const checked = this.admissionOf({ board, at }, token, above);
     if (checked.kind === 'REFUSED') return checked;
     this.admit({ board, at }, token, checked.state);
     for (const held of above) this.putOn({ board, at }, held);
     return PLACED;
   }
 
-  private admissionOf({ board, at }: TokenPlace, token: THexobject): Admission {
+  private admissionOf(
+    { board, at }: TokenPlace,
+    token: THexobject,
+    above: readonly THexobject[] = [],
+  ): Admission {
     if (!this.enabledTokenKinds.has(token.hexobjectKey))
       return { kind: 'REFUSED', tokenKind: token.hexobjectKey };
     const registry = registryOf(board);
@@ -189,7 +195,7 @@ export class Croupier {
     const checked = initialTokenState(token);
     if (checked.kind === 'REFUSED')
       return { kind: 'REFUSED', code: 'TOKEN_STATE_REFUSED', reasons: checked.reasons };
-    if (!mayLieOn(registry, board, at, checked.state))
+    if (!mayLieOn(registry, board, at, checked.state, above))
       return { kind: 'REFUSED', code: 'TOKEN_CELL_TAKEN' };
     return { kind: 'ADMITTED', state: checked.state };
   }
