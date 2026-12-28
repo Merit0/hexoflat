@@ -34,6 +34,7 @@ export const HEXOBJECT_KEYS = {
   TREASURE_MAP: 'treasure-map',
   HERO_PORTAL_ENDPOINT: 'hero-portal-endpoint',
   HERO_PORTAL: 'hero-portal',
+  HEAVEN_PORTAL: 'heaven-portal',
   HERO: 'hero',
 } as const;
 

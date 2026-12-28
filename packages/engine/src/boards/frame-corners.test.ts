@@ -34,6 +34,7 @@ describe('frame corners (REQ-BOARD-002)', () => {
       'silesia-west',
       'silesia-east',
       'silesia-south',
+      'aurora',
     ]);
   });
 

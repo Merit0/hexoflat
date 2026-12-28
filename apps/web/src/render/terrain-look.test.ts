@@ -21,6 +21,13 @@ describe('terrainLook', () => {
     expect(terrainLook('water')?.sprite).toBeNull();
   });
 
+  it.each(['snow', 'moss', 'crystal', 'marble'] as const)('REQ-HEAVEN-005 paints %s', (id) => {
+    expect(terrainLook(id)).toEqual({
+      background: `/hex-assets/board-hexes/${id}-hex.png`,
+      sprite: null,
+    });
+  });
+
   it('only points at sprite files that exist in public/', () => {
     for (const id of CELL_TYPE_IDS) {
       const look = terrainLook(id);

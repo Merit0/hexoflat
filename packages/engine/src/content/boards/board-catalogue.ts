@@ -10,6 +10,7 @@ import { SILESIA_NORTH_BOARD } from './static/silesia-north';
 import { SILESIA_WEST_BOARD } from './static/silesia-west';
 import { SILESIA_EAST_BOARD } from './static/silesia-east';
 import { SILESIA_SOUTH_BOARD } from './static/silesia-south';
+import { AURORA_BOARD } from './static/aurora';
 import { CAVE_MODEL } from './models/cave';
 import { CAVE_BOSS_MODEL } from './models/cave-boss';
 import { DELVE_ENTRY_MODEL } from './models/delve-entry';
@@ -63,7 +64,7 @@ function campBoard(title: string, drawing: StaticBoardDrawing): LocationBoardRow
 export function surfaceBoard(
   title: string,
   drawing: StaticBoardDrawing,
-  atlas: AtlasPosition,
+  atlas?: AtlasPosition,
   entryObject?: THexobjectKey,
 ): LocationBoardRow<'surface'> {
   return {
@@ -104,6 +105,7 @@ export const BOARD_CATALOGUE = {
   'silesia-west': surfaceBoard('Silesia West', SILESIA_WEST_BOARD, { x: -1, y: 0 }),
   'silesia-east': surfaceBoard('Silesia East', SILESIA_EAST_BOARD, { x: 1, y: 0 }),
   'silesia-south': surfaceBoard('Silesia South', SILESIA_SOUTH_BOARD, { x: 0, y: 1 }),
+  aurora: surfaceBoard('Aurora', AURORA_BOARD),
   cave: delveLocation('Skeletor Kingdom', CAVE_MODEL),
   'cave-boss': generatedBoard('delve', CAVE_BOSS_MODEL),
   'delve-entry': generatedBoard('delve', DELVE_ENTRY_MODEL),

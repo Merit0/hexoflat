@@ -32,6 +32,7 @@
         "src/token-interaction/enter-delve.test.ts",
         "src/token-interaction/enter-portal.test.ts",
         "src/world/actor-stand.test.ts",
+        "src/world/aurora.test.ts",
         "src/world/board-arrival.test.ts",
         "src/world/board-cells-format.test.ts",
         "src/world/board-entry-projection.characterization.test.ts",
@@ -80,6 +81,7 @@
       ],
       "api": [
         "src/player/player.gateway.integration.spec.ts",
+        "src/world/aurora.integration.spec.ts",
         "src/world/board-cells-formats-migration.integration.spec.ts",
         "src/world/boards-without-tokens-migration.integration.spec.ts",
         "src/world/client-projection-bytes.integration.spec.ts",
@@ -111,6 +113,7 @@
         "src/render/use-hex-board.lifecycle.test.ts",
         "src/services/world/apply-walk.test.ts",
         "src/services/world/board-snapshot.test.ts",
+        "src/services/world/portal-animation.test.ts",
         "src/services/world/presence-location.test.ts",
         "src/services/world/served-world-diffs.characterization.test.ts",
         "src/services/world/served-world-invalid-snapshot.test.ts",

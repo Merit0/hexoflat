@@ -13,6 +13,11 @@
         "tableRule": "Spend one scroll and its Will price and lay two portal discs: one next to the hero, one in the camp. Remove both after the return, another crossing or five minutes."
       }
     },
+    "heavenPortal": {
+      "title": "Heaven Gate",
+      "subtitle": "Aurora",
+      "description": "Wings hold a golden vortex. It leads between Silesia and Aurora, the land of northern lights."
+    },
     "dimension": {
       "drop-world": {
         "tableRule": "Loot comes from the dimension printed on the creature card, not from the map you stand on. A chest or a quest uses the dimension of its location."

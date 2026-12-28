@@ -10,6 +10,8 @@ const BATTLE_RELIEF_ON_MAP: TerrainLook = {
   sprite: null,
 };
 
+const COLOURED_GROUNDS = ['snow', 'moss', 'crystal', 'marble'] as const;
+
 const TERRAIN_LOOKS: Partial<Record<CellTypeId, TerrainLook>> = {
   mountain: {
     background: '/hex-assets/board-hexes/stone-hex.png',
@@ -21,6 +23,12 @@ const TERRAIN_LOOKS: Partial<Record<CellTypeId, TerrainLook>> = {
   },
   ...Object.fromEntries(
     (['rubble', 'ledge', 'oil'] as const).map((id) => [id, BATTLE_RELIEF_ON_MAP]),
+  ),
+  ...Object.fromEntries(
+    COLOURED_GROUNDS.map((id) => [
+      id,
+      { background: `/hex-assets/board-hexes/${id}-hex.png`, sprite: null },
+    ]),
   ),
 };
 

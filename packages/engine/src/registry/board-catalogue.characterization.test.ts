@@ -32,6 +32,7 @@ const LOCATIONS = [
   'silesia-west',
   'silesia-east',
   'silesia-south',
+  'aurora',
   'cave',
 ];
 
@@ -42,6 +43,7 @@ const REGISTRY = {
   'silesia-west': ['Silesia West', 'STATIC', EDimension.EARTH, 'FOG', undefined, 'paid'],
   'silesia-east': ['Silesia East', 'STATIC', EDimension.EARTH, 'FOG', undefined, 'paid'],
   'silesia-south': ['Silesia South', 'STATIC', EDimension.EARTH, 'FOG', undefined, 'paid'],
+  aurora: ['Aurora', 'STATIC', EDimension.HEAVEN, 'FOG', undefined, 'paid'],
   cave: ['Skeletor Kingdom', 'DUNGEON', EDimension.UNDERWORLD, 'FOG', 'cave-exit', 'paid'],
 } as const;
 
@@ -68,6 +70,7 @@ describe('board catalogue characterization', () => {
       'silesia-west': EDimension.EARTH,
       'silesia-east': EDimension.EARTH,
       'silesia-south': EDimension.EARTH,
+      aurora: EDimension.HEAVEN,
       cave: EDimension.UNDERWORLD,
     });
   });
@@ -113,13 +116,14 @@ describe('board catalogue characterization: gates, portals and delves', () => {
       expect.arrayContaining([
         ['camping-entrance', 'camping'],
         ['homeland-gate', 'silesia'],
+        ['heaven-portal', 'aurora'],
         ['cave-entrance', 'cave'],
         ['cave-exit', 'silesia'],
         ['delve-descent', 'cave'],
         ['delve-exit-portal', null],
       ]),
     );
-    expect(worldGates()).toHaveLength(6);
+    expect(worldGates()).toHaveLength(7);
   });
 
   it.skip('connects every gate placed on a location board to its content target @needs-tokens:drawn', () => {
@@ -141,6 +145,8 @@ describe('board catalogue characterization: gates, portals and delves', () => {
         'silesia>camping:camping-entrance',
         'silesia>cave:cave-entrance',
         'silesia-north>cave:cave-entrance',
+        'silesia-north>aurora:heaven-portal',
+        'aurora>silesia-north:heaven-portal',
         'silesia-south>cave:cave-entrance',
         'cave>cave:delve-descent',
         'cave>silesia:cave-exit',
@@ -159,6 +165,7 @@ describe('board catalogue characterization: gates, portals and delves', () => {
     );
     expect(roles).toEqual({
       'camping-entrance': ['surface'],
+      'heaven-portal': ['surface'],
       'homeland-gate': ['camp'],
       'cave-entrance': ['surface'],
       'cave-exit': ['delve'],

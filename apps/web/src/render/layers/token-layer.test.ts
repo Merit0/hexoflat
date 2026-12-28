@@ -46,6 +46,13 @@ describe('the token layer', () => {
     );
   });
 
+  it('REQ-HEAVEN-005 loads the wings and the golden vortex for the heaven portal', () => {
+    layer.syncTokens([{ ...tree, kind: 'heaven-portal' }]);
+    const folder = '/hex-assets/hex-constructs/heaven/heaven-portal';
+    expect(getTexture).toHaveBeenCalledWith(`${folder}/heaven-portal.png`);
+    expect(getTexture).toHaveBeenCalledWith(`${folder}/heaven-portal-vortex.png`);
+  });
+
   it('REQ-RETURN-015 keeps the fading portal on the board until its fade ends', () => {
     const portal = { ...tree, kind: 'hero-portal-endpoint' };
     layer.syncTokens([hero, portal]);

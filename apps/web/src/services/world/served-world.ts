@@ -126,7 +126,7 @@ export async function walkOnServerWorld(
   }
   if (destination) {
     await routeToLocation(destination);
-    await animatePortalArrival(result);
+    if (type === 'WORLD_INTERACT') await animatePortalArrival(board, payload, result);
   }
   if (result.replayed) return { kind: 'applied', ok: true, moved: false, ambush: null };
   const ambushed = result.events.some((event) => event.type === 'AMBUSH');

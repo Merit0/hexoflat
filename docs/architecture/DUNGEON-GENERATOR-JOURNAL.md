@@ -6,6 +6,7 @@
 | Дата | Фаза | Результат | Відхилення | Борги |
 | --- | --- | --- | --- | --- |
 | 26.12.2026 | PF-3b, PF-3a | Рушій перевіряє обидва розміщення до запису. Очищення прибирає вцілілі кінці та звільняє пару. | API повертає активну дошку навіть за втрати другого кінця. | — |
+| 28.12.2026 | HEAVEN-1 | Перша небесна мапа «Аврора»: статична, без кемпінгу. Брама `heaven-portal` веде туди й назад із півночі Сілезії за 0 Волі. Чотири кольори землі додано як типи клітинок. | Герой проходить крізь вихор, як у порталі героя. | — |
 | 28.12.2026 | GATE-RULES | Усі входи йдуть через одну перевірку: маршрут, інструмент, ціна. Брама зберігає власну ціль у токені. Контент без зворотної брами, з двома брамами на одну дошку чи з брамою не на своїй дошці не завантажується. | ENTER без Волі лишається з банером (рішення Олега). | — |
 | 28.12.2026 | HERO-PORTAL-FIX | Втрачена печера закриває портал героя, а сувій діє сам на себе: `{ toolId, at }`. Сервер дає `toolUses`: вільні місця або причину відмови. | Таймер API прибрано: портал закриває команда вебу за годинником сервера. Інвентар v7, прогрес v21. | — |
 | 26.12.2026 | HERO-PORTAL-TTL | Пара зникає через 5 хвилин після OPEN або при виході з табору. API зберігає зміни за подіями токенів. | Сервер і браузер використовують `WORLD_EXPIRE_PORTAL`. | Після перезапуску API таймер відновлюється при завантаженні дошки. |
@@ -311,6 +312,7 @@
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- PORTAL-4: the player enters portals. `apps/web/src/token-interaction/` turns the ring's `{ toolId, cell }` and the server `options` into one action, draws it on the tool hex and sends `WORLD_INTERACT`; only `world-map-board.vue` connects it with the ring. The web recognises a crossing by `travel`, with or without `walk` (REQ-GATE-012, 016..019, 022, E2E-PORTAL-01).
 - TOKEN-FIX: `DRAWN_TOKEN_KINDS` (`world/enabled-token-kinds.ts`) is the one line that switches all portals in code; the player's choice is `SWITCH_PORTALS`. The layout rule and the hero start cell rule live once, in `withTokensLaidOut` (`world/token-layout.ts`), and tests call it too (REQ-GATE-034, 038).
 - PORTAL-3: `packages/engine/src/token-interaction/` holds the whole path from two tokens to the result: `analyse-interaction.ts` (two token types → common actions), `interaction-options.ts` (options for the snapshot), `interact.ts` (checks `WORLD_INTERACT` and picks the action), `enter-portal.ts` (the only portal logic). `world/change-board.ts` is the shared end of every board change; `travel.ts` knows only the board edge and dungeon gates. ESLint lets the analyser import only `enums/hex-action-type.ts` and closes `token-interaction/` to `content/` and `boards/`; a new portal type is content data plus one entry in `PORTAL_KINDS` (REQ-GATE-033).
 - PORTAL-2: `WORLD_INTERACT { toolId, targetId, action }` takes the hero through the two portals to a free cell beside the portal back; `WORLD_TRAVEL` gates serve only dungeon gates, and `WORLD_ACTION` has no `ENTER`. Each token of a snapshot carries its `options` (REQ-GATE-010..012, 015, 020..027, 032).

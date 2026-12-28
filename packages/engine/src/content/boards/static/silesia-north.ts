@@ -8,6 +8,7 @@ export const SILESIA_NORTH_BOARD = {
   legend: {
     A: { hexobjectKey: 'tree', overrides: { regrowMs: 25000 } },
     K: { hexobjectKey: 'mountain' },
+    O: { hexobjectKey: 'heaven-portal', replacement: 'rock' },
     R: { hexobjectKey: 'rock' },
     V: {
       hexobjectKey: 'cave-entrance',
@@ -21,7 +22,7 @@ export const SILESIA_NORTH_BOARD = {
     ' ^ K K K K K K K K K K K K K K K K ^', // r01
     '^ K K K K K K K K K K K K K K K K ^', // r02
     ' ^ K K K K K K K K K K K K K K K K ^', // r03
-    '^ K K . . K K K K . . . K K K K K ^', // r04
+    '^ K K . . K K K K . O . K K K K K ^', // r04
     ' ^ K . . . . . . . . . . . K K K K ^', // r05
     '^ K . . A A . . . . . . . . K K K ^', // r06
     ' ^ . . . A A . . . . . R . . . K K ^', // r07

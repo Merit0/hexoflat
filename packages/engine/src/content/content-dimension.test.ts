@@ -53,7 +53,7 @@ const OWNERS = {
     'grave',
     'saw',
   ],
-  heaven: ['hero-portal', 'hero-portal-endpoint'],
+  heaven: ['hero-portal', 'hero-portal-endpoint', 'heaven-portal'],
   nowhere: [],
 };
 

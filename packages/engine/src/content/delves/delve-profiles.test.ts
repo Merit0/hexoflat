@@ -32,6 +32,7 @@ const SURFACES = [
   'silesia-west',
   'silesia-east',
   'silesia-south',
+  'aurora',
 ];
 
 const EARTH_DELVE = { dimension: EDimension.EARTH };

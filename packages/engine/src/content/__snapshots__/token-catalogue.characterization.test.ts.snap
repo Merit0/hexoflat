@@ -1297,6 +1297,83 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
 }
 `;
 
+exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TOK-03 heaven-portal resolves to the same prototype, meta, tags and object 1`] = `
+{
+  "meta": {
+    "actions": {
+      "ENTER": {
+        "label": "Enter",
+        "requiredTool": "hand",
+        "willCost": 0,
+      },
+    },
+    "enter": {
+      "transition": {
+        "arrival": "RETURN_GATE",
+        "crossesDimension": true,
+        "from": [
+          "surface",
+        ],
+        "to": {
+          "board": "aurora",
+          "source": "BOARD",
+        },
+      },
+      "type": "WORLD",
+    },
+    "heal": undefined,
+    "key": "heaven-portal",
+    "subtitle": "content.heavenPortal.subtitle",
+    "title": "content.heavenPortal.title",
+    "traits": undefined,
+    "yields": undefined,
+  },
+  "object": {
+    "alwaysVisible": undefined,
+    "collision": "solid",
+    "construction": {
+      "integrity": 1000,
+      "isLocked": false,
+    },
+    "description": "content.heavenPortal.description",
+    "groupType": "construction",
+    "hexobjectKey": "heaven-portal",
+    "id": "0:0:heaven-portal",
+    "isInteractable": true,
+    "spritePath": "/hex-assets/hex-constructs/heaven/heaven-portal/heaven-portal.png",
+    "tileBackground": undefined,
+  },
+  "prototype": {
+    "alwaysVisible": undefined,
+    "collision": "solid",
+    "construction": {
+      "integrity": 1000,
+      "isLocked": false,
+    },
+    "description": "content.heavenPortal.description",
+    "groupType": "construction",
+    "hexobjectKey": "heaven-portal",
+    "isInteractable": true,
+    "spritePath": "/hex-assets/hex-constructs/heaven/heaven-portal/heaven-portal.png",
+    "tileBackground": undefined,
+  },
+  "tags": [
+    "portal",
+  ],
+  "transition": {
+    "arrival": "RETURN_GATE",
+    "crossesDimension": true,
+    "from": [
+      "surface",
+    ],
+    "to": {
+      "board": "aurora",
+      "source": "BOARD",
+    },
+  },
+}
+`;
+
 exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TOK-03 hero resolves to the same prototype, meta, tags and object 1`] = `
 {
   "meta": {
@@ -1678,6 +1755,7 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
   "hand",
   "healing-spring",
   "health-bottle",
+  "heaven-portal",
   "hero",
   "hero-portal",
   "hero-portal-endpoint",

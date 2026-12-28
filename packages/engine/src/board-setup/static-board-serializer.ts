@@ -1,18 +1,9 @@
 import type { LegendEntry, StaticBoardDrawing } from '../content/boards/schemas';
 import { parseBoardRows } from '../boards/board-rows';
-import { EXIT_SYMBOL, MOUNTAIN_SYMBOL, WATER_SYMBOL } from '../boards/board-symbols';
+import { EXIT_SYMBOL, VOID_SYMBOL, WALL_SYMBOL } from '../boards/board-symbols';
+import { TERRAIN_SYMBOLS } from '../boards/terrain';
 
-const GROUND_SYMBOL = '.';
-const WALL_SYMBOL = '#';
-const VOID_SYMBOL = '~';
-const STRUCTURAL_SYMBOLS = new Set([
-  GROUND_SYMBOL,
-  WALL_SYMBOL,
-  VOID_SYMBOL,
-  MOUNTAIN_SYMBOL,
-  WATER_SYMBOL,
-  EXIT_SYMBOL,
-]);
+const STRUCTURAL_SYMBOLS = new Set([...TERRAIN_SYMBOLS, WALL_SYMBOL, VOID_SYMBOL, EXIT_SYMBOL]);
 
 function constNameFor(id: string): string {
   return `${id.toUpperCase().replace(/[^A-Z0-9]+/g, '_')}_BOARD`;

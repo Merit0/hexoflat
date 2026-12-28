@@ -1,4 +1,4 @@
-import { attachVortex } from './hero-portal-view';
+import { attachVortex, type PortalVortex } from './portal-vortex';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { Container } from 'pixi.js';
 import { getPrototype } from '@hexoflat/engine';
@@ -19,7 +19,7 @@ type WalkStep = WorldWalk['steps'][number];
 interface TokenNode {
   kind: string;
   token: HexToken;
-  portal?: ReturnType<typeof attachVortex>;
+  portal?: PortalVortex;
 }
 
 export interface TokenLayer {
@@ -44,7 +44,7 @@ function createNode(kind: string): TokenNode {
   return {
     kind,
     token,
-    portal: kind === HEXOBJECT_KEYS.HERO_PORTAL_ENDPOINT ? attachVortex(token) : undefined,
+    portal: attachVortex(kind, token),
   };
 }
 

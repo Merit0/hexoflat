@@ -80,6 +80,7 @@ describe('REQ-BOARD-FOG-01 the fog policy sets the start of exploration', () => 
     'silesia-west': [58, 306],
     'silesia-east': [70, 306],
     'silesia-south': [66, 306],
+    aurora: [34, 228],
     cave: [7, 141],
   };
 
