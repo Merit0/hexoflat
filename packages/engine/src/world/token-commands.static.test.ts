@@ -7,12 +7,25 @@ import { describe, expect, it } from 'vitest';
 const ENGINE = fileURLToPath(new URL('../', import.meta.url));
 const TEST_FILE = /\.(test|spec)\.ts$|-test-setup\.ts$|world-test-support\.ts$|world-fixtures\.ts$/;
 
-const TOKEN_FIELDS = new Set(['hexobject', 'hiddenObject', 'container', 'id']);
+const TOKEN_FIELDS = new Set([
+  'hexobject',
+  'hiddenObject',
+  'container',
+  'id',
+  'hexobjectKey',
+  'groupType',
+  'isInteractable',
+  'collision',
+  'concealed',
+  'quantity',
+]);
 const STATE_FIELDS = new Set([...TOKEN_FIELDS, 'scouted', 'guards', 'isLocked', 'attempts']);
 const FACTORY_OVERRIDES = 'overrides';
 
 const STATE_WRITERS: Record<string, string> = {
   'world/croupier.ts Object.assign(target, next)': 'changeTokenState, the one state writer',
+  'factory/hex-object-factory.ts obj.quantity = overrides.quantity':
+    'an unplaced token being built',
   'factory/hex-object-factory.ts obj.container = containerStateSchema.parse(overrides.container)':
     'an unplaced token being built',
   'factory/hex-object-factory.ts obj.creature.guards = overrides.guards':
@@ -167,6 +180,7 @@ describe('REQ-CMD-07 a placed token changes only through the croupier', () => {
   it('REQ-CMD-07 the scan finds token state writes', () => {
     const probe = [
       'squad.creature.scouted = true;',
+      'token.quantity = 2;',
       'door.construction.isLocked = false;',
       'squad.creature.attempts += 1;',
       'squad.creature.guards = id;',
@@ -180,6 +194,7 @@ describe('REQ-CMD-07 a placed token changes only through the croupier', () => {
       'probe.ts:3',
       'probe.ts:4',
       'probe.ts:5',
+      'probe.ts:6',
     ]);
   });
 });

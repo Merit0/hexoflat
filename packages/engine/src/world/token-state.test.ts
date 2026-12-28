@@ -19,98 +19,28 @@ import type {
   toolSchema,
 } from '../content/content-schema';
 import { HexObjectFactory } from '../factory/hex-object-factory';
-import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
+import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { testItemToken } from '../tokens/item-token-test-setup';
 import { productionGame, testBoard } from './game-boards-test-setup';
 import { croupierOf, GameBoards } from './game-boards';
 import { hydrateToken } from './hydrate-token';
 import { restoreStacks } from './restore-placement';
 import { refuseMissingCell } from './saved-board';
+import {
+  chest,
+  edited,
+  plain,
+  SQUAD,
+  STATE_CASES,
+  stored,
+  TOKEN_KEYS,
+  type StateCase,
+} from './token-state-test-setup';
 import { GROUP_STATE, savedTokenOf, savedTokenSchema, TOKEN_STATE } from './token-state';
 
-const KEYS = (Object.keys(CONTENT) as THexobjectKey[]).sort();
-const SQUAD = KEYS.find((key) => {
-  const content = CONTENT[key];
-  return content.groupType === EHexobjectGroup.CREATURE && !!content.creature.squad;
-})!;
-
-const stored = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
 const restored = (saved: unknown): THexobject =>
   hydrateToken(savedTokenSchema.parse(stored(saved)));
 const reloaded = (token: THexobject): THexobject => restored(savedTokenOf(token));
-const plain = (token: THexobject) => stored(token) as Record<string, unknown>;
-
-const chest = {
-  id: 'chest:1',
-  kind: 'chest',
-  at: { q: 1, r: -2 },
-  contents: [[{ itemKey: 'coins', amount: 4, guaranteed: true }]],
-  status: 'full',
-};
-
-interface StateCase {
-  readonly kind: THexobjectKey;
-  readonly group?: Exclude<EHexobjectGroup, EHexobjectGroup.HERO>;
-  readonly field: string;
-  readonly value: unknown;
-}
-
-const BASE_CASES: readonly StateCase[] = [
-  { kind: 'rock', field: 'quantity', value: 3 },
-  { kind: 'grave', field: 'container', value: chest },
-  { kind: 'axe', field: 'token', value: testItemToken('hero-1', 'item-1', 'axe') },
-  { kind: 'rock', field: 'concealed', value: true },
-];
-
-const GROUP_CASES: readonly StateCase[] = [
-  { kind: 'rock', group: EHexobjectGroup.RESOURCE, field: 'isAvailable', value: false },
-  { kind: 'tree', group: EHexobjectGroup.RESOURCE, field: 'regrowMs', value: 7 },
-  { kind: 'tree', group: EHexobjectGroup.RESOURCE, field: 'regrowAt', value: 1234 },
-  { kind: 'rock', group: EHexobjectGroup.RESOURCE, field: 'amount', value: 7 },
-  { kind: SQUAD, group: EHexobjectGroup.CREATURE, field: 'hp', value: 1.5 },
-  { kind: SQUAD, group: EHexobjectGroup.CREATURE, field: 'hpMax', value: 9.5 },
-  { kind: SQUAD, group: EHexobjectGroup.CREATURE, field: 'attack', value: 11 },
-  { kind: SQUAD, group: EHexobjectGroup.CREATURE, field: 'faction', value: 'friendly' },
-  { kind: SQUAD, group: EHexobjectGroup.CREATURE, field: 'visionRange', value: 6 },
-  { kind: SQUAD, group: EHexobjectGroup.CREATURE, field: 'scouted', value: true },
-  { kind: SQUAD, group: EHexobjectGroup.CREATURE, field: 'attempts', value: 2 },
-  { kind: SQUAD, group: EHexobjectGroup.CREATURE, field: 'guards', value: 'chest:1' },
-  { kind: 'axe', group: EHexobjectGroup.TOOL, field: 'durability', value: 12.5 },
-  { kind: 'axe', group: EHexobjectGroup.TOOL, field: 'durabilityMax', value: 80 },
-  { kind: 'cave-exit', group: EHexobjectGroup.CONSTRUCTION, field: 'integrity', value: 41 },
-  { kind: 'delve-descent', group: EHexobjectGroup.CONSTRUCTION, field: 'isLocked', value: true },
-  {
-    kind: 'cave-entrance',
-    group: EHexobjectGroup.CONSTRUCTION,
-    field: 'delveProfileId',
-    value: 'silesia-cave-north',
-  },
-  {
-    kind: 'homeland-gate',
-    group: EHexobjectGroup.CONSTRUCTION,
-    field: 'transitionBoard',
-    value: 'silesia-north',
-  },
-  {
-    kind: 'homeland-gate',
-    group: EHexobjectGroup.CONSTRUCTION,
-    field: 'transitionCrossesDimension',
-    value: true,
-  },
-  { kind: 'sword', group: EHexobjectGroup.EQUIPMENT, field: 'durability', value: 5 },
-  { kind: 'sword', group: EHexobjectGroup.EQUIPMENT, field: 'durabilityMax', value: 60 },
-];
-const CASES = [...BASE_CASES, ...GROUP_CASES];
-
-function edited(
-  { kind, group, field }: Pick<StateCase, 'kind' | 'group' | 'field'>,
-  value: unknown,
-) {
-  const token = plain(HexObjectFactory.create('play:t1', kind));
-  const target = group ? (token[group] as Record<string, unknown>) : token;
-  target[field] = value;
-  return token;
-}
 
 const fieldOf = (token: THexobject, { group, field }: StateCase) => {
   const source = plain(token);
@@ -126,9 +56,9 @@ describe('REQ-TF-011 one schema owns the saved state of a token', () => {
       ),
     ];
 
-    expect(CASES.map(({ group, field }) => (group ? `${group}.${field}` : field)).sort()).toEqual(
-      declared.sort(),
-    );
+    expect(
+      STATE_CASES.map(({ group, field }) => (group ? `${group}.${field}` : field)).sort(),
+    ).toEqual(declared.sort());
   });
 
   it('REQ-TF-014 every token field belongs to content or to the saved state', () => {
@@ -162,7 +92,7 @@ describe('REQ-TF-011 one schema owns the saved state of a token', () => {
 });
 
 describe('REQ-TF-012 REQ-TF-020 the state of a token survives a save and a load', () => {
-  it.each(CASES)('REQ-TF-012 $kind keeps $group $field', (row) => {
+  it.each(STATE_CASES)('REQ-TF-012 $kind keeps $group $field', (row) => {
     const token = restored(edited(row, row.value));
 
     const once = reloaded(token);
@@ -172,7 +102,7 @@ describe('REQ-TF-012 REQ-TF-020 the state of a token survives a save and a load'
     expect(savedTokenOf(reloaded(once))).toEqual(savedTokenOf(token));
   });
 
-  it.each(KEYS)('REQ-TF-016 REQ-TF-020 a new %s comes back the same', (key) => {
+  it.each(TOKEN_KEYS)('REQ-TF-016 REQ-TF-020 a new %s comes back the same', (key) => {
     const token = HexObjectFactory.create('play:t1', key);
 
     expect(plain(reloaded(token))).toEqual(plain(token));
@@ -207,7 +137,7 @@ describe('REQ-TF-012 REQ-TF-020 the state of a token survives a save and a load'
     const saved = [rock('play:t1', 3, true), rock('play:t2', 5, true), rock('play:t3', 8, false)];
 
     restoreStacks(map, [{ at, tokens: saved.map(reloaded) }], refuseMissingCell);
-    croupierOf(map).changeTokenState(map, rock('play:t2', 1, true));
+    croupierOf(map).changeTokenState(map, 'play:t2', rock('play:t2', 1, true));
 
     const stack = GameBoards.ofBoard(map).tokens.stackAt(map, at);
     expect(stack.map(plain)).toEqual(
@@ -312,12 +242,12 @@ describe('REQ-TF-017 a damaged state is refused', () => {
     expect(savedTokenSchema.safeParse(stored(saved)).success).toBe(false);
   });
 
-  it.each(CASES)('REQ-TF-017 a wrong type of $field on $kind', (row) => {
+  it.each(STATE_CASES)('REQ-TF-017 a wrong type of $field on $kind', (row) => {
     expect(savedTokenSchema.safeParse(edited(row, { wrong: 'type' })).success).toBe(false);
   });
 
   it('REQ-TF-017 squad state on a creature without a squad', () => {
-    const lone = KEYS.find((key) => {
+    const lone = TOKEN_KEYS.find((key) => {
       const content = CONTENT[key];
       return content.groupType === EHexobjectGroup.CREATURE && !content.creature.squad;
     })!;

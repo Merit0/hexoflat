@@ -6,6 +6,7 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { getMeta } from '../content/content-accessors';
 import { resolveActions } from '../game-resolvers/interactions-resolver';
 import type { HexEngineState } from '../commands/apply-command';
+import { croupierOf } from '../world/game-boards';
 import { findSquad, projectSquads, watchedHexes } from './squad-state';
 import {
   HERO,
@@ -141,7 +142,11 @@ describe('squad watcher', () => {
       squads: [{ key: contentKey('archer-watch'), at: SQUAD_AT }],
       hero: { columnIndex: 1, rowIndex: 4 },
     });
-    findSquad(watched.map, watchAt)!.squad.creature.visionRange = 1;
+    const { squad } = findSquad(watched.map, watchAt)!;
+    croupierOf(watched.map).changeTokenState(watched.map, squad.id, {
+      ...squad,
+      creature: { ...squad.creature, visionRange: 1 },
+    });
     watched.heroes[HERO].heroSteps = 200;
     const seen = moveHero(watched, { columnIndex: 3, rowIndex: 5 });
     expect(eventTypes(seen)).toEqual(['HERO_MOVED', 'AMBUSH', 'BATTLE_REQUESTED']);

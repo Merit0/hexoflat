@@ -24,7 +24,7 @@ import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { croupierOf } from '@hexoflat/engine/world/game-boards';
 import { readSavedStacks } from './placement-documents';
 import { saveWorldDocument } from './world-documents';
-import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
+import { tokenIdOn, tokenOnBoard } from '@hexoflat/engine/world/token-commands';
 import { isExplored } from '@hexoflat/engine/world/exploration-test-setup';
 
 const dbAvailable = inject('dbAvailable');
@@ -299,6 +299,32 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
       expect(tokens.filter(({ id }) => id.startsWith('play:t90'))).toEqual([
         { id: 'play:t902', kind: 'rock', coordinates: at, options: [] },
       ]);
+    });
+
+    it('REQ-TF-025 REQ-TF-027 REQ-TF-029 the database keeps an accepted state and never a refused one', async () => {
+      const { userId, heroId, hero } = await newHeroIn('silesia');
+      const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+      const { mapId } = hero as Presence;
+      const at = await freeStep(userId, heroId);
+      const held = await readStoredWorld(kit.db, expeditionId, mapId);
+      const croupier = croupierOf(held.map);
+      const rock = HexObjectFactory.create('play:t901', 'rock');
+      if (rock.groupType !== EHexobjectGroup.RESOURCE) throw new Error('a rock is a resource');
+      expect(croupier.placeToken(held.map, at, rock)).toEqual({ kind: 'PLACED' });
+      const spent = { ...rock.resource, amount: 3, isAvailable: false };
+
+      croupier.changeTokenState(held.map, rock.id, { ...rock, resource: spent });
+      expect(() =>
+        croupier.changeTokenState(held.map, rock.id, HexObjectFactory.create(rock.id, 'coins')),
+      ).toThrow(expect.objectContaining({ code: 'TOKEN_STATE_REFUSED' }));
+      await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
+
+      const again = await readStoredWorld(kit.db, expeditionId, mapId);
+      expect(tokenOnBoard(again.map, rock.id)).toEqual(rock);
+      expect(tokenOnBoard(again.map, rock.id)).toMatchObject({
+        hexobjectKey: 'rock',
+        resource: { amount: 3, isAvailable: false },
+      });
     });
   });
 

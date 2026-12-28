@@ -107,7 +107,7 @@ export function scoutSquad(world: SquadWorld, input: SquadInput): Outcome {
   if (typeof target === 'string') return refuse(target);
   const { squad } = target.placed;
   if (compositionKnown(squad)) return refuse('ALREADY_SCOUTED');
-  croupierOf(world.map).changeTokenState(world.map, {
+  croupierOf(world.map).changeTokenState(world.map, squad.id, {
     ...squad,
     creature: { ...squad.creature, scouted: true },
   });

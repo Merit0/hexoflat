@@ -67,6 +67,7 @@
         "src/world/token-commands.static.test.ts",
         "src/world/token-commands.test.ts",
         "src/world/token-ids-unique.test.ts",
+        "src/world/token-mutation.test.ts",
         "src/world/token-on.test.ts",
         "src/world/token-state.test.ts",
         "src/world/token-type-content.test.ts",

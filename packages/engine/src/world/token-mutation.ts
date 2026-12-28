@@ -1,0 +1,104 @@
+import {
+  EHexobjectGroup,
+  type THexobject,
+  type THexobjectPrototype,
+} from '../abstraction/hexobject-abstraction';
+import { getPrototype } from '../content/content-accessors';
+import { GROUP_STATE, ownsItsLock, savedTokenSchema, TOKEN_STATE } from './token-state';
+
+type Fields = Record<string, unknown>;
+
+export class TokenStateRefusedError extends Error {
+  override readonly name = 'TokenStateRefusedError';
+  readonly code = 'TOKEN_STATE_REFUSED';
+
+  constructor(
+    readonly tokenId: string,
+    readonly reasons: readonly string[],
+  ) {
+    super(`TOKEN_STATE_REFUSED: token ${tokenId} cannot take this state: ${reasons.join(', ')}`);
+  }
+}
+
+function fieldsOf(value: unknown): Fields {
+  return typeof value === 'object' && value !== null ? (value as Fields) : {};
+}
+
+function changedKeys(before: Fields, after: Fields): string[] {
+  return [...new Set([...Object.keys(before), ...Object.keys(after)])]
+    .filter((field) => JSON.stringify(before[field]) !== JSON.stringify(after[field]))
+    .sort();
+}
+
+export function changedFields(live: THexobject, next: THexobject): string[] {
+  return changedKeys(fieldsOf(live), fieldsOf(next));
+}
+
+interface StateLevel {
+  readonly path: string;
+  readonly state: object;
+  readonly live: Fields;
+  readonly next: Fields;
+  readonly content: Fields;
+  readonly changed: readonly string[];
+}
+
+function levelsOf(live: THexobject, next: THexobject, content: THexobjectPrototype) {
+  const { groupType } = live;
+  const groupState = groupType === EHexobjectGroup.HERO ? {} : GROUP_STATE[groupType].shape;
+  const level = (path: string, state: object, read: (token: object) => Fields): StateLevel => {
+    const [before, after] = [read(live), read(next)];
+    const changed = changedKeys(before, after);
+    return { path, state, live: before, next: after, content: read(content), changed };
+  };
+  const own = level('', { ...TOKEN_STATE, [groupType]: groupState }, fieldsOf);
+  const group = level(`${groupType}.`, groupState, (token) => fieldsOf(fieldsOf(token)[groupType]));
+  return { own, group };
+}
+
+function returnsToContent(
+  { content, next }: StateLevel,
+  prototype: THexobjectPrototype,
+  field: string,
+): boolean {
+  if (next[field] === undefined) return content[field] !== undefined;
+  const isContentLock = field === 'isLocked' && !ownsItsLock(prototype);
+  return isContentLock && next[field] !== content[field];
+}
+
+function refusedFields(level: StateLevel, prototype: THexobjectPrototype): string[] {
+  return level.changed
+    .filter(
+      (field) => !Object.hasOwn(level.state, field) || returnsToContent(level, prototype, field),
+    )
+    .map((field) => `${level.path}${field}`);
+}
+
+function withChanges({ live, changed }: StateLevel, checked: Fields): Fields {
+  const written = Object.fromEntries(changed.map((field) => [field, checked[field]]));
+  return Object.fromEntries(
+    Object.entries({ ...live, ...written }).filter(
+      ([field, value]) => value !== undefined || !changed.includes(field),
+    ),
+  );
+}
+
+export function acceptedTokenState(live: THexobject, next: THexobject): THexobject {
+  const { id, groupType } = live;
+  const prototype = getPrototype(live.hexobjectKey);
+  const { own, group } = levelsOf(live, next, prototype);
+  const refused = [own, group].flatMap((level) => refusedFields(level, prototype));
+  if (refused.length) throw new TokenStateRefusedError(id, refused);
+
+  const checked = savedTokenSchema.safeParse(next);
+  if (!checked.success)
+    throw new TokenStateRefusedError(
+      id,
+      checked.error.issues.map(({ path, message }) => path.join('.') || message),
+    );
+
+  const state = fieldsOf(checked.data);
+  const accepted = withChanges(own, state);
+  if (group.changed.length) accepted[groupType] = withChanges(group, fieldsOf(state[groupType]));
+  return accepted as unknown as THexobject;
+}

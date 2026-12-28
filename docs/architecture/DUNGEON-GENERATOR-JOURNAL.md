@@ -5,6 +5,7 @@
 <!-- prettier-ignore-start -->
 | Дата | Фаза | Результат | Відхилення | Борги |
 | --- | --- | --- | --- | --- |
+| 28.12.2026 | TF-1b | Croupier перевіряє новий стан токена до запису: інший вид, чужа група, хибний тип чи стан, який не переживе завантаження, дають `TOKEN_STATE_REFUSED` без жодних змін (REQ-TF-021..032). | `changeTokenState` бере `id` окремо. Вкладений стан викладеного токена заморожено. | — |
 | 28.12.2026 | TF-1a | Збережений стан токена описує одна строга схема `world/token-state.ts`. Невідоме поле, хибний тип чи стан чужої групи дають `SAVE_DOCUMENT_INVALID`, а не тиху втрату (REQ-TF-011..020). | Запис лишився `placement-v1`, але без копій контенту: старий код його читає. | — |
 | 28.12.2026 | TF-0 | Збереження відкривається, коли на клітині героя тепер лежить намальоване дерево чи камінь: токен лишається, герой стає на найближчу вільну клітину (REQ-TF-001..010). | Фікстуру REQ-BOARD-FOG-02 перенесено з клітини дерева на вільну. | — |
 | 28.12.2026 | RESOURCE-TOKENS | Дерева й камені з малюнків лежать на п'яти дошках Сілезії й перекривають крок (REQ-RESOURCE-001..005). Повернення з печери через `WORLD_TRAVEL` більше не обирає зайняту клітину. | Гори `K` лишаються вимкненими. Дій `CUT` і `MINE` немає. | — |
@@ -316,6 +317,7 @@
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- HOVER-1: the mouse on any token on the board shows its card: name, group, description, seal and the Will price of its actions, in the old look of `167b9bfa`. `tokenCardOf` (`apps/web/src/token-card/`) reads only the content of the kind; `world-map-board.vue` connects the hover with the renderer and hides the card of the cell that the ring token covers (REQ-HOVER-001..005, E2E-HOVER-01).
 - CAVE-1: `cave-entrance` is one of `PORTAL_KINDS` and stands on Silesia, Silesia North and Silesia South; portals `OFF` puts a rock there. `WORLD_TRAVEL` blocks every delve through `everyDelveBlockedOn` (`world.service.ts`). A step answer carries `revealedTokens` (REQ-CAVE-001..006, E2E-PORTAL-03).
 - PORTAL-AUDIT-FIX: `passGate` (`world/travel.ts`) checks the fog first: a missing cell and a cell under fog both answer `HIDDEN`, with or without a portal (REQ-GATE-032). `WORLD_INTERACT` has tests for a foreign hero, two commands at the same time, an open battle, a concealed target and a closed dimension (REQ-GATE-010, 023, 026).
 - PORTAL-TOGGLE-2: the Settings overlay switches the portals for every player. It sends one `SWITCH_PORTALS`, then calls `refetchWorld()`; the value comes only from the server progress through `portalProjection` (`services/world/portal-projection.ts`), and `hero.isHeroMoving` is the lock. `withTokensLaidOut` requires the choice (REQ-GATE-048..051, E2E-PORTAL-02).

@@ -16,7 +16,7 @@ import { coordinateKey, hexDistance } from '../utils/hex-utils';
 import { terrainPassable } from '../world/cell-entry';
 import { ENABLED_TOKEN_KINDS } from '../world/enabled-token-kinds';
 import { exploreCells } from '../world/exploration-test-setup';
-import type { GameBoards } from '../world/game-boards';
+import { croupierOf, type GameBoards } from '../world/game-boards';
 import { productionGame, testGameOfKinds } from '../world/game-boards-test-setup';
 import { heroCellOf } from '../world/hero-presence';
 import { createServerWorldWithoutHero, teleportHero } from '../world/hero-presence-test-setup';
@@ -107,7 +107,10 @@ function runIn(run: TravelRun, { destination, progress }: TravelArrival): Travel
 function writeScheme({ world }: TravelRun, at: IHexCoordinates, scheme: string): void {
   const token = tokenAtHex(world.map, at);
   if (token?.groupType !== EHexobjectGroup.CONSTRUCTION) throw new Error('no entrance');
-  token.construction.delveProfileId = scheme;
+  croupierOf(world.map).changeTokenState(world.map, token.id, {
+    ...token,
+    construction: { ...token.construction, delveProfileId: scheme },
+  });
 }
 
 function connectedCells(map: HexMapModel): number {

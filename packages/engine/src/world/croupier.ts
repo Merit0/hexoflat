@@ -4,6 +4,8 @@ import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interfac
 import type HexMapModel from '../map/models/hex-map-model';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { actorMayStandOn } from './actor-stand';
+import { deepFreeze } from '../utils/freeze/deep-freeze';
+import { acceptedTokenState, changedFields, TokenStateRefusedError } from './token-mutation';
 import { BoardNotLoadedError, TokenRegistry } from './token-registry';
 import type { TokenEventSink } from './token-events';
 import type { TokenPlace } from './placement';
@@ -26,9 +28,14 @@ export class TokenMissingError extends Error {
   }
 }
 
+function sealNestedState(token: THexobject): void {
+  for (const value of Object.values(token)) deepFreeze(value);
+}
+
 class CroupierRegistry extends TokenRegistry {
   override put(...args: Parameters<TokenRegistry['put']>): void {
     super.put(...args);
+    sealNestedState(args[0]);
   }
 
   override take(id: string): void {
@@ -58,20 +65,11 @@ function heldOn(board: HexMapModel, id: string): { token: THexobject; at: IHexCo
   return { token, at: place.at };
 }
 
-function changedFields(before: THexobject, after: THexobject): string[] {
-  const fields = new Set([...Object.keys(before), ...Object.keys(after)]);
-  const record = (token: THexobject) => token as unknown as Record<string, unknown>;
-  return [...fields]
-    .filter(
-      (field) => JSON.stringify(record(before)[field]) !== JSON.stringify(record(after)[field]),
-    )
-    .sort();
-}
-
 function writeState(live: THexobject, next: THexobject): void {
   const target = live as unknown as Record<string, unknown>;
   for (const key of Object.keys(target)) if (!(key in next)) delete target[key];
   Object.assign(target, next);
+  sealNestedState(live);
 }
 
 function shareCell(held: THexobject, arriving: THexobject): boolean {
@@ -79,6 +77,14 @@ function shareCell(held: THexobject, arriving: THexobject): boolean {
   const heldIsHero = held.groupType === EHexobjectGroup.HERO;
   if (heldIsHero === (arriving.groupType === EHexobjectGroup.HERO)) return false;
   return actorMayStandOn(heldIsHero ? arriving : held, 'PLAYER');
+}
+
+function keepsItsStack(stack: readonly THexobject[], token: THexobject, next: THexobject): boolean {
+  const own = stack.indexOf(token);
+  return stack.every((held, index) => {
+    if (index === own) return true;
+    return index < own ? shareCell(held, next) : shareCell(next, held);
+  });
 }
 
 export function mayLieOn(
@@ -201,14 +207,17 @@ export class Croupier {
     return PLACED;
   }
 
-  changeTokenState(board: HexMapModel, next: THexobject): void {
-    const { token, at } = heldOn(board, next.id);
+  changeTokenState(board: HexMapModel, id: string, next: THexobject): void {
+    const { token, at } = heldOn(board, id);
     const changed = changedFields(token, next);
     if (!changed.length) return;
-    writeState(token, next);
+    const accepted = acceptedTokenState(token, next);
+    if (!keepsItsStack(registryOf(board).stackAt(board, at), token, accepted))
+      throw new TokenStateRefusedError(id, ['TOKEN_CELL_TAKEN']);
+    writeState(token, accepted);
     this.events.push({
       type: 'TOKEN_STATE_CHANGED',
-      payload: { tokenId: next.id, boardId: board.id, at, changed },
+      payload: { tokenId: id, boardId: board.id, at, changed },
     });
   }
 
