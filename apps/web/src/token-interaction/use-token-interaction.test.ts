@@ -144,7 +144,11 @@ describe('REQ-GATE-016 ENTER shows only for the tool on the portal', () => {
       kind: 'updated',
       served: {
         ...world.snapshot!,
-        cellOptions: [{ cell: FREE_CELL, toolId: stack.id, action: 'USE' }],
+        cellOptions: [FREE_CELL, { columnIndex: 6, rowIndex: 5 }].map((cell) => ({
+          cell,
+          toolId: stack.id,
+          action: 'USE' as const,
+        })),
       },
     });
     await nextTick();
@@ -153,6 +157,14 @@ describe('REQ-GATE-016 ENTER shows only for the tool on the portal', () => {
     await nextTick();
     expect(enterButton()?.dataset.action).toBe('USE');
     expect(enterButton()?.textContent?.trim()).toBe(i18n.global.t('tool.use'));
+    const badge = enterButton()!;
+    const tile = toolHex()!;
+    expect(tile.contains(badge)).toBe(true);
+    ring.aim({ columnIndex: 6, rowIndex: 5 });
+    await nextTick();
+    expect(toolHex()).toBe(tile);
+    expect(enterButton()).toBe(badge);
+    expect(tile.getAttribute('data-cell')).toBe('6:5');
     ring.aim(CAMP_PORTAL);
     await nextTick();
     expect(enterButton()).toBeNull();
@@ -184,12 +196,12 @@ describe('REQ-GATE-016 ENTER shows only for the tool on the portal', () => {
 
   it('REQ-GATE-016 ENTER takes the place of "-" and "-" comes back beside the portal', async () => {
     await pointHandAt(CAMP_PORTAL);
-    const onPortal = toolHex()!.classList.contains('has-action');
+    const putBack = () => toolHex()!.querySelector('[data-testid="tool-hide-button"]');
+    expect(putBack()).toBeNull();
 
     await pointHandAt(FREE_CELL);
 
-    expect(onPortal).toBe(true);
-    expect(toolHex()!.classList.contains('has-action')).toBe(false);
+    expect(putBack()).not.toBeNull();
   });
 
   it('REQ-GATE-016 no tool in the ring shows nothing', () => {

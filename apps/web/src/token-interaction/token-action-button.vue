@@ -1,5 +1,5 @@
 <template>
-  <div class="token-action" :style="{ transform: `translate(${position.x}px, ${position.y}px)` }">
+  <div class="token-action">
     <button
       class="act"
       type="button"
@@ -15,15 +15,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type { TokenAction } from '@hexoflat/engine/token-interaction/analyse-interaction';
-import { calcHexPixelPosition } from '@hexoflat/engine/utils/hex-utils';
 
 const props = defineProps<{
   action: TokenAction | 'USE';
-  cell: Readonly<IHexCoordinates>;
-  tileWidth: number;
-  tileHeight: number;
 }>();
 const emit = defineEmits<{ act: [] }>();
 const { t } = useI18n();
@@ -33,17 +28,12 @@ const labels = computed<Record<typeof props.action, string>>(() => ({
   USE: t('tool.use'),
 }));
 const label = computed(() => labels.value[props.action]);
-const position = computed(() =>
-  calcHexPixelPosition({ coordinates: props.cell }, props.tileWidth, props.tileHeight),
-);
 </script>
 
 <style scoped>
 .token-action {
   position: absolute;
-  z-index: 121;
-  width: var(--hex-tile-width);
-  height: var(--hex-tile-height);
+  inset: 0;
   pointer-events: none;
 }
 
@@ -64,13 +54,6 @@ const position = computed(() =>
   transform: translate(-50%, -50%);
   cursor: pointer;
   pointer-events: auto;
-  animation: after-tool-arrives 0s var(--tool-glide) backwards;
-}
-
-@keyframes after-tool-arrives {
-  from {
-    visibility: hidden;
-  }
 }
 
 .act:hover {

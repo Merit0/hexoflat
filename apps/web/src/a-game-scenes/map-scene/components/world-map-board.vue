@@ -16,22 +16,14 @@
         <tool-hex-tile
           v-if="shownTool"
           v-bind="shownTool"
-          :class="{ 'has-action': offered }"
           :sprite="shownSprite"
           :hero="heroCell"
           :tile-width="screenTileSize.w"
           :tile-height="screenTileSize.h"
           @put-back="ring.putBack"
-        />
-        <token-action-button
-          v-if="shownTool && offered"
-          :key="offered.action"
-          :action="offered.action"
-          :cell="shownTool.cell"
-          :tile-width="screenTileSize.w"
-          :tile-height="screenTileSize.h"
-          @act="interact()"
-        />
+        >
+          <token-action-button v-if="offered" :action="offered.action" @act="interact()" />
+        </tool-hex-tile>
         <component
           :is="editor?.StaticBoardCoordinatesOverlay"
           v-if="editor?.store.isEditing && snapshot"
@@ -206,8 +198,6 @@ defineExpose({ camera, canvasSize, isBoardReady });
   height: 100%;
 }
 .hex-map {
-  --tool-glide: 120ms;
-
   position: relative;
   width: 100%;
   height: 100%;
@@ -226,10 +216,6 @@ defineExpose({ camera, canvasSize, isBoardReady });
   top: 0;
   left: 0;
   display: block;
-}
-.has-action :deep([data-testid='tool-hide-button']) {
-  visibility: hidden;
-  transition: visibility 0s var(--tool-glide);
 }
 .delve-level {
   position: absolute;

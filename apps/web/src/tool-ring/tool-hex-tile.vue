@@ -7,15 +7,17 @@
     :style="{ transform: `translate(${position.x}px, ${position.y}px)` }"
   >
     <div class="tool-icon" :class="{ 'is-flipped': isLeftOfHero }" :style="iconStyle"></div>
-    <button
-      class="put-back"
-      type="button"
-      data-testid="tool-hide-button"
-      :aria-label="t('tool.putBack')"
-      @click="emit('put-back')"
-    >
-      -
-    </button>
+    <slot>
+      <button
+        class="put-back"
+        type="button"
+        data-testid="tool-hide-button"
+        :aria-label="t('tool.putBack')"
+        @click="emit('put-back')"
+      >
+        -
+      </button>
+    </slot>
   </div>
 </template>
 
