@@ -13,15 +13,11 @@ const FACTORY_OVERRIDES = 'overrides';
 
 const STATE_WRITERS: Record<string, string> = {
   'world/croupier.ts Object.assign(target, next)': 'changeTokenState, the one state writer',
-  'squads/squad-instance.ts Object.assign(squad.creature, instance)':
-    'an unplaced token being built',
   'factory/hex-object-factory.ts obj.container = containerStateSchema.parse(overrides.container)':
     'an unplaced token being built',
   'factory/hex-object-factory.ts obj.creature.guards = overrides.guards':
     'an unplaced token being built',
   'factory/hex-object-factory.ts obj.construction.isLocked = overrides.isLocked':
-    'an unplaced token being built',
-  'world/hydrate-token.ts built.construction.isLocked = savedLock(':
     'an unplaced token being built',
   'map/models/hex-map-model.ts this.id = requireBoardId(spec.id)': 'not a token',
   "models/user-model.ts this.id = ''": 'not a token',

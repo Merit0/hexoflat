@@ -107,7 +107,7 @@ const baseContentFields = {
   battle: battleCapabilitiesSchema.optional(),
 };
 
-const resourceSchema = z.object({
+export const resourceSchema = z.object({
   isAvailable: z.boolean(),
   regrowMs: z.number().nullable().optional(),
   regrowAt: z.number().nullable().optional(),
@@ -126,7 +126,7 @@ const itemTokenTypeSchema = z.object({
   boss: z.boolean().default(false),
 });
 
-const lootSchema = z.object({
+export const lootSchema = z.object({
   name: z.string(),
   amount: z.number().optional(),
   tokenType: itemTokenTypeSchema.optional(),
@@ -147,7 +147,7 @@ export const squadSchema = z.object({
   tableRule: z.string(),
 });
 
-const creatureSchema = z.object({
+export const creatureSchema = z.object({
   name: z.string(),
   hp: z.number(),
   hpMax: z.number(),
@@ -157,7 +157,7 @@ const creatureSchema = z.object({
   squad: squadSchema.optional(),
 });
 
-const toolSchema = z.object({
+export const toolSchema = z.object({
   durability: z.number(),
   durabilityMax: z.number(),
   attackMultiplier: z.number().optional(),
@@ -175,7 +175,7 @@ const toolSchema = z.object({
   traits: z.object({ weightKG: z.number() }),
 });
 
-const constructionSchema = z.object({
+export const constructionSchema = z.object({
   integrity: z.number(),
   isLocked: z.boolean().optional(),
   chestType: z.enum(EChestType).optional(),
@@ -187,7 +187,7 @@ const weaponSchema = z.object({
   radius: z.number().int().min(1).optional(),
 });
 
-const equipmentSchema = z.object({
+export const equipmentSchema = z.object({
   durability: z.number(),
   durabilityMax: z.number(),
   defense: z.number().optional(),

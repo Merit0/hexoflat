@@ -11,6 +11,7 @@ import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interfac
 import { LOCATION_DIMENSIONS } from '../registry/location-key';
 import { transitionContractOf } from '../map/transition-contract-of';
 import { hydrateToken } from '../world/hydrate-token';
+import { savedTokenSchema } from '../world/token-state';
 import { getHexNeighbors, hexDistance } from '../utils/hex-utils';
 import { canEnter, HERO_ARRIVAL } from '../world/cell-entry';
 import { projectWorldForClient, projectWorldSnapshot } from '../world/client-projection';
@@ -347,7 +348,7 @@ describe('REQ-GATE-054 a placed gate keeps its own target', () => {
 
   it('REQ-GATE-054 the target survives the factory, a save and a load', () => {
     const placed = HexObjectFactory.create('gate:1', 'homeland-gate', overrides);
-    const loaded = hydrateToken(JSON.parse(JSON.stringify(placed)) as THexobject);
+    const loaded = hydrateToken(savedTokenSchema.parse(JSON.parse(JSON.stringify(placed))));
 
     for (const token of [placed, loaded])
       expect(targetOf(token)).toMatchObject({

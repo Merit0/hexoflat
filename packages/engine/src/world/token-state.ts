@@ -1,0 +1,165 @@
+import { z } from 'zod';
+import {
+  EHexCollision,
+  EHexobjectGroup,
+  type THexobject,
+  type THexobjectPrototype,
+} from '../abstraction/hexobject-abstraction';
+import { containerStateSchema } from '../containers/container';
+import { getPrototype } from '../content/content-accessors';
+import { isContentKey, TOKEN_UNKNOWN_KEY } from '../content/content-keys';
+import {
+  constructionSchema,
+  creatureSchema,
+  equipmentSchema,
+  lootSchema,
+  resourceSchema,
+  toolSchema,
+} from '../content/content-schema';
+import { TransitionOverridesSchema } from '../content/transition-contract';
+import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
+import { squadInstanceSchema } from '../squads/squad-instance';
+import { itemTokenSchema } from '../tokens/token-schema';
+import { normalizeHealthValue } from '../utils/combat/health-format';
+
+export const TOKEN_STATE = {
+  quantity: z.number().int().min(1).optional(),
+  container: containerStateSchema.optional(),
+  token: itemTokenSchema.optional(),
+  concealed: z.literal(true).optional(),
+};
+
+export const GROUP_STATE = {
+  [EHexobjectGroup.RESOURCE]: resourceSchema
+    .pick({ isAvailable: true, regrowMs: true, regrowAt: true, amount: true })
+    .partial(),
+  [EHexobjectGroup.LOOT]: z.object({}),
+  [EHexobjectGroup.CREATURE]: creatureSchema
+    .pick({ attack: true, faction: true, visionRange: true })
+    .extend({
+      hp: z.number().transform((hp) => normalizeHealthValue(hp)),
+      hpMax: z.number().transform((hpMax) => normalizeHealthValue(hpMax, 0.1)),
+      ...squadInstanceSchema.shape,
+    })
+    .partial(),
+  [EHexobjectGroup.TOOL]: toolSchema.pick({ durability: true, durabilityMax: true }).partial(),
+  [EHexobjectGroup.CONSTRUCTION]: constructionSchema
+    .pick({ integrity: true, isLocked: true })
+    .extend({ delveProfileId: z.string().min(1), ...TransitionOverridesSchema.shape })
+    .partial(),
+  [EHexobjectGroup.EQUIPMENT]: equipmentSchema
+    .pick({ durability: true, durabilityMax: true })
+    .partial(),
+};
+
+const GROUP_DEFINITION = {
+  [EHexobjectGroup.RESOURCE]: resourceSchema,
+  [EHexobjectGroup.LOOT]: lootSchema,
+  [EHexobjectGroup.CREATURE]: creatureSchema,
+  [EHexobjectGroup.TOOL]: toolSchema,
+  [EHexobjectGroup.CONSTRUCTION]: constructionSchema,
+  [EHexobjectGroup.EQUIPMENT]: equipmentSchema,
+};
+
+const SAVED_TOKEN = {
+  id: z.string().min(1),
+  hexobjectKey: z.custom<THexobjectKey>(isContentKey, { message: TOKEN_UNKNOWN_KEY }),
+  isInteractable: z.boolean(),
+  collision: z.enum(EHexCollision),
+  ...TOKEN_STATE,
+};
+
+const tokenRecordSchema = z.discriminatedUnion('groupType', [
+  z.object({ ...SAVED_TOKEN, groupType: z.literal(EHexobjectGroup.HERO) }),
+  z.object({
+    ...SAVED_TOKEN,
+    groupType: z.literal(EHexobjectGroup.RESOURCE),
+    resource: GROUP_STATE.resource.optional(),
+  }),
+  z.object({
+    ...SAVED_TOKEN,
+    groupType: z.literal(EHexobjectGroup.LOOT),
+    loot: GROUP_STATE.loot.optional(),
+  }),
+  z.object({
+    ...SAVED_TOKEN,
+    groupType: z.literal(EHexobjectGroup.CREATURE),
+    creature: GROUP_STATE.creature.optional(),
+  }),
+  z.object({
+    ...SAVED_TOKEN,
+    groupType: z.literal(EHexobjectGroup.TOOL),
+    tool: GROUP_STATE.tool.optional(),
+  }),
+  z.object({
+    ...SAVED_TOKEN,
+    groupType: z.literal(EHexobjectGroup.CONSTRUCTION),
+    construction: GROUP_STATE.construction.optional(),
+  }),
+  z.object({
+    ...SAVED_TOKEN,
+    groupType: z.literal(EHexobjectGroup.EQUIPMENT),
+    equipment: GROUP_STATE.equipment.optional(),
+  }),
+]);
+
+export type SavedToken = z.infer<typeof tokenRecordSchema>;
+
+function isObject(value: unknown): value is object {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function ownsItsLock(token: THexobjectPrototype): boolean {
+  return (
+    token.groupType === EHexobjectGroup.CONSTRUCTION &&
+    (!!token.construction.chestType || token.hexobjectKey === HEXOBJECT_KEYS.DELVE_DESCENT)
+  );
+}
+
+function unknownFields(source: object, known: readonly object[]): string[] {
+  return Object.entries(source)
+    .filter(([field, value]) => value !== undefined && !known.some((k) => Object.hasOwn(k, field)))
+    .map(([field]) => field);
+}
+
+function unknownTokenFields(raw: unknown): string[] {
+  if (!isObject(raw) || !('hexobjectKey' in raw) || !isContentKey(raw.hexobjectKey)) return [];
+  const prototype = getPrototype(raw.hexobjectKey);
+  const own = unknownFields(raw, [SAVED_TOKEN, prototype]);
+  if (prototype.groupType === EHexobjectGroup.HERO) return own;
+  const { groupType } = prototype;
+  const group = Object.entries(raw).find(([field]) => field === String(groupType))?.[1];
+  if (!isObject(group)) return own;
+  const known = [GROUP_STATE[groupType].shape, GROUP_DEFINITION[groupType].shape];
+  return [...own, ...unknownFields(group, known).map((field) => `${groupType}.${field}`)];
+}
+
+function kindIssue(saved: SavedToken): string | null {
+  const prototype = getPrototype(saved.hexobjectKey);
+  if (prototype.groupType !== saved.groupType) return 'the group differs from the token kind';
+  if (saved.token && saved.token.type !== saved.hexobjectKey)
+    return 'the item token differs from the token kind';
+  if (saved.groupType !== EHexobjectGroup.CREATURE || !saved.creature) return null;
+  const isSquad = prototype.groupType === EHexobjectGroup.CREATURE && !!prototype.creature.squad;
+  const hasSquadState = Object.keys(squadInstanceSchema.shape).some(
+    (field) => field in saved.creature!,
+  );
+  return hasSquadState && !isSquad ? 'only a squad has squad state' : null;
+}
+
+export const savedTokenSchema = z
+  .unknown()
+  .superRefine((raw, ctx) => {
+    for (const field of unknownTokenFields(raw))
+      ctx.addIssue({ code: 'custom', message: `unknown token field: ${field}` });
+  })
+  .pipe(
+    tokenRecordSchema.superRefine((saved, ctx) => {
+      const message = kindIssue(saved);
+      if (message) ctx.addIssue({ code: 'custom', message });
+    }),
+  );
+
+export function savedTokenOf(token: THexobject): SavedToken {
+  return savedTokenSchema.parse(token);
+}

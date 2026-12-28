@@ -1,82 +1,60 @@
 import { EHexobjectGroup, type THexobject } from '../abstraction/hexobject-abstraction';
+import { getPrototype } from '../content/content-accessors';
 import { HexObjectFactory } from '../factory/hex-object-factory';
-import { savedIdOf, savedLock } from './saved-token-fields';
-import { squadInstanceOf, withSquadInstance } from '../squads/squad-instance';
-import { normalizeHealthValue } from '../utils/combat/health-format';
+import { assertNever } from '../utils/assert-never';
+import { ownsItsLock, type SavedToken } from './token-state';
 
-export function hydrateToken(saved: THexobject): THexobject {
-  const overrides: Record<string, any> = {};
+type OfGroup<T, G extends EHexobjectGroup> = Extract<T, { groupType: G }>;
 
-  if (typeof saved.quantity === 'number') overrides.quantity = saved.quantity;
-  overrides.container = saved.container;
-  overrides.token = saved.token;
-
-  if (saved.groupType === EHexobjectGroup.RESOURCE) {
-    if (typeof saved.resource?.regrowMs === 'number') overrides.regrowMs = saved.resource.regrowMs;
-    if (typeof saved.resource?.amount === 'number') overrides.amount = saved.resource.amount;
-    if (typeof saved.resource?.isAvailable === 'boolean')
-      overrides.isAvailable = saved.resource.isAvailable;
-    if (typeof saved.resource?.regrowAt === 'number' || saved.resource?.regrowAt === null) {
-      overrides.regrowAt = saved.resource.regrowAt;
-    }
-  }
-
-  if (saved.groupType === EHexobjectGroup.TOOL) {
-    if (typeof saved.tool?.durability === 'number') overrides.durability = saved.tool.durability;
-    if (typeof saved.tool?.durabilityMax === 'number')
-      overrides.durabilityMax = saved.tool.durabilityMax;
-  }
-
-  if (saved.groupType === EHexobjectGroup.CONSTRUCTION) {
-    overrides.delveProfileId = saved.construction?.delveProfileId;
-    overrides.transitionBoard = saved.construction?.transitionBoard;
-    overrides.transitionCrossesDimension = saved.construction?.transitionCrossesDimension;
-  }
-
-  const built = HexObjectFactory.create(savedIdOf(saved), saved.hexobjectKey, overrides);
-
-  switch (saved.groupType) {
-    case EHexobjectGroup.CREATURE: {
-      if ('creature' in built && 'creature' in saved) {
-        built.creature.hp = normalizeHealthValue(saved.creature.hp ?? built.creature.hp);
-        built.creature.hpMax = normalizeHealthValue(
-          saved.creature.hpMax ?? built.creature.hpMax,
-          0.1,
-        );
-        built.creature.attack = saved.creature.attack ?? built.creature.attack;
-        built.creature.faction = saved.creature.faction ?? built.creature.faction;
-        built.creature.visionRange = saved.creature.visionRange ?? built.creature.visionRange;
-        withSquadInstance(built, squadInstanceOf(saved.creature));
-      }
-      break;
-    }
-
-    case EHexobjectGroup.CONSTRUCTION: {
-      if ('construction' in built && 'construction' in saved) {
-        built.construction.integrity = saved.construction.integrity ?? built.construction.integrity;
-        built.construction.isLocked = savedLock(
-          built.hexobjectKey,
-          built.construction,
-          saved.construction,
-        );
-      }
-      break;
-    }
-
-    case EHexobjectGroup.EQUIPMENT: {
-      if ('equipment' in built && 'equipment' in saved) {
-        built.equipment.durability = saved.equipment.durability ?? built.equipment.durability;
-        built.equipment.durabilityMax =
-          saved.equipment.durabilityMax ?? built.equipment.durabilityMax;
-      }
-      break;
-    }
-
-    case EHexobjectGroup.RESOURCE:
-    case EHexobjectGroup.TOOL:
-    default:
-      break;
-  }
-
+function builtAs<G extends EHexobjectGroup>(
+  { id, hexobjectKey }: SavedToken,
+  groupType: G,
+): OfGroup<THexobject, G> {
+  const built = HexObjectFactory.create(id, hexobjectKey);
+  const isOfGroup = (token: THexobject): token is OfGroup<THexobject, G> =>
+    token.groupType === groupType;
+  if (!isOfGroup(built))
+    throw new Error(`TOKEN_GROUP_MISMATCH: ${hexobjectKey} is no ${groupType}`);
   return built;
+}
+
+export function hydrateToken(saved: SavedToken): THexobject {
+  const { isInteractable, collision } = getPrototype(saved.hexobjectKey);
+  return withState({ ...saved, isInteractable, collision });
+}
+
+function withState(state: SavedToken): THexobject {
+  switch (state.groupType) {
+    case EHexobjectGroup.HERO:
+      return { ...builtAs(state, state.groupType), ...state };
+    case EHexobjectGroup.RESOURCE: {
+      const built = builtAs(state, state.groupType);
+      return { ...built, ...state, resource: { ...built.resource, ...state.resource } };
+    }
+    case EHexobjectGroup.LOOT: {
+      const built = builtAs(state, state.groupType);
+      return { ...built, ...state, loot: { ...built.loot, ...state.loot } };
+    }
+    case EHexobjectGroup.CREATURE: {
+      const built = builtAs(state, state.groupType);
+      return { ...built, ...state, creature: { ...built.creature, ...state.creature } };
+    }
+    case EHexobjectGroup.TOOL: {
+      const built = builtAs(state, state.groupType);
+      return { ...built, ...state, tool: { ...built.tool, ...state.tool } };
+    }
+    case EHexobjectGroup.CONSTRUCTION: {
+      const built = builtAs(state, state.groupType);
+      const construction = { ...built.construction, ...state.construction };
+      if (ownsItsLock(built)) return { ...built, ...state, construction };
+      const { isLocked } = built.construction;
+      return { ...built, ...state, construction: { ...construction, isLocked } };
+    }
+    case EHexobjectGroup.EQUIPMENT: {
+      const built = builtAs(state, state.groupType);
+      return { ...built, ...state, equipment: { ...built.equipment, ...state.equipment } };
+    }
+    default:
+      return assertNever(state);
+  }
 }
