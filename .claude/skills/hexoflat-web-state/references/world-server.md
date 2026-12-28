@@ -52,14 +52,14 @@ Delve levels (D3b): `activeDelveLevel` reads `inside` and `level { number, total
 
 `VITE_DEV_BOARD_PANEL=true` enables the dev board panel with its model preview and server diagnostics. The Delves simulator tab and the recipe rule editor last exist at 63ddafa2.
 
-Hero Portal use goes through `WORLD_INTERACT`. OPEN returns both board snapshots in `touched`. `applyWorldResultAction` installs the active snapshot and caches the other boards. ENTER uses the travel path after portal playback.
+Hero Portal use goes through `WORLD_INTERACT`. OPEN returns both board snapshots in `touched`. `applyWorldResultAction` installs the active snapshot and caches the other boards. ENTER uses the travel path after the portal animation.
 Health comes from the server: `bindHealthListener` restores `hero` from every `progress` answer. The client never reports health (battle and respawn change it on the server); only the e2e hook `setHeroHealth` pushes a fixture. The heal effect of a world answer is deliberately not replayed.
 
 ## Effort step (D2c-2, 2026-11-25)
 
 - The dev Settings delve-access component reads and patches the authored rules through the Vite-only save handler. A normal content build publishes those rules for the server. ENTER by hand follows them; the old `WORLD_TRAVEL` blocks every delve. The public entrance projection drives the player tooltip.
 - `use-tile-click.ts` asks `needsEffortStep(target)` (0 Will, paid zone, adjacent enterable hex, no free Smart Step) before `moveHeroTo`; then `askEffortStep` / `answerEffortStep` (`composables/use-effort-step.ts`) and `effort-step-panel.vue`. `effortChallenge` (`services/effort/effort-projection.ts`) is filled in `applyProgress` and never holds the answer. The panel is open only after a click (`asked`), so a reload shows it closed; a click on the target of the open challenge reuses it.
-- `world.walkOnServer(WalkCommand)` sends `WORLD_MOVE_TO`, `REQUEST_EFFORT_STEP` and `ANSWER_EFFORT_STEP` through `walkOnServerWorld`. A nonempty `walk.steps` confirms movement. A wrong answer succeeds with `moved: false`. For an accepted walk, the caller sends only a coded stop to `showStepRefusal`; connector, ambush and target completion need no refusal banner.
+- `world.walkOnServer(WalkCommand)` sends `WORLD_MOVE_TO`, `REQUEST_EFFORT_STEP` and `ANSWER_EFFORT_STEP` through `walkOnServerWorld`. A nonempty `walk.steps` confirms movement. A wrong answer succeeds with `moved: false`. For an accepted walk, the caller sends only a coded stop to `showRefusal`; connector, ambush and target completion need no refusal banner.
 - `landStep` / `logWalk` / `isBlockedStep` (`services/hero-movement/land-step.ts`) put the hero on a hex after any accepted step. Do not repeat that block in a store.
 - `useWillPricing().shortageText()` is the refusal text of a priced action on the map: "Will required" at 0 Will where Will is charged, else "Not enough Will". Example text: `mathExpression` (`services/knowledge/math-expression.ts`), shared by the Hall, the battle task and the effort step.
 - Move preview: `effort` is true for an adjacent free hex that only an effort step reaches (`reachable` is true too). A long route at 0 Will is refused with `effort.longRoute` (`walkShortageText`, `walkNeedsWill` in `services/hero-movement/will-shortage.ts`); no path at all stays `moveBlocked.tooFar`.

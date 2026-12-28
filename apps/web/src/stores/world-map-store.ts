@@ -24,7 +24,7 @@ import {
 import { holdsPlace } from '@/services/world/held-map';
 import { defineStore } from 'pinia';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
-import type { Interaction } from '@hexoflat/engine/token-interaction/interact';
+import type { Interaction } from '@hexoflat/engine/token-interaction/interaction-options';
 import { useHeroStore } from '@/stores/hero-store';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
 import { heldLocationKey } from '@/services/world/presence-location';

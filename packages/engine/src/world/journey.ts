@@ -30,7 +30,7 @@ export interface JourneyFrame {
 
 export type Journey = readonly [JourneyFrame & { board: CampLocationKey }, ...JourneyFrame[]];
 
-export type JourneyState = Pick<ProgressState, 'presence' | 'delves' | 'returnPair'>;
+export type JourneyState = Pick<ProgressState, 'presence' | 'delves' | 'heroPortal'>;
 
 interface Place {
   locationKey: LocationKey;
@@ -113,7 +113,7 @@ function heldBy(state: JourneyState): Set<string> {
   return new Set([
     ...journeyOf(state).flatMap(({ mapId }) => (mapId ? [mapId] : [])),
     ...Object.values(openDelveLevels(state.delves)).flat(),
-    ...(state.returnPair ? [state.returnPair.origin.mapId] : []),
+    ...(state.heroPortal ? [state.heroPortal.origin.mapId] : []),
   ]);
 }
 

@@ -116,6 +116,12 @@ const clientBoardDescriptorSchema = z.discriminatedUnion('kind', [
   }),
 ]);
 
+const toolUseOptionSchema = z.union([
+  z.strictObject({ toolId: z.string().min(1), places: z.array(cellCoordinatesSchema).min(1) }),
+  z.strictObject({ toolId: z.string().min(1), refusal: z.string().min(1) }),
+]);
+export type ToolUseOption = z.infer<typeof toolUseOptionSchema>;
+
 export const clientWorldSnapshotSchema = z.strictObject({
   contentVersion: z.literal(CONTENT_VERSION),
   locationKey: z.enum(LOCATION_KEYS),
@@ -128,15 +134,7 @@ export const clientWorldSnapshotSchema = z.strictObject({
   portalExpiry: z
     .strictObject({ originId: z.string().min(1), remainingMs: z.number().int().nonnegative() })
     .optional(),
-  cellOptions: z
-    .array(
-      z.strictObject({
-        toolId: z.string().min(1),
-        action: z.literal('USE'),
-        cell: cellCoordinatesSchema,
-      }),
-    )
-    .optional(),
+  toolUses: z.array(toolUseOptionSchema).optional(),
   tools: z.array(
     z.strictObject({
       id: z.string().min(1),

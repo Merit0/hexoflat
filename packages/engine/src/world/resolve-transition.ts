@@ -30,9 +30,15 @@ export interface TransitionContext {
   delves: DelvesState | undefined;
 }
 
+export interface AllowedTransition {
+  ok: true;
+  contract: TransitionContract;
+  source: TransitionSource;
+  arrival: TransitionArrival;
+}
+
 export type ResolvedTransition =
-  | { ok: true; contract: TransitionContract; source: TransitionSource; arrival: TransitionArrival }
-  | { ok: false; code: 'NOT_A_GATE' | 'DIMENSION_RELATION_FORBIDDEN' };
+  AllowedTransition | { ok: false; code: 'NOT_A_GATE' | 'DIMENSION_RELATION_FORBIDDEN' };
 
 export function staticTransitionBoard(key: string): SurfaceLocationKey {
   locationRow(key);

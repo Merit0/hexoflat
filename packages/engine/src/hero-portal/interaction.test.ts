@@ -42,7 +42,7 @@ function setup() {
   };
   run.progress.teleport = true;
   run.progress.knowledge.current = 30;
-  const open = () => openHeroPortal(run, { action: 'USE', toolId: stack.id, cell });
+  const open = () => openHeroPortal(run, { action: 'USE', toolId: stack.id, at: cell });
   const hand = heroId + ':hand:shield';
   return { run, open, hand, world, camp, cell };
 }
@@ -75,7 +75,7 @@ describe('hero portal integrity', () => {
       const { run, open, camp, world } = setup();
       const first = open();
       if (!first.ok) throw new Error(first.code);
-      const pair = first.progress.returnPair!;
+      const pair = first.progress.heroPortal!;
       const { croupier } = run.game;
       const at = tokenCellOf(camp.map, pair.camp.tokenId)!.coordinates;
       croupier.removeToken(camp.map, pair.camp.tokenId);
@@ -92,7 +92,7 @@ describe('hero portal integrity', () => {
         pair.origin.tokenId,
       );
       if (!expired.ok) throw new Error(expired.code);
-      expect(expired.progress.returnPair).toBeUndefined();
+      expect(expired.progress.heroPortal).toBeUndefined();
       expect(expired.events.map(({ type }) => type)).toEqual(['HERO_PORTALS_REMOVED']);
       expect(expired.inventory).toEqual(first.inventory);
       expect(expired.progress.knowledge).toEqual(first.progress.knowledge);
@@ -111,7 +111,7 @@ describe('return portal placement and options', () => {
     const { run, open, hand, world, camp } = setup();
     const first = open();
     if (!first.ok) throw new Error(first.code);
-    const pair = first.progress.returnPair!;
+    const pair = first.progress.heroPortal!;
     expect(pair.expiresAt).toBe(run.now + 300_000);
     const arrived = interact(
       { ...run, ...first, now: pair.expiresAt - 1 },
@@ -132,7 +132,7 @@ describe('return portal placement and options', () => {
     ).toMatchObject({ ok: false, code: 'PORTAL_EXPIRED' });
     const expired = expireHeroPortal(inCamp, pair.origin.tokenId);
     if (!expired.ok) throw new Error(expired.code);
-    expect(expired.progress.returnPair).toBeUndefined();
+    expect(expired.progress.heroPortal).toBeUndefined();
     expect(expired.progress.presence).toEqual(arrived.progress.presence);
     expect(tokenCellOf(world.map, pair.origin.tokenId)).toBeNull();
     expect(tokenCellOf(camp.map, pair.camp.tokenId)).toBeNull();
@@ -142,7 +142,7 @@ describe('return portal placement and options', () => {
     const { run, open, hand, world, camp } = setup();
     const first = open();
     if (!first.ok) throw new Error(first.code);
-    const { origin, camp: endpoint } = first.progress.returnPair!;
+    const { origin, camp: endpoint } = first.progress.heroPortal!;
     teleportHero(world, { columnIndex: 9, rowIndex: 3 });
     const trip = interact(
       { ...run, ...first },
@@ -172,7 +172,7 @@ describe('return portal placement and options', () => {
     }
     const result = open();
     if (!result.ok) throw new Error(result.code);
-    const at = tokenCellOf(camp.map, result.progress.returnPair!.camp.tokenId)!.coordinates;
+    const at = tokenCellOf(camp.map, result.progress.heroPortal!.camp.tokenId)!.coordinates;
     expect(hexDistance(spot, at)).toBeGreaterThan(1);
   });
 
@@ -180,35 +180,36 @@ describe('return portal placement and options', () => {
     const { open, world, hand } = setup();
     const result = open();
     if (!result.ok) throw new Error(result.code);
-    const { origin } = result.progress.returnPair!;
+    const { origin } = result.progress.heroPortal!;
     const options = (progress: typeof result.progress) =>
       projectWorldSnapshot(world, 'PLAYER', [], result.inventory.equip, progress).tokens.find(
         ({ id }) => id === origin.tokenId,
       )!.options;
     expect(options(result.progress)).toEqual([{ toolId: hand, action: EHexActionType.ENTER }]);
-    expect(options({ ...result.progress, returnPair: undefined })).toEqual([]);
+    expect(options({ ...result.progress, heroPortal: undefined })).toEqual([]);
   });
 });
 
 describe('return portals', () => {
-  it('REQ-RETURN-012 offers USE only to the equipped scroll on a vacant neighbour', () => {
+  it('REQ-RETURN-012 offers the equipped scroll its free places around the hero', () => {
     const { run, world, cell } = setup();
-    const options = () =>
-      projectWorldSnapshot(world, 'PLAYER', [], run.inventory.equip, run.progress).cellOptions;
-    expect(options()?.filter((option) => hexDistance(option.cell, cell) === 0)).toEqual([
-      { toolId: run.inventory.equip.weapon!.id, action: 'USE', cell },
-    ]);
+    const toolId = run.inventory.equip.weapon!.id;
+    const uses = () =>
+      projectWorldSnapshot(world, 'PLAYER', [], run.inventory.equip, run.progress).toolUses;
+    const placesOf = () => uses()?.flatMap((use) => ('places' in use ? use.places : []));
+    expect(uses()).toMatchObject([{ toolId }]);
+    expect(placesOf()).toContainEqual(cell);
     putObject(world, cell, 'rock');
-    expect(options()?.some((option) => hexDistance(option.cell, cell) === 0)).toBeFalsy();
+    expect(placesOf()).not.toContainEqual(cell);
     run.inventory.equip.weapon = null;
-    expect(options()).toBeUndefined();
+    expect(uses()).toBeUndefined();
   });
 
   it('REQ-RETURN-003 opens both endpoints and charges the equipped stack once', () => {
     const { open, world, camp, cell } = setup();
     const result = open();
     if (!result.ok) throw new Error(result.code);
-    const pair = result.progress.returnPair!;
+    const pair = result.progress.heroPortal!;
     expect(result.progress.knowledge.current).toBe(20);
     expect(result.inventory.equip.weapon?.amount).toBe(9);
     expect(tokenCellOf(world.map, pair.origin.tokenId)?.coordinates).toEqual(cell);
@@ -230,20 +231,20 @@ describe('return portals', () => {
     const { run, open, hand, world, camp, cell } = setup();
     const first = open();
     if (!first.ok) throw new Error(first.code);
-    const pair = first.progress.returnPair!;
+    const pair = first.progress.heroPortal!;
     const arrived = interact(
       { ...run, ...first },
       { toolId: hand, targetId: pair.origin.tokenId, action: EHexActionType.ENTER },
     );
     if (!arrived.ok) throw new Error(arrived.code);
-    expect(arrived.progress.returnPair).toEqual(pair);
+    expect(arrived.progress.heroPortal).toEqual(pair);
     const returned = interact(
       { ...run, ...arrived, world: camp },
       { toolId: hand, targetId: pair.camp.tokenId, action: EHexActionType.ENTER },
     );
     if (!returned.ok) throw new Error(returned.code);
     expect(hexDistance(heroCellOf(world)!, cell)).toBe(1);
-    expect(returned.progress.returnPair).toBeUndefined();
+    expect(returned.progress.heroPortal).toBeUndefined();
     expect(tokenCellOf(world.map, pair.origin.tokenId)).toBeNull();
     expect(tokenCellOf(camp.map, pair.camp.tokenId)).toBeNull();
     expect(returned.progress.knowledge.current).toBe(20);
@@ -253,7 +254,7 @@ describe('return portals', () => {
     const { open, run, hand, camp } = setup();
     const first = open();
     if (!first.ok) throw new Error(first.code);
-    const pair = first.progress.returnPair!;
+    const pair = first.progress.heroPortal!;
     const arrived = interact(
       { ...run, ...first },
       { toolId: hand, targetId: pair.origin.tokenId, action: EHexActionType.ENTER },
@@ -282,7 +283,7 @@ describe('return portals', () => {
     const { open, run, hand, world, camp } = setup();
     const first = open();
     if (!first.ok) throw new Error(first.code);
-    const pair = first.progress.returnPair!;
+    const pair = first.progress.heroPortal!;
     const arrived = interact(
       { ...run, ...first },
       { toolId: hand, targetId: pair.origin.tokenId, action: EHexActionType.ENTER },
@@ -294,7 +295,7 @@ describe('return portals', () => {
       { toolId: hand, targetId: 'camp:7:4', action: EHexActionType.ENTER },
     );
     if (!gate.ok) throw new Error(gate.code);
-    expect(gate.progress.returnPair).toBeUndefined();
+    expect(gate.progress.heroPortal).toBeUndefined();
     expect(tokenCellOf(camp.map, pair.camp.tokenId)).toBeNull();
     expect(tokenCellOf(world.map, pair.origin.tokenId)).toBeNull();
   });
@@ -305,7 +306,51 @@ describe('return portals', () => {
     putObject(camp, spot, 'rock');
     const result = open();
     if (!result.ok) throw new Error(result.code);
-    const at = tokenCellOf(camp.map, result.progress.returnPair!.camp.tokenId)!.coordinates;
+    const at = tokenCellOf(camp.map, result.progress.heroPortal!.camp.tokenId)!.coordinates;
     expect(hexDistance(at, spot)).toBe(1);
   });
+});
+
+describe('the scroll says why it does not open', () => {
+  it('REQ-RETURN-032 only the scroll in a hand opens the portal', () => {
+    const { run, cell } = setup();
+    const sword = mintItem(run.inventory, 'sword', 1);
+    run.inventory.equip.shield = sword;
+    const use = (toolId: string) => openHeroPortal(run, { action: 'USE', toolId, at: cell });
+
+    expect(use(sword.id)).toMatchObject({ ok: false, code: 'NO_SCROLL' });
+    expect(use('no-such-item')).toMatchObject({ ok: false, code: 'NO_SCROLL' });
+    expect(use(run.inventory.equip.weapon!.id).ok).toBe(true);
+  });
+
+  it.each(['PORTAL_IN_CAMP', 'TELEPORT_LOCKED', 'PORTAL_ALREADY_OPEN', 'NO_PORTAL_SPACE'])(
+    'REQ-RETURN-033 the snapshot and the command give the same reason %s',
+    (code) => {
+      const { run, open, world, camp, cell } = setup();
+      const opened = code === 'PORTAL_ALREADY_OPEN' ? open() : null;
+      if (opened?.ok)
+        Object.assign(run, { progress: opened.progress, inventory: opened.inventory });
+      if (code === 'TELEPORT_LOCKED') run.progress.teleport = false;
+      if (code === 'PORTAL_IN_CAMP') {
+        run.world = camp;
+        teleportHero(camp, { columnIndex: 7, rowIndex: 5 });
+      }
+      if (code === 'NO_PORTAL_SPACE')
+        for (const at of getHexNeighbors(heroCellOf(world)!)) {
+          const tile = world.map.tileAt(at);
+          if (tile && !tokenIdOn(world.map, tile)) putObject(world, at, 'rock');
+        }
+      const toolId = run.inventory.equip.weapon!.id;
+      const shown = projectWorldSnapshot(
+        run.world,
+        'PLAYER',
+        [],
+        run.inventory.equip,
+        run.progress,
+      );
+
+      expect(shown.toolUses).toEqual([{ toolId, refusal: code }]);
+      expect(openHeroPortal(run, { action: 'USE', toolId, at: cell })).toMatchObject({ code });
+    },
+  );
 });

@@ -3,10 +3,11 @@ import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { runBoardPipeline } from '../board-setup/pipeline/run-board-pipeline';
 import { BOARD_COLUMNS, BOARD_ROWS } from '../boards/board-size';
 import { cellIndexOf, neighbourCells } from '../boards/board-queries';
-import { putObject, runOf } from '../chests/chest-test-setup';
+import { freeNeighbour, putObject, runOf } from '../chests/chest-test-setup';
 import { DELVE_SMALL_CAVE_MODEL } from '../content/boards/models/delve-small-cave';
 import { UnknownDelveProfileError } from '../content/delves';
 import { EHexActionType } from '../enums/hex-action-type';
+import { HexObjectFactory } from '../factory/hex-object-factory';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
@@ -255,12 +256,34 @@ it.each([HEXOBJECT_KEYS.DELVE_DESCENT, HEXOBJECT_KEYS.DELVE_EXIT_PORTAL])(
   'REQ-CAVE-003 ENTER on %s is still closed',
   (kind) => {
     game = testGameOfKinds(...ENABLED_TOKEN_KINDS, kind);
-    const run = besideEntrance(SILESIA);
-    putObject(run.world, SILESIA.at, kind);
+    const outside = besideEntrance(SILESIA);
+    const inside = runIn(outside, arrived(enter(outside, SILESIA.at)));
+    const at = freeNeighbour(inside.world, heroCellOf(inside.world)!);
+    putObject(inside.world, at, kind);
 
-    expect(enter(run, SILESIA.at)).toMatchObject({ ok: false, code: 'DUNGEON_CLOSED' });
+    expect(enter(inside, at)).toMatchObject({ ok: false, code: 'DUNGEON_CLOSED' });
   },
 );
+
+it('REQ-GATE-053 a cave entrance in the camp is refused and takes no Will', () => {
+  const outside = besideEntrance(SILESIA);
+  const camp = createServerWorldWithoutHero('camping', 'camp', 'seed', HERO, NO_GEAR, game);
+  const at = { columnIndex: 7, rowIndex: 5 };
+  teleportHero(camp, at);
+  const beside = freeNeighbour(camp, at);
+  const id = 'cave-in-camp';
+  const overrides = { delveProfileId: SILESIA.scheme };
+  game.croupier.restoreToken(
+    camp.map,
+    beside,
+    HexObjectFactory.create(id, 'cave-entrance', overrides),
+  );
+  const run = { ...outside, world: camp };
+  const before = structuredClone(run.progress);
+
+  expect(enter(run, beside)).toMatchObject({ ok: false, code: 'DIMENSION_RELATION_FORBIDDEN' });
+  expect(run.progress).toEqual(before);
+});
 
 it('REQ-DELVE-004 ENTER on an entrance with an open cave returns to the same cave', () => {
   const run = besideEntrance(SILESIA);

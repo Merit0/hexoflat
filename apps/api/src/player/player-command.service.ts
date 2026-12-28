@@ -90,7 +90,7 @@ import {
 const playerReachSchema = revealedCellsResponseSchema.extend({
   reach: worldReachSchema,
   revealedTokens: clientWorldSnapshotSchema.shape.tokens,
-  cellOptions: clientWorldSnapshotSchema.shape.cellOptions,
+  toolUses: clientWorldSnapshotSchema.shape.toolUses,
 });
 const fogEventSchema = z.object({
   mapId: z.string(),
@@ -136,7 +136,7 @@ function playerReach(
     mover.progress,
   );
   return playerReachSchema.parse({
-    cellOptions: snapshot.cellOptions ?? [],
+    toolUses: snapshot.toolUses ?? [],
     reach: reachOnHeldWorld(world, mover),
     revealed: revealedCellsOf(world, explored, boardView()),
     revealedTokens: explored.length

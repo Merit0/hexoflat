@@ -5,12 +5,10 @@ import {
   resolveItemTooltip,
   type ItemTooltipView,
 } from '@hexoflat/engine/utils/inventory/item-tooltip';
-import type { SkillRanks } from '@hexoflat/engine/skills/skill-rules';
 import { tokenHeartPoints } from '@hexoflat/engine/combat/heart-points';
 import { itemTokenTypeOf } from '@hexoflat/engine/content/token-type-rules';
 import type { ItemToken } from '@hexoflat/engine/tokens/token-schema';
 import { tokenLightName } from '@/render/token-look';
-import { useHeroStore } from '@/stores/hero-store';
 import { useHeroInventoryStore, type InventoryItem } from '@/stores/hero-inventory-store';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
 import { inventoryDragState } from '@/composables/use-inventory-drag';
@@ -112,7 +110,6 @@ export function showItemTooltip(itemId: string, element: HTMLElement, extra: Too
 export function resolveInventoryItemTooltip(
   inventory: ReturnType<typeof useHeroInventoryStore>,
   item: InventoryItem,
-  skills?: SkillRanks,
 ): InventoryTooltipView {
   const equippedItems = inventory.equippedItems;
   const equipSlot = resolveInventoryView(item.key).equipSlot;
@@ -127,7 +124,6 @@ export function resolveInventoryItemTooltip(
     equipped,
     compareWith,
     amount: item.amount,
-    skills,
     teleport: teleportProjection.value,
   });
   return withToken(view, item.token);
@@ -135,7 +131,6 @@ export function resolveInventoryItemTooltip(
 
 export function useItemTooltip() {
   const inventory = useHeroInventoryStore();
-  const heroStore = useHeroStore();
   const stash = useHeroStashStore();
 
   const view = computed<InventoryTooltipView | null>(() => {
@@ -145,7 +140,7 @@ export function useItemTooltip() {
       target.value.item ??
       inventory.items.find((entry) => entry.id === id) ??
       stash.cells.find((cell) => cell?.id === id);
-    return item ? resolveInventoryItemTooltip(inventory, item, heroStore.knowledge?.skills) : null;
+    return item ? resolveInventoryItemTooltip(inventory, item) : null;
   });
 
   watch(

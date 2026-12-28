@@ -1,4 +1,5 @@
-import { settleReturnPair } from '../hero-portal/pair';
+import { boardByIdOf, closeHeroPortal } from '../hero-portal/close-hero-portal';
+import { leadsToCamp } from '../hero-portal/state';
 import type { ProgressState } from '../aggregates/progress-state';
 import type { DomainEvent } from '../commands/types';
 import { discardClosedDelveKeys } from '../delves/delve-keys';
@@ -70,7 +71,9 @@ export function changeBoard(
   }: BoardChange,
 ): TravelArrival {
   const { world: departed, heroId } = run;
-  settleReturnPair(run, progress, events, destination.map.id, portalId);
+  const { heroPortal } = progress;
+  if (heroPortal && !leadsToCamp(heroPortal, portalId, destination.map.id))
+    closeHeroPortal(boardByIdOf(run), progress, events);
   departed.returnHex = { ...leftAt };
   const { revealCount } = explorerOf(destination.map);
   moveHero(destination, { id: heroId, sight: inventory }, arrival);

@@ -27,8 +27,11 @@ export function hydrateToken(saved: THexobject): THexobject {
       overrides.durabilityMax = saved.tool.durabilityMax;
   }
 
-  if (saved.groupType === EHexobjectGroup.CONSTRUCTION)
+  if (saved.groupType === EHexobjectGroup.CONSTRUCTION) {
     overrides.delveProfileId = saved.construction?.delveProfileId;
+    overrides.transitionBoard = saved.construction?.transitionBoard;
+    overrides.transitionCrossesDimension = saved.construction?.transitionCrossesDimension;
+  }
 
   const built = HexObjectFactory.create(savedIdOf(saved), saved.hexobjectKey, overrides);
 

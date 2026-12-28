@@ -16,6 +16,7 @@ exports[`REQ-CMD-06 token commands stay inside the engine (real Postgres) > REQ-
     "reach",
     "result",
     "revealed",
+    "toolUses",
   ],
   "result": "applied",
   "revealed": false,

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { putObject, runOf } from '../chests/chest-test-setup';
+import type { THexobject } from '../abstraction/hexobject-abstraction';
 import { contentKey } from '../content/content-keys';
 import type * as ContentMap from '../content/content-map';
 import { EDimension } from '../dimensions/dimensions';
@@ -8,6 +9,8 @@ import { HexObjectFactory } from '../factory/hex-object-factory';
 import { emptyInventoryState, mintItem } from '../inventory/inventory-state';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { LOCATION_DIMENSIONS } from '../registry/location-key';
+import { transitionContractOf } from '../map/transition-contract-of';
+import { hydrateToken } from '../world/hydrate-token';
 import { getHexNeighbors, hexDistance } from '../utils/hex-utils';
 import { canEnter, HERO_ARRIVAL } from '../world/cell-entry';
 import { projectWorldForClient, projectWorldSnapshot } from '../world/client-projection';
@@ -29,10 +32,29 @@ import { interact } from './interact';
 vi.mock('../content/content-map', async (importOriginal) => {
   const { CONTENT, ...rest } = await importOriginal<typeof ContentMap>();
   const testPortal = { ...CONTENT['homeland-gate'], hexobjectKey: 'test-portal' };
-  return { ...rest, CONTENT: { ...CONTENT, 'test-portal': testPortal } };
+  const paid = {
+    ...testPortal,
+    hexobjectKey: 'paid-portal',
+    actions: { ENTER: { label: 'Enter', willCost: 3 } },
+  };
+  const keyed = {
+    ...testPortal,
+    hexobjectKey: 'keyed-portal',
+    actions: { ENTER: { label: 'Enter', requiredTool: 'axe' } },
+  };
+  return {
+    ...rest,
+    CONTENT: {
+      ...CONTENT,
+      'test-portal': testPortal,
+      'paid-portal': paid,
+      'keyed-portal': keyed,
+    },
+  };
 });
 
 const HERO = 'hero-1';
+const TEST_PORTALS = ['test-portal', 'paid-portal', 'keyed-portal'];
 const HANDS = [`${HERO}:hand:weapon`, `${HERO}:hand:shield`] as const;
 const CAMP_PORTAL = { columnIndex: 7, rowIndex: 4 };
 const SILESIA_PORTAL = { columnIndex: 9, rowIndex: 5 };
@@ -50,7 +72,7 @@ function boardWithPortal(key: 'camping' | 'silesia', portal: IHexCoordinates): S
 }
 
 beforeEach(() => {
-  game = testGameOfKinds('hero', ...PORTAL_KINDS, 'mountain', contentKey('test-portal'));
+  game = testGameOfKinds('hero', ...PORTAL_KINDS, 'mountain', ...TEST_PORTALS.map(contentKey));
   camp = boardWithPortal('camping', CAMP_PORTAL);
   silesia = boardWithPortal('silesia', SILESIA_PORTAL);
   teleportHero(silesia, BESIDE_SILESIA_PORTAL);
@@ -277,6 +299,90 @@ describe('REQ-GATE-020 the hero goes through the portals and back', () => {
     expect(projectWorldForClient(destination, 'PLAYER').tokens).toContainEqual(
       expect.objectContaining({ kind: 'camping-entrance', coordinates: SILESIA_PORTAL }),
     );
+  });
+});
+
+describe('REQ-GATE-052 every gate keeps the price and the tool of its content', () => {
+  function campBeside(kind: string): TravelRun {
+    removePortal(camp, CAMP_PORTAL);
+    putObject(camp, CAMP_PORTAL, contentKey(kind));
+    teleportHero(camp, { columnIndex: 7, rowIndex: 5 });
+    return travelRun(camp);
+  }
+
+  it('REQ-GATE-052 a gate with a price takes it once', () => {
+    const run = campBeside('paid-portal');
+    run.progress.knowledge.current = 5;
+
+    const { progress, events } = arrived(enter(run, CAMP_PORTAL));
+
+    expect(progress.knowledge.current).toBe(2);
+    expect(events.filter(({ type }) => type === 'WILL_SPENT')).toMatchObject([
+      { payload: { amount: 3, balanceAfter: 2 } },
+    ]);
+    expect(run.progress.knowledge.current).toBe(5);
+  });
+
+  it('REQ-GATE-052 too little Will is refused and moves nobody', () => {
+    const run = campBeside('paid-portal');
+    run.progress.knowledge.current = 2;
+
+    expect(refusal(enter(run, CAMP_PORTAL))).toBe('INSUFFICIENT_WILL');
+    expect(run.progress.knowledge.current).toBe(2);
+    expect(game.placedOn(HERO)).toBe(camp.map.id);
+  });
+
+  it('REQ-GATE-052 a gate that needs another tool offers the hand nothing and refuses it', () => {
+    const run = campBeside('keyed-portal');
+    const { tokens } = projectWorldSnapshot(camp, 'PLAYER', []);
+
+    expect(tokens.find(({ kind }) => kind === 'keyed-portal')?.options).toEqual([]);
+    expect(refusal(enter(run, CAMP_PORTAL))).toBe('INVALID_ACTION');
+  });
+});
+
+describe('REQ-GATE-054 a placed gate keeps its own target', () => {
+  const overrides = { transitionBoard: 'silesia-north', transitionCrossesDimension: true };
+  const targetOf = (token: THexobject) => transitionContractOf(token);
+
+  it('REQ-GATE-054 the target survives the factory, a save and a load', () => {
+    const placed = HexObjectFactory.create('gate:1', 'homeland-gate', overrides);
+    const loaded = hydrateToken(JSON.parse(JSON.stringify(placed)) as THexobject);
+
+    for (const token of [placed, loaded])
+      expect(targetOf(token)).toMatchObject({
+        to: { source: 'BOARD', board: 'silesia-north' },
+        crossesDimension: true,
+      });
+    expect(targetOf(HexObjectFactory.create('gate:2', 'homeland-gate'))).toMatchObject({
+      to: { board: 'silesia' },
+    });
+  });
+
+  it('REQ-GATE-054 the hero arrives on the board of the placed gate', () => {
+    const north = createServerWorldWithoutHero(
+      'silesia-north',
+      'north',
+      'seed',
+      HERO,
+      NO_GEAR,
+      game,
+    );
+    const back = { columnIndex: 8, rowIndex: 8 };
+    const place = (world: ServerWorld, at: IHexCoordinates, token: THexobject) =>
+      game.croupier.restoreToken(world.map, at, token);
+    place(north, back, HexObjectFactory.create('gate:back', 'camping-entrance'));
+    removePortal(camp, CAMP_PORTAL);
+    place(camp, CAMP_PORTAL, HexObjectFactory.create('gate:out', 'homeland-gate', overrides));
+    teleportHero(camp, { columnIndex: 7, rowIndex: 5 });
+    const run = travelRun(camp);
+    const loadStored: TravelRun['loadStored'] = (key) =>
+      key === 'silesia-north' ? north : run.loadStored(key);
+
+    const { destination } = arrived(enter({ ...run, loadStored }, CAMP_PORTAL));
+
+    expect(destination).toBe(north);
+    expect(hexDistance(heroCellOf(north)!, back)).toBe(1);
   });
 });
 

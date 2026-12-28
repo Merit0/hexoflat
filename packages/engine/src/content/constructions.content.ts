@@ -95,6 +95,7 @@ export const CONSTRUCTION_CONTENT = {
     actions: {
       [EHexActionType.ENTER]: { label: 'Enter', requiredTool: HEXOBJECT_KEYS.HAND, willCost: 0 },
     },
+    enter: { type: 'HERO_PORTAL' },
   },
   ...DELVE_CONSTRUCTION_CONTENT,
 

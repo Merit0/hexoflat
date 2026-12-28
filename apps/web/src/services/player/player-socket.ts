@@ -25,7 +25,7 @@ export interface PlayerCommandResponse {
 }
 
 export interface WorldCommandResponse extends PlayerCommandResponse {
-  cellOptions?: ClientWorldSnapshot['cellOptions'];
+  toolUses?: ClientWorldSnapshot['toolUses'];
   tokenEvents?: ClientTokenEvent[];
   revealed: Extract<ClientCellView, { kind: 'revealed' }>[];
   effects: { kind: string; [field: string]: unknown }[];

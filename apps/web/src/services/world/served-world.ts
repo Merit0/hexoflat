@@ -1,6 +1,3 @@
-import { cellCoordinatesSchema } from '@hexoflat/engine/world/server-world';
-import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
-import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
 import { routeToLocation } from '@/services/world/location-navigator';
 import { InvalidWorldResponseError } from '@/services/inventory/world-command-result';
 import { DELVE_LOCATION } from '@hexoflat/engine/registry/location-key';
@@ -8,12 +5,13 @@ import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-c
 import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
 import type { WorldWalk } from '@hexoflat/engine/world/server-world';
-import type { Interaction } from '@hexoflat/engine/token-interaction/interact';
+import type { Interaction } from '@hexoflat/engine/token-interaction/interaction-options';
 import {
   InvalidBoardSnapshotError,
   parseBoardSnapshot,
   type BoardSnapshot,
 } from './board-snapshot';
+import { animatePortalArrival, animatePortalEntry } from './portal-animation';
 import { fetchWorldDocument } from '@/services/player/world-cache';
 import {
   ensurePresence,
@@ -73,15 +71,6 @@ type WalkPlayback = (
   apply: () => WalkDestination,
 ) => Promise<WalkDestination>;
 let playWalk: WalkPlayback | undefined;
-type PortalPlayback = (board: BoardSnapshot, target: string | IHexCoordinates) => Promise<void>;
-let playPortal: PortalPlayback | undefined;
-
-export function registerPortalPlayback(play: PortalPlayback) {
-  playPortal = play;
-  return () => {
-    if (playPortal === play) playPortal = undefined;
-  };
-}
 
 export function registerWalkPlayback(play: WalkPlayback): () => void {
   playWalk = play;
@@ -121,18 +110,8 @@ export async function walkOnServerWorld(
       ? { kind: 'refused', ok: false, code: result.code, moved: false, at: result.at }
       : refusedStep(result.code);
   }
-  const exit = result.events.find((event) => event.type === 'HERO_PORTAL_CROSSED');
-  if (
-    !result.replayed &&
-    result.travel &&
-    type === 'WORLD_INTERACT' &&
-    payload.action === EHexActionType.ENTER &&
-    board.tokens.some(
-      (token) =>
-        token.id === payload.targetId && token.kind === HEXOBJECT_KEYS.HERO_PORTAL_ENDPOINT,
-    )
-  ) {
-    await playPortal?.(board, payload.targetId);
+  if (type === 'WORLD_INTERACT') {
+    await animatePortalEntry(board, payload, result);
     if (!at.heldBoard()) {
       keepStaleAnswer(result);
       return refusedStep(MAP_MISMATCH);
@@ -145,10 +124,9 @@ export async function walkOnServerWorld(
   if (playback && (destination ? heldLocationKey() !== destination : !at.heldBoard())) {
     return refusedStep(MAP_MISMATCH);
   }
-  if (destination) await routeToLocation(destination);
-  if (destination && !result.replayed && exit && result.travel) {
-    const cell = cellCoordinatesSchema.parse(exit.payload);
-    await playPortal?.(parseBoardSnapshot(result.travel.world), cell);
+  if (destination) {
+    await routeToLocation(destination);
+    await animatePortalArrival(result);
   }
   if (result.replayed) return { kind: 'applied', ok: true, moved: false, ambush: null };
   const ambushed = result.events.some((event) => event.type === 'AMBUSH');

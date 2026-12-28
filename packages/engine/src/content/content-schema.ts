@@ -24,6 +24,7 @@ export const actionDestinationSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('WORLD'), transition: TransitionContractSchema.optional() }),
   z.object({ type: z.literal('QUEST'), mapKey: z.literal(TREASURE_SEEKER_MAP_KEY) }),
   z.object({ type: z.literal('BATTLE') }),
+  z.strictObject({ type: z.literal('HERO_PORTAL') }),
 ]);
 
 export type ActionDestination = z.infer<typeof actionDestinationSchema>;
@@ -42,6 +43,7 @@ const enterSchema = z.discriminatedUnion('type', [
     type: z.literal('WORLD'),
     transition: TransitionContractSchema.optional(),
   }),
+  z.strictObject({ type: z.literal('HERO_PORTAL') }),
 ]);
 
 const healSchema = z.object({
@@ -324,6 +326,6 @@ export interface IHexobjectMeta {
     weightKG?: number;
   };
   yields?: THexYields;
-  enter?: { type: 'WORLD'; transition?: TransitionContract };
+  enter?: { type: 'WORLD'; transition?: TransitionContract } | { type: 'HERO_PORTAL' };
   heal?: { amountPerTick: number; radius?: number };
 }

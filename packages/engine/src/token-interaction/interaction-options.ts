@@ -1,3 +1,4 @@
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { getMeta } from '../content/content-accessors';
 import { contentKey } from '../content/content-keys';
 import type { THeroToolKey } from '../content/equipment.content';
@@ -33,8 +34,20 @@ export function interactionOptions(
   const target = getMeta(contentKey(targetKind));
   return slotTokens.flatMap(({ id, kind }) =>
     analyseInteraction(
-      { capabilities: getToolCapabilities(contentKey(kind) as THeroToolKey) },
+      { kind, capabilities: getToolCapabilities(contentKey(kind) as THeroToolKey) },
       target,
     ).map((action) => ({ toolId: id, action })),
   );
 }
+
+export interface TokenInteraction extends InteractionOption {
+  readonly targetId: string;
+}
+
+export interface ToolUse {
+  readonly action: 'USE';
+  readonly toolId: string;
+  readonly at: IHexCoordinates;
+}
+
+export type Interaction = TokenInteraction | ToolUse;

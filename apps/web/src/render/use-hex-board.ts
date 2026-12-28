@@ -1,7 +1,8 @@
 import { MapRegistry } from '@hexoflat/engine/registry/world-map-registry';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
-import { registerPortalPlayback, registerWalkPlayback } from '@/services/world/served-world';
+import { registerPortalAnimation } from '@/services/world/portal-animation';
+import { registerWalkPlayback } from '@/services/world/served-world';
 import {
   nextTick,
   onBeforeUnmount,
@@ -135,7 +136,7 @@ export function useHexBoard(opts: UseHexBoardOptions) {
       },
       { immediate: true },
     );
-    const unregisterPortal = registerPortalPlayback(async (source, target) => {
+    const unregisterPortal = registerPortalAnimation(async (source, target) => {
       await nextTick();
       const hero = heroTokenOn(source);
       if (!hero || cancelled || source.boardId !== displayedBoardId) return;

@@ -167,7 +167,7 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
           clearInterval(timer);
           resolve();
         }
-      }, 20);
+      }, 21);
     });
     expect(codes).toContain('RATE_LIMITED');
   });
@@ -371,12 +371,12 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
   });
 
   it.each([
-    ['inventory', 5, 409, 'SAVE_FORMAT_UNSUPPORTED'],
-    ['inventory', 7, 409, 'SAVE_FORMAT_UNSUPPORTED'],
-    ['inventory', 6, 500, 'SAVE_DOCUMENT_INVALID'],
-    ['progress', 18, 409, 'SAVE_FORMAT_UNSUPPORTED'],
-    ['progress', 21, 409, 'SAVE_FORMAT_UNSUPPORTED'],
-    ['progress', 20, 500, 'SAVE_DOCUMENT_INVALID'],
+    ['inventory', 6, 409, 'SAVE_FORMAT_UNSUPPORTED'],
+    ['inventory', 8, 409, 'SAVE_FORMAT_UNSUPPORTED'],
+    ['inventory', 7, 500, 'SAVE_DOCUMENT_INVALID'],
+    ['progress', 20, 409, 'SAVE_FORMAT_UNSUPPORTED'],
+    ['progress', 22, 409, 'SAVE_FORMAT_UNSUPPORTED'],
+    ['progress', 21, 500, 'SAVE_DOCUMENT_INVALID'],
   ] as const)(
     'REQ-SAVE-12 HTTP and socket reject unusable %s v%s',
     async (kind, schemaVersion, status, code) => {
@@ -454,7 +454,7 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
       .select()
       .from(heroAggregates)
       .where(and(eq(heroAggregates.heroId, heroId), eq(heroAggregates.kind, 'progress')));
-    expect(row.schemaVersion).toBe(20);
+    expect(row.schemaVersion).toBe(21);
     expect((row.serverState as { rngSeed?: string }).rngSeed).toMatch(/^[0-9a-f]{32}$/);
     const entered = await app.get(WorldService).execute(userId, {
       commandId: randomUUID(),

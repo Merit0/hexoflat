@@ -6,15 +6,15 @@ import { analyseInteraction } from './analyse-interaction';
 const PORTAL = { actions: { [EHexActionType.ENTER]: {} } };
 
 describe('REQ-GATE-011 the common actions of two token types', () => {
-  it('REQ-RETURN-012 USE belongs to the scroll on an empty cell only', () => {
-    const scroll = { actions: { [EHexActionType.USE]: {} } };
-    expect(analyseInteraction(scroll, null)).toEqual(['USE']);
-    expect(analyseInteraction(scroll, PORTAL)).toEqual([]);
-    expect(analyseInteraction({ capabilities: { canEnter: true } }, null)).toEqual([]);
-  });
-
   it('REQ-GATE-011 a tool that can enter and a target with ENTER share ENTER', () => {
     expect(analyseInteraction({ capabilities: { canEnter: true } }, PORTAL)).toEqual(['ENTER']);
+  });
+
+  it('REQ-GATE-052 a target that names its tool accepts only that tool', () => {
+    const gate = { actions: { [EHexActionType.ENTER]: { requiredTool: 'key' } } };
+    const enters = { capabilities: { canEnter: true } };
+    expect(analyseInteraction({ ...enters, kind: 'key' }, gate)).toEqual(['ENTER']);
+    expect(analyseInteraction({ ...enters, kind: 'hand' }, gate)).toEqual([]);
   });
 
   it('REQ-GATE-011 no kind except the hand has canEnter', () => {

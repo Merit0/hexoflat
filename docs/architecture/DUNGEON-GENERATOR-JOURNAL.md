@@ -6,6 +6,8 @@
 | Дата | Фаза | Результат | Відхилення | Борги |
 | --- | --- | --- | --- | --- |
 | 26.12.2026 | PF-3b, PF-3a | Рушій перевіряє обидва розміщення до запису. Очищення прибирає вцілілі кінці та звільняє пару. | API повертає активну дошку навіть за втрати другого кінця. | — |
+| 28.12.2026 | GATE-RULES | Усі входи йдуть через одну перевірку: маршрут, інструмент, ціна. Брама зберігає власну ціль у токені. Контент без зворотної брами, з двома брамами на одну дошку чи з брамою не на своїй дошці не завантажується. | ENTER без Волі лишається з банером (рішення Олега). | — |
+| 28.12.2026 | HERO-PORTAL-FIX | Втрачена печера закриває портал героя, а сувій діє сам на себе: `{ toolId, at }`. Сервер дає `toolUses`: вільні місця або причину відмови. | Таймер API прибрано: портал закриває команда вебу за годинником сервера. Інвентар v7, прогрес v21. | — |
 | 26.12.2026 | HERO-PORTAL-TTL | Пара зникає через 5 хвилин після OPEN або при виході з табору. API зберігає зміни за подіями токенів. | Сервер і браузер використовують `WORLD_EXPIRE_PORTAL`. | Після перезапуску API таймер відновлюється при завантаженні дошки. |
 | 26.12.2026 | HERO-PORTAL-KEY | Токени обох кінців мають ключ `hero-portal-endpoint`. Рука дає тільки ENTER. Пара зникає після повернення або іншого переходу. | Зміни обох кінців фіксує Croupier. | — |
 | 26.12.2026 | HERO-PORTAL-AUDIT | Предмет отримав ключ `hero-portal`. Модуль порталу визначає дії для пари й оминає ізольовані гекси табору. | OPEN читає лише потрібну другу дошку. | Старі збереження з `return-scroll` потребують скидання. |
@@ -309,6 +311,8 @@
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- TOKEN-FIX: `DRAWN_TOKEN_KINDS` (`world/enabled-token-kinds.ts`) is the one line that switches all portals in code; the player's choice is `SWITCH_PORTALS`. The layout rule and the hero start cell rule live once, in `withTokensLaidOut` (`world/token-layout.ts`), and tests call it too (REQ-GATE-034, 038).
+- PORTAL-3: `packages/engine/src/token-interaction/` holds the whole path from two tokens to the result: `analyse-interaction.ts` (two token types → common actions), `interaction-options.ts` (options for the snapshot), `interact.ts` (checks `WORLD_INTERACT` and picks the action), `enter-portal.ts` (the only portal logic). `world/change-board.ts` is the shared end of every board change; `travel.ts` knows only the board edge and dungeon gates. ESLint lets the analyser import only `enums/hex-action-type.ts` and closes `token-interaction/` to `content/` and `boards/`; a new portal type is content data plus one entry in `PORTAL_KINDS` (REQ-GATE-033).
 - PORTAL-2: `WORLD_INTERACT { toolId, targetId, action }` takes the hero through the two portals to a free cell beside the portal back; `WORLD_TRAVEL` gates serve only dungeon gates, and `WORLD_ACTION` has no `ENTER`. Each token of a snapshot carries its `options` (REQ-GATE-010..012, 015, 020..027, 032).
 - PORTAL-1: `homeland-gate` and `camping-entrance` stand as tokens and block their cells. `world/token-layout.ts` lists the tokens of a drawing for any kind, `withTokensLaidOut` there gives the list to the Croupier each time the API opens a board, and drawn tokens are never saved. A portal revealed by a step shows after a reload (REQ-GATE-004, 032, 034, 038).
 - TOOL-12: the ring closes when the slot its token came from no longer holds that token, a swap included. The one rule is in `use-map-tool-ring.ts`; `tool-ring/` knows no slots (REQ-TOOL-67).

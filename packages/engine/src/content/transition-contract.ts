@@ -49,14 +49,8 @@ export type TransitionOverrides = z.infer<typeof TransitionOverridesSchema>;
 
 export function withTransitionOverrides(
   contract: TransitionContract,
-  overrides: Record<string, unknown> | undefined,
+  { transitionBoard, transitionCrossesDimension }: TransitionOverrides = {},
 ): TransitionContract {
-  const parsed = TransitionOverridesSchema.safeParse({
-    transitionBoard: overrides?.transitionBoard,
-    transitionCrossesDimension: overrides?.transitionCrossesDimension,
-  });
-  if (!parsed.success) return contract;
-  const { transitionBoard, transitionCrossesDimension } = parsed.data;
   return {
     ...contract,
     ...(transitionBoard && contract.to.source === 'BOARD'

@@ -22,7 +22,7 @@ import type { THeroToolKey } from '../../content/equipment.content';
 import type { THexobjectKey } from '../../registry/hexobjects-registry';
 import { HEXOBJECT_KEYS } from '../../registry/hexobjects-registry';
 import type { SkillId } from '../../skills/skill-content';
-import { getPortalSkillId, type SkillRanks } from '../../skills/skill-rules';
+import { getPortalSkillId } from '../../skills/skill-rules';
 import { resolveInventoryView } from './traits-resolver';
 import { EHexActionType } from '../../enums/hex-action-type';
 import { strikeHeartsOf, toolActionOf } from '../../tokens/tool-action';
@@ -75,7 +75,6 @@ export interface ItemTooltipOptions {
   equipped?: boolean;
   compareWith?: THexobjectKey;
   amount?: number;
-  skills?: SkillRanks;
   teleport?: boolean;
 }
 

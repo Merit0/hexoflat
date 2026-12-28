@@ -72,7 +72,7 @@ describe.skipIf(!dbAvailable)('item tokens in stored heroes (real Postgres)', ()
     return state;
   }
 
-  it('REQ-SAVE-23 rejects a legacy token inside inventory v6', async () => {
+  it('REQ-SAVE-23 rejects a legacy token inside inventory v7', async () => {
     const { userId, heroId } = await kit.newPlayer();
     const inventory = await inventoryOf(userId, heroId);
     const made = createTokenFactory().createUnique('last-verdict', {
@@ -139,7 +139,7 @@ describe.skipIf(!dbAvailable)('item tokens in stored heroes (real Postgres)', ()
         .select()
         .from(heroAggregates)
         .where(and(eq(heroAggregates.heroId, heroId), eq(heroAggregates.kind, 'inventory')));
-      expect(row.schemaVersion).toBe(6);
+      expect(row.schemaVersion).toBe(7);
       expect((row.state as InventoryState).bag[10]!.token).toEqual(loaded.equip.weapon!.token);
 
       const reloaded = await inventoryOf(userId, heroId);

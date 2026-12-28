@@ -1,4 +1,4 @@
-import type { THexobject } from '../abstraction/hexobject-abstraction';
+import { EHexobjectGroup, type THexobject } from '../abstraction/hexobject-abstraction';
 import { withTransitionOverrides, type TransitionContract } from '../content/transition-contract';
 import { EHexActionType } from '../enums/hex-action-type';
 import { DELVE_LOCATION } from '../registry/location-key';
@@ -10,11 +10,11 @@ import { tokenOn } from '../world/token-commands';
 
 export function transitionContractOf(
   object: THexobject | null | undefined,
-  overrides?: Record<string, unknown>,
 ): TransitionContract | null {
   const destination = objectActionDestination(object, EHexActionType.ENTER);
   if (destination?.type !== 'WORLD' || !destination.transition) return null;
-  return withTransitionOverrides(destination.transition, overrides);
+  const placed = object?.groupType === EHexobjectGroup.CONSTRUCTION ? object.construction : {};
+  return withTransitionOverrides(destination.transition, placed);
 }
 
 export function tileTransitionContract(

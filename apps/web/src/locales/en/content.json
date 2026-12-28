@@ -8,6 +8,9 @@
     "portal": {
       "enter": {
         "tableRule": "Lay your hand on the portal and choose ENTER. Put the hero on any free cell next to the portal back."
+      },
+      "heroPortal": {
+        "tableRule": "Spend one scroll and its Will price and lay two portal discs: one next to the hero, one in the camp. Remove both after the return, another crossing or five minutes."
       }
     },
     "dimension": {

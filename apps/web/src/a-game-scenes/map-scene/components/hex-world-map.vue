@@ -51,6 +51,7 @@ import { useUserStore } from '@/stores/user-store';
 import { useOverlayStore } from '@/stores/overlay-store';
 import { installTestHooks, uninstallTestHooks } from '@/e2e/test-hooks';
 import { createTestApi } from '@/e2e/create-test-api';
+import { useHeroPortalExpiry } from '@/composables/use-hero-portal-expiry';
 import { useMapToolRing } from '@/composables/use-map-tool-ring';
 import { usePresenceRoute } from '@/composables/use-presence-route';
 import { IDENTITY_CAMERA } from '@/render/board-camera';
@@ -76,6 +77,7 @@ const DevBoardPanel =
 const { sceneLayoutStyle } = useGameLayout();
 useKnowledgeChallenge();
 useMapToolRing();
+useHeroPortalExpiry();
 usePresenceRoute(() => props.locationKey);
 onMounted(() => {
   worldStore.bootstrapWorld();

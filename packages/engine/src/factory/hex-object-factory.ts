@@ -63,11 +63,12 @@ export class HexObjectFactory {
     )
       obj.construction.isLocked = overrides.isLocked;
 
-    if (
-      obj.groupType === EHexobjectGroup.CONSTRUCTION &&
-      typeof overrides.delveProfileId === 'string'
-    ) {
-      obj.construction.delveProfileId = overrides.delveProfileId;
+    if (obj.groupType === EHexobjectGroup.CONSTRUCTION) {
+      const { delveProfileId, transitionBoard, transitionCrossesDimension } = overrides;
+      if (typeof delveProfileId === 'string') obj.construction.delveProfileId = delveProfileId;
+      if (typeof transitionBoard === 'string') obj.construction.transitionBoard = transitionBoard;
+      if (transitionCrossesDimension === true)
+        obj.construction.transitionCrossesDimension = transitionCrossesDimension;
     }
   }
 }

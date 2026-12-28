@@ -86,7 +86,7 @@ export const WORLD_COMMAND_SCHEMAS = {
         z.strictObject({
           ...onMap,
           toolId: tokenId,
-          cell: coordinates.strict(),
+          at: coordinates.strict(),
           action: z.literal('USE'),
         }),
       ]),

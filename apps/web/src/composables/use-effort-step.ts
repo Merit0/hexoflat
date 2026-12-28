@@ -3,11 +3,8 @@ import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-c
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { i18n } from '@/i18n';
 import { effortChallenge } from '@/services/effort/effort-projection';
-import {
-  announceConfirmedStep,
-  isStepConflict,
-  showStepRefusal,
-} from '@/services/hero-movement/land-step';
+import { announceConfirmedStep } from '@/services/hero-movement/land-step';
+import { isStepConflict, showRefusal } from '@/services/world/refusal-messages';
 import { useHeroStore } from '@/stores/hero-store';
 import { useBannerMessageStore } from '@/stores/banner-message-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
@@ -24,7 +21,7 @@ export function closeEffortStep(): void {
 function refuse(code: string | undefined): void {
   if (isStepConflict(code)) return;
   closeEffortStep();
-  showStepRefusal(code);
+  showRefusal(code);
 }
 
 export async function askEffortStep(at: IHexCoordinates): Promise<void> {

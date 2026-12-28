@@ -8,7 +8,12 @@ import type * as Catalogue from './board-catalogue';
 import { staticRecipe } from './recipes/static-recipe';
 import type { StaticBoardDrawing } from './schemas';
 import { CAMPING_BOARD } from './static/camping';
-import { FIXTURE_BOARD, FIXTURE_DRAWING, FIXTURE_GATE_AT } from './transition-fixtures';
+import {
+  FIXTURE_BOARD,
+  FIXTURE_DRAWING,
+  FIXTURE_GATE_AT,
+  contentWithGateBack,
+} from './transition-fixtures';
 
 export const FIXTURE_TOKEN_KEY = 'test-heaven-gate';
 export const FIXTURE_TOKEN_LETTER = 'Y';
@@ -45,7 +50,7 @@ export function contentWithFixtureToken(
   content: TContentCatalogue,
   entry: TContentEntry = FIXTURE_TOKEN_ENTRY,
 ): TContentCatalogue {
-  return { ...content, [FIXTURE_TOKEN_KEY]: entry } as TContentCatalogue;
+  return { ...contentWithGateBack(content), [FIXTURE_TOKEN_KEY]: entry } as TContentCatalogue;
 }
 
 export function campWithFixtureToken(): StaticBoardDrawing {

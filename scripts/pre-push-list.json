@@ -162,12 +162,17 @@
       "name": "portal",
       "engine": [
         "src/aggregates/switch-portals.test.ts",
+        "src/aggregates/switch-teleport.test.ts",
+        "src/world/recover-lost-level.test.ts",
+        "src/hero-portal/interaction.test.ts",
         "src/content/boards/laid-tokens.test.ts",
         "src/world/token-layout.test.ts"
       ],
       "api": [],
       "web": [
         "src/components/overlays/settings-overlay.test.ts",
+        "src/composables/use-hero-portal-expiry.test.ts",
+        "src/token-interaction/use-take-out-tool.test.ts",
         "src/token-interaction/use-token-interaction.test.ts"
       ],
       "e2e": {

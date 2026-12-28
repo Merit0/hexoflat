@@ -1426,7 +1426,9 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
         "willCost": 0,
       },
     },
-    "enter": undefined,
+    "enter": {
+      "type": "HERO_PORTAL",
+    },
     "heal": undefined,
     "key": "hero-portal-endpoint",
     "subtitle": "Way home",

@@ -90,16 +90,6 @@ describe('resolveItemTooltip Will price of use', () => {
       will: 10,
       skillId: 'a_teleport',
     });
-    expect(
-      resolveItemTooltip(HEXOBJECT_KEYS.HERO_PORTAL, {
-        teleport: true,
-        skills: { a_teleport: 10 },
-      }).use,
-    ).toEqual({
-      kind: 'cost',
-      will: 10,
-      skillId: 'a_teleport',
-    });
   });
 
   it('REQ-RETURN-002 marks the Hero Portal as locked when teleport is disabled', () => {

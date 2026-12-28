@@ -18,7 +18,7 @@ import { NO_GEAR } from '@hexoflat/engine/world/hero-sight-test-setup';
 import { tokenCellOf, tokensOnBoard } from '@hexoflat/engine/world/token-commands';
 import type { ClientWorldSnapshot } from '@hexoflat/engine/world/server-world';
 import { commandJournal, expeditionBlobs } from '../db/schema';
-import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
+import { loadAggregates, loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
 import {
   ensureExpedition,
   readServerDocument,
@@ -123,7 +123,6 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
     world = new WorldService(kit.db, kit.heroes);
   });
   afterEach(() => {
-    world.onModuleDestroy();
     vi.restoreAllMocks();
     vi.unstubAllEnvs();
     for (const kind of enabled) kinds.add(kind);
@@ -300,6 +299,10 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
     return state;
   }
 
+  function firstPlaceOf({ toolUses }: ClientWorldSnapshot) {
+    return toolUses?.flatMap((use) => ('places' in use ? use.places : [])).at(0);
+  }
+
   async function readyToOpenPortal() {
     const player = await heroBeside(CAMP);
     const { userId, heroId } = player;
@@ -343,9 +346,8 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
     });
     expect(toggled.result).toBe('applied');
     const before = await served(userId, heroId);
-    const cell = before.cellOptions![0].cell;
-    const open = () =>
-      send(player, 'WORLD_INTERACT', { action: 'USE', toolId: heroId + ':0', cell });
+    const at = firstPlaceOf(before);
+    const open = () => send(player, 'WORLD_INTERACT', { action: 'USE', toolId: heroId + ':0', at });
     return { player, open };
   }
 
@@ -400,24 +402,55 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
     const restored = await served(userId, heroId);
     expect(restored.portalExpiry).toBeUndefined();
     expect(restored.tokens.some(({ id }) => id === origin.id)).toBe(false);
-    expect(restored.cellOptions?.length).toBeGreaterThan(0);
+    expect(firstPlaceOf(restored)).toBeDefined();
     expect((await progressOf(userId, heroId)).state).toMatchObject({ knowledge: { current: 40 } });
   });
 
-  it('REQ-RETURN-025 the server expires the pair without another player command', async () => {
-    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
-    try {
-      const { player } = await openedPortal();
-      const execute = vi.spyOn(world, 'execute');
-      await vi.advanceTimersByTimeAsync(299_999);
-      expect(execute).not.toHaveBeenCalled();
-      await vi.advanceTimersByTimeAsync(1);
-      await vi.waitFor(() => expect(execute).toHaveBeenCalledOnce());
-      await expect(execute.mock.results[0].value).resolves.toMatchObject({ result: 'applied' });
-      expect((await served(player.userId, player.heroId)).portalExpiry).toBeUndefined();
-    } finally {
-      vi.useRealTimers();
-    }
+  it('REQ-RETURN-025 a pair left past its deadline stays shut until the first command closes it', async () => {
+    const { player, origin, hand } = await openedPortal();
+    const { userId, heroId } = player;
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 3_600_000);
+    expect((await served(userId, heroId)).portalExpiry).toEqual({
+      originId: origin.id,
+      remainingMs: 0,
+    });
+    const entry = { action: 'ENTER', targetId: origin.id, toolId: hand };
+    expect(await send(player, 'WORLD_INTERACT', entry)).toMatchObject({ code: 'PORTAL_EXPIRED' });
+    const closed = await send(player, 'WORLD_EXPIRE_PORTAL', { originId: origin.id });
+    expect(closed.result).toBe('applied');
+    expect((await served(userId, heroId)).portalExpiry).toBeUndefined();
+  });
+
+  it('REQ-RETURN-030 a lost cave closes the pair that was opened inside it', async () => {
+    const { player } = await readyToOpenPortal();
+    const { userId, heroId, expeditionId, boardId } = player;
+    const surface = await readStoredWorld(
+      kit.db,
+      expeditionId,
+      (await served(userId, heroId)).boardId,
+    );
+    await storeHeroOn(kit.db, { heroId, expeditionId }, surface, CAVES[0].beside);
+    const [entrance] = await servedAt(player, CAVES[0]);
+    const entry = { action: 'ENTER', targetId: entrance.id, toolId: heroId + ':hand:shield' };
+    expect((await send(player, 'WORLD_INTERACT', entry)).result).toBe('applied');
+    const cave = await served(userId, heroId);
+    const use = { action: 'USE', toolId: heroId + ':0', at: firstPlaceOf(cave) };
+    expect((await send(player, 'WORLD_INTERACT', use)).result).toBe('applied');
+    const isPairOnCamp = async () =>
+      tokensOnBoard((await readStoredWorld(kit.db, expeditionId, boardId)).map).some(
+        ({ hexobjectKey }) => hexobjectKey === 'hero-portal-endpoint',
+      );
+    const isPairHeld = async () =>
+      (await loadAggregates(kit.db, heroId, ['progress'])).progress!.state.heroPortal !== undefined;
+    expect([await isPairOnCamp(), await isPairHeld()]).toEqual([true, true]);
+
+    await kit.db.transaction((tx) =>
+      worldDocuments.deleteWorldDocuments(tx, expeditionId, [cave.boardId]),
+    );
+    await world.recoverLostBoard(userId, heroId);
+
+    expect((await served(userId, heroId)).locationKey).toBe('camping');
+    expect([await isPairOnCamp(), await isPairHeld()]).toEqual([false, false]);
   });
 
   it('REQ-RETURN-023 expires the pair in storage on the server clock', async () => {

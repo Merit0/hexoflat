@@ -1,6 +1,3 @@
-import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import { enterHeroPortal } from '../hero-portal/interaction';
-import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { EHexActionType } from '../enums/hex-action-type';
 import type HexMapModel from '../map/models/hex-map-model';
 import { toolsOf } from '../tools/hero-tools';
@@ -13,14 +10,7 @@ import { tokenCellOf, tokenOnBoard } from '../world/token-commands';
 import type { TravelOutcome, TravelRun } from '../world/travel-types';
 import { worldBattleOpen } from '../world/world-commands';
 import { enterTarget } from './enter-effects';
-import { interactionOptions, slotTokensOf, type InteractionOption } from './interaction-options';
-
-export interface TokenInteraction extends InteractionOption {
-  readonly targetId: string;
-}
-
-export type Interaction =
-  TokenInteraction | { action: 'USE'; toolId: string; cell: IHexCoordinates };
+import { interactionOptions, slotTokensOf, type TokenInteraction } from './interaction-options';
 
 function visibleToken(map: HexMapModel, id: string) {
   const token = tokenOnBoard(map, id);
@@ -45,9 +35,7 @@ export function interact(
     return refuse('INVALID_ACTION');
   switch (action) {
     case EHexActionType.ENTER:
-      if (target.kind === HEXOBJECT_KEYS.HERO_PORTAL_ENDPOINT)
-        return enterHeroPortal(run, heroAt, targetId);
-      return enterTarget(run, heroAt, target.cell);
+      return enterTarget(run, heroAt, { id: targetId, cell: target.cell });
     default:
       return assertNever(action);
   }

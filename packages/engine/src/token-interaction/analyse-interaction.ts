@@ -9,23 +9,21 @@ const CAPABILITY_FOR = {
 type Capability = (typeof CAPABILITY_FOR)[TokenAction];
 
 export interface ToolType {
+  readonly kind?: string;
   readonly capabilities?: Readonly<Partial<Record<Capability, boolean>>>;
-  readonly actions?: Readonly<Partial<Record<EHexActionType.USE, unknown>>>;
 }
 
 export interface TargetType {
-  readonly actions?: Readonly<Partial<Record<TokenAction, unknown>>>;
+  readonly actions?: Readonly<Partial<Record<TokenAction, { readonly requiredTool?: string }>>>;
 }
 
-export function analyseInteraction(tool: ToolType, target: null): readonly 'USE'[];
-export function analyseInteraction(tool: ToolType, target: TargetType): readonly TokenAction[];
 export function analyseInteraction(
-  { capabilities, actions }: ToolType,
-  target: TargetType | null,
-): readonly (TokenAction | 'USE')[] {
-  if (!target) return actions?.[EHexActionType.USE] !== undefined ? [EHexActionType.USE] : [];
-  return TOKEN_ACTIONS.filter(
-    (action) =>
-      capabilities?.[CAPABILITY_FOR[action]] === true && target.actions?.[action] !== undefined,
-  );
+  { kind, capabilities }: ToolType,
+  target: TargetType,
+): readonly TokenAction[] {
+  return TOKEN_ACTIONS.filter((action) => {
+    const offered = target.actions?.[action];
+    if (!offered || capabilities?.[CAPABILITY_FOR[action]] !== true) return false;
+    return offered.requiredTool === undefined || offered.requiredTool === kind;
+  });
 }

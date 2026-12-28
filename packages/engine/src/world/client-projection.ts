@@ -1,5 +1,5 @@
 import type { ProgressState } from '../aggregates/progress-state';
-import { cellOptions, portalOptions } from '../hero-portal/options';
+import { portalOptions, toolUsesOf } from '../hero-portal/options';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { boardKeepsFog, type FogBoard } from './board-fog';
 import type { ClientEngagement, Engagement } from '../squads/engagement';
@@ -117,12 +117,12 @@ function withOptions(
   tools: readonly ActorTool[],
   handItems: HandItems,
   mapId: string,
-  pair?: ProgressState['returnPair'],
+  heroPortal?: ProgressState['heroPortal'],
 ): ClientTokenView[] {
   const slotTokens = slotTokensOf(tools, handItems);
   return tokens.map((token) => {
     const options = interactionOptions(token.kind, slotTokens);
-    return { ...token, options: portalOptions(token, mapId, pair, options) };
+    return { ...token, options: portalOptions(token, mapId, heroPortal, options) };
   });
 }
 
@@ -145,7 +145,7 @@ export function revealedTokensOf(
   const tokens = visibleTokensOf(map, board).filter(({ coordinates }) =>
     revealed.has(coordinateKey(coordinates)),
   );
-  return withOptions(tokens, actorToolsOn(map), handItems, map.id, progress?.returnPair);
+  return withOptions(tokens, actorToolsOn(map), handItems, map.id, progress?.heroPortal);
 }
 
 export function projectWorldForClient(world: ServerWorld, view: BoardView) {
@@ -187,8 +187,8 @@ export function projectWorldSnapshot(
     projected.tools,
     handItems,
     world.map.id,
-    progress?.returnPair,
+    progress?.heroPortal,
   );
-  const options = progress ? cellOptions(world, progress, handItems) : [];
-  return { ...projected, tokens, reach, ...(options.length ? { cellOptions: options } : {}) };
+  const toolUses = progress ? toolUsesOf(world, progress, handItems) : [];
+  return { ...projected, tokens, reach, ...(toolUses.length ? { toolUses } : {}) };
 }

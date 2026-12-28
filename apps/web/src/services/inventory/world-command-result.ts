@@ -35,7 +35,7 @@ interface WorldCommandProjection {
   tokenEvents?: WorldCommandResponse['tokenEvents'];
   revealed: WorldCommandResponse['revealed'];
   revealedTokens?: ClientTokenView[];
-  cellOptions?: WorldCommandResponse['cellOptions'];
+  toolUses?: WorldCommandResponse['toolUses'];
   hero: WorldCommandResponse['hero'];
   events: DomainEvent[];
   effects: WorldEffect[];
@@ -78,7 +78,7 @@ const worldProjectionSchema = revealedCellsResponseSchema.extend({
     .nullable(),
   engagement: clientWorldSnapshotSchema.shape.engagement.optional(),
   revealedTokens: clientWorldSnapshotSchema.shape.tokens.optional(),
-  cellOptions: clientWorldSnapshotSchema.shape.cellOptions,
+  toolUses: clientWorldSnapshotSchema.shape.toolUses,
   walk: worldWalkSchema.optional(),
   at: cellCoordinatesSchema.optional(),
   reach: worldReachSchema.optional(),
@@ -105,7 +105,7 @@ export function worldResultOf(response: IncomingWorldResponse, mapId?: string): 
   const projection = worldProjectionSchema.safeParse({
     revealed: response.revealed,
     revealedTokens: response.revealedTokens,
-    cellOptions: response.cellOptions,
+    toolUses: response.toolUses,
     reach: response.reach,
     hero: response.hero,
     engagement: response.engagement,
@@ -151,7 +151,7 @@ export function worldResultOf(response: IncomingWorldResponse, mapId?: string): 
 const playerReachSchema = revealedCellsResponseSchema.extend({
   reach: worldReachSchema,
   revealedTokens: worldProjectionSchema.shape.revealedTokens,
-  cellOptions: worldProjectionSchema.shape.cellOptions,
+  toolUses: worldProjectionSchema.shape.toolUses,
 });
 export type PlayerReachListener = (update: HeldBoardUpdate) => void;
 
@@ -180,7 +180,7 @@ export function publishPlayerReach(
   const revealedTokens = 'revealedTokens' in response ? response.revealedTokens : undefined;
   const projection = playerReachSchema.safeParse({
     reach: response.reach,
-    cellOptions: 'cellOptions' in response ? response.cellOptions : undefined,
+    toolUses: 'toolUses' in response ? response.toolUses : undefined,
     revealed,
     revealedTokens,
   });
