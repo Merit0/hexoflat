@@ -11,7 +11,7 @@ import { tokenOnBoard } from '../world/token-commands';
 import type { TravelRun } from '../world/travel-types';
 import type { WorldRun } from '../world/world-commands';
 import { HERO } from '../world/drawn-token-test-setup';
-import { interact, takeToken } from './interact';
+import { actOnToken, interact } from './interact';
 
 export const HAND = `${HERO}:hand:weapon`;
 export const SCHEME = 'silesia-cave-north';
@@ -35,7 +35,7 @@ export function travelRun(world: ServerWorld, overrides: Partial<WorldRun> = {})
 }
 
 export const take = (run: WorldRun, targetId: string, toolId = HAND) =>
-  takeToken(run, { toolId, targetId, action: EHexActionType.TAKE });
+  actOnToken(run, { toolId, targetId, action: EHexActionType.TAKE });
 export const enter = (run: TravelRun, targetId: string) =>
   interact(run, { toolId: HAND, targetId, action: EHexActionType.ENTER });
 

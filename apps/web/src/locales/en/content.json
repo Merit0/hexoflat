@@ -17,6 +17,9 @@
       "take": {
         "tableRule": "Lay your hand on an item token beside the hero, pay its Will price and put the token into the bag."
       },
+      "harvest": {
+        "tableRule": "Lay the axe or the pickaxe on the top resource token beside the hero, pay its Will price and turn it over: an empty back leaves the table, any other back stays."
+      },
       "activeFace": {
         "tableRule": "A token acts as the side that is face up, and it stays the same token in its stack."
       }

@@ -3,7 +3,7 @@ import { contentKey } from '@hexoflat/engine/content/content-keys';
 import { CONTENT } from '@hexoflat/engine/content/content-map';
 import type { TContentDefinition } from '@hexoflat/engine/content/content-schema';
 import type { TLightName } from '@hexoflat/engine/content/token-type-rules';
-import { TOKEN_ACTIONS, type TokenAction } from '@hexoflat/engine/enums/hex-action-type';
+import { HAND_ACTIONS, type HandAction } from '@hexoflat/engine/enums/hex-action-type';
 import type { THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { tokenTypeTextKey } from '@hexoflat/engine/tokens/factory/description-builder';
 import type { TIconName } from '@/components/gui/icons/item-icons';
@@ -16,7 +16,7 @@ export interface TokenCardTexts {
 }
 
 export interface TokenCardAction {
-  readonly id: TokenAction;
+  readonly id: HandAction;
   readonly label: string;
   readonly will: number;
 }
@@ -109,7 +109,7 @@ function statsOf(content: TContentDefinition, { t }: TokenCardTexts): TokenCardS
 }
 
 function actionsOf({ actions }: TContentDefinition, texts: TokenCardTexts): TokenCardAction[] {
-  return TOKEN_ACTIONS.flatMap((id) => {
+  return HAND_ACTIONS.flatMap((id) => {
     const action = actions?.[id];
     if (!action) return [];
     return [{ id, label: contentText(texts, action.label), will: action.willCost ?? 0 }];

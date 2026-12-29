@@ -6,6 +6,7 @@ import { DIMENSION_RULES } from '@hexoflat/engine/content/dimension-rules.conten
 import { enterPortalTableRule, heroPortalTableRule } from '@hexoflat/engine/content/portal.content';
 import {
   activeFaceTableRule,
+  harvestTokenTableRule,
   takeTokenTableRule,
 } from '@hexoflat/engine/content/token-rules.content';
 import { worldWalkTableRule } from '@hexoflat/engine/content/world-movement.content';
@@ -65,6 +66,7 @@ export function collectContentLocaleKeys(): string[] {
   keys.add(enterPortalTableRule);
   keys.add(heroPortalTableRule);
   keys.add(takeTokenTableRule);
+  keys.add(harvestTokenTableRule);
   keys.add(activeFaceTableRule);
 
   for (const key of tokenLocaleKeys()) keys.add(key);

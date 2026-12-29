@@ -48,8 +48,8 @@ import {
   enterDelveFixture,
   type WorldFinders,
 } from '@hexoflat/engine';
-import { interact, takeToken } from '@hexoflat/engine/token-interaction/interact';
-import type { TokenInteraction } from '@hexoflat/engine/token-interaction/interaction-options';
+import { actOnToken, interact } from '@hexoflat/engine/token-interaction/interact';
+import { isBoardInteraction } from '@hexoflat/engine/token-interaction/interaction-options';
 import { trackGameDay } from '@hexoflat/engine/game-day/game-day';
 import {
   CAMP_LOCATION,
@@ -277,12 +277,9 @@ function isCrossingCommand(command: WorldPlayerCommand): command is CrossingComm
   );
 }
 
-type TakeCommand = Extract<WorldPlayerCommand, { type: 'WORLD_INTERACT' }> & {
-  payload: TokenInteraction<EHexActionType.TAKE>;
-};
-
-function isTakeCommand(command: WorldPlayerCommand): command is TakeCommand {
-  return command.type === 'WORLD_INTERACT' && command.payload.action === EHexActionType.TAKE;
+function boardInteractionOf(command: WorldPlayerCommand) {
+  if (command.type !== 'WORLD_INTERACT' || !isBoardInteraction(command.payload)) return null;
+  return command.payload;
 }
 
 function everyDelveBlockedOn(locationKey: LocationKey): DelveAccessConfig {
@@ -364,6 +361,7 @@ function worldOutcomeOf(
   movement: ReturnType<typeof movementOf>,
   before: ProgressState,
 ): WorldOutcome {
+  const boardInteraction = boardInteractionOf(command);
   switch (movement.kind) {
     case 'walk':
     case 'preWalkRefusal':
@@ -380,8 +378,8 @@ function worldOutcomeOf(
           openHeroPortal({ ...run, ...finders }, command.payload),
           run.now,
         );
-      if (isTakeCommand(command))
-        return trackWorldProgress(before, takeToken(run, command.payload), run.now);
+      if (boardInteraction)
+        return trackWorldProgress(before, actOnToken(run, boardInteraction), run.now);
       return trackWorldProgress(before, worldActionOutcome(run, command), run.now);
     default:
       return assertNever(movement);
@@ -1080,7 +1078,7 @@ export class WorldService {
       engagement: projectEngagementForClient(outcome.world.engagement),
       hero,
       current: outcome,
-      ...(boards.length > 1 || command.type === 'WORLD_EXPIRE_PORTAL' || isTakeCommand(command)
+      ...(boards.length > 1 || command.type === 'WORLD_EXPIRE_PORTAL' || boardInteractionOf(command)
         ? {
             touched: boards.map((other) => ({
               locationKey: other.locationKey,

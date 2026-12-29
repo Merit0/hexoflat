@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { priceRangeSchema, type PriceRange } from '../dimensions/dimensions';
-import { EHexActionType } from '../enums/hex-action-type';
+import { TOOL_ACTIONS } from '../enums/hex-action-type';
 import { equipmentTypeFieldShape } from './equipment/equipment-keys';
 import {
   BASE_TOKEN_TYPES,
@@ -16,7 +16,6 @@ function distinct<T>(values: readonly T[]): boolean {
 
 export const ITEM_SLOTS = ['weapon', 'shield', 'any'] as const;
 export type TItemSlot = (typeof ITEM_SLOTS)[number];
-export const TOOL_ACTIONS = [EHexActionType.CUT, EHexActionType.MINE] as const;
 
 export const itemTypeDefinitionSchema = z.strictObject({
   key: itemTypeKeySchema,

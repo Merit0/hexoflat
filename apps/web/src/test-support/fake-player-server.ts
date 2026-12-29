@@ -30,7 +30,8 @@ import {
 } from './fake-world-builders';
 import { enterRefusal } from '@hexoflat/engine/world/enter-rule';
 import { WORLD_COMMAND_SCHEMAS } from '@hexoflat/engine/aggregates/world-player-commands';
-import { interact, takeToken } from '@hexoflat/engine/token-interaction/interact';
+import { actOnToken, interact } from '@hexoflat/engine/token-interaction/interact';
+import { isBoardInteraction } from '@hexoflat/engine/token-interaction/interaction-options';
 import { mapRefusal } from '@hexoflat/engine/world/map-guard';
 import { presenceOn } from '@hexoflat/engine/world/board-arrival';
 import { withTestHeroBack, teleportHero } from '@hexoflat/engine/world/hero-presence-test-setup';
@@ -295,6 +296,7 @@ function handleWorld(envelope: PlayerEnvelope) {
     type === 'WORLD_INTERACT'
       ? WORLD_COMMAND_SCHEMAS.WORLD_INTERACT.parse(command).payload
       : undefined;
+  const boardAction = interaction && isBoardInteraction(interaction) ? interaction : undefined;
   const travel =
     type === 'WORLD_TRAVEL'
       ? travelWorld(travelRun, payload.via)
@@ -317,9 +319,7 @@ function handleWorld(envelope: PlayerEnvelope) {
           WORLD_COMMAND_SCHEMAS.WORLD_EXPIRE_PORTAL.parse(command).payload.originId,
         )
       : undefined) ??
-    (interaction?.action === EHexActionType.TAKE
-      ? takeToken(run, { ...interaction, action: interaction.action })
-      : undefined) ??
+    (boardAction ? actOnToken(run, boardAction) : undefined) ??
     (interaction?.action === EHexActionType.USE
       ? openHeroPortal(travelRun, interaction)
       : undefined) ??
@@ -354,9 +354,7 @@ function handleWorld(envelope: PlayerEnvelope) {
   saveFakeWorld(outcome.world, outcome);
   return {
     ...base,
-    ...(boards.length > 1 ||
-    type === 'WORLD_EXPIRE_PORTAL' ||
-    interaction?.action === EHexActionType.TAKE
+    ...(boards.length > 1 || type === 'WORLD_EXPIRE_PORTAL' || boardAction
       ? { touched: boards.map(fixtureWorldDocument) }
       : {}),
     walk,

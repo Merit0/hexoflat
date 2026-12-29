@@ -1,7 +1,7 @@
 import { EHexCollision, EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { availableInDimension } from '../dimensions/availability';
 import { EDimension } from '../dimensions/dimensions';
-import { EHexActionType, TOKEN_ACTIONS, type TokenAction } from '../enums/hex-action-type';
+import { EHexActionType, HAND_ACTIONS, type HandAction } from '../enums/hex-action-type';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { assertNever } from '../utils/assert-never';
 import { isCollectible } from './collectible';
@@ -17,7 +17,7 @@ export type BackKindFailureCode =
   | 'BACK_FOREIGN_DIMENSION'
   | 'BACK_BLOCKS_OPEN_FRONT';
 
-function canPlay(kind: TContentDefinition, action: TokenAction): boolean {
+function canPlay(kind: TContentDefinition, action: HandAction): boolean {
   const { groupType, actions, enter } = kind;
   switch (action) {
     case EHexActionType.ENTER:
@@ -51,7 +51,7 @@ export function backKindFailures(
   if (backKind === front.hexobjectKey) return ['BACK_IS_ITSELF'];
   const back = content[backKind];
   if (back.twoSided) return ['BACK_IS_TWO_SIDED'];
-  const offered = TOKEN_ACTIONS.filter((action) => back.actions?.[action]);
+  const offered = HAND_ACTIONS.filter((action) => back.actions?.[action]);
   const rules: readonly (readonly [BackKindFailureCode, boolean])[] = [
     ['BACK_HAS_NO_ACTION', offered.length === 0],
     ['BACK_ACTION_UNSUPPORTED', offered.some((action) => !canPlay(back, action))],

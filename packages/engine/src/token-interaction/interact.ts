@@ -1,7 +1,8 @@
-import type { EHexActionType } from '../enums/hex-action-type';
+import { EHexActionType } from '../enums/hex-action-type';
 import type HexMapModel from '../map/models/hex-map-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { toolsOf } from '../tools/hero-tools';
+import { assertNever } from '../utils/assert-never';
 import { hexDistance } from '../utils/hex-utils';
 import { activeBehaviorOf } from '../world/active-behavior';
 import { refuse } from '../world/change-board';
@@ -11,7 +12,13 @@ import { isCovered, tokenCellOf, tokenOnBoard } from '../world/token-commands';
 import type { GateTarget, TravelOutcome, TravelRefusal, TravelRun } from '../world/travel-types';
 import { worldBattleOpen, type WorldOutcome, type WorldRun } from '../world/world-commands';
 import { enterTarget } from './enter-effects';
-import { interactionOptions, slotTokensOf, type TokenInteraction } from './interaction-options';
+import { harvestTarget } from './harvest-token';
+import {
+  interactionOptions,
+  slotTokensOf,
+  type BoardAction,
+  type TokenInteraction,
+} from './interaction-options';
 import { takeTarget } from './take-token';
 
 interface AllowedInteraction {
@@ -56,10 +63,20 @@ export function interact(
   return allowed.ok ? enterTarget(run, allowed.heroAt, allowed.target) : allowed;
 }
 
-export function takeToken(
+export function actOnToken(
   run: WorldRun,
-  interaction: TokenInteraction<EHexActionType.TAKE>,
+  interaction: TokenInteraction<BoardAction>,
 ): WorldOutcome {
   const allowed = allowedInteraction(run, interaction);
-  return allowed.ok ? takeTarget(run, allowed.target) : allowed;
+  if (!allowed.ok) return allowed;
+  const { action } = interaction;
+  switch (action) {
+    case EHexActionType.TAKE:
+      return takeTarget(run, allowed.target);
+    case EHexActionType.CUT:
+    case EHexActionType.MINE:
+      return harvestTarget(run, allowed.target, action);
+    default:
+      return assertNever(action);
+  }
 }
