@@ -96,6 +96,19 @@ describe('the token layer', () => {
     expect(treeRoot.position).toMatchObject(pixelsOf(tree.coordinates));
   });
 
+  it('REQ-TS-029 a turned token is drawn as the kind it shows', () => {
+    const portal = '/hex-assets/hex-constructs/heaven/heaven-portal/heaven-portal.png';
+    layer.syncTokens([{ ...tree, face: 'FRONT' }]);
+    const front = drawn()[0];
+    expect(getTexture).not.toHaveBeenCalledWith(portal);
+
+    layer.syncTokens([{ ...tree, face: 'BACK', activeKind: 'heaven-portal' }]);
+
+    expect(getTexture).toHaveBeenCalledWith(portal);
+    expect(drawn()).toHaveLength(1);
+    expect(drawn()[0]).not.toBe(front);
+  });
+
   it('REQ-TF-079 draws one node for each rock of a stack and drops only the removed one', () => {
     const rocks = ['', '#1', '#2', '#3', '#4'].map((slot) => ({
       ...tree,

@@ -67,6 +67,16 @@ describe('REQ-HEAVEN-006 the hero goes through the vortex of the heaven portal',
     expect(play.mock.calls).toEqual([[home, FAR]]);
   });
 
+  it('REQ-TS-029 a vortex on the back of a token takes the hero in', async () => {
+    const north = boardWith('tree');
+    const gate = { ...north.tokens[1], face: 'BACK', activeKind: 'heaven-portal' };
+    const turned = { ...north, tokens: [north.tokens[0], gate] } as BoardSnapshot;
+
+    await animatePortalEntry(turned, ENTER, crossing(north));
+
+    expect(play.mock.calls).toEqual([[turned, 'gate']]);
+  });
+
   it.each([
     ['a gate without a vortex', 'homeland-gate', {}],
     ['a replayed answer', 'heaven-portal', { replayed: true }],

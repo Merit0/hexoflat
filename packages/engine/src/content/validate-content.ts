@@ -10,6 +10,7 @@ import { questContentFailures } from '../quests/quests.content';
 import { seekerCardFailures } from '../quests/seeker-content';
 import { tokenContentFailures, uniqueContentFailures } from './validate-tokens';
 import { equipmentContentFailures } from './validate-equipment';
+import { backFaceFailures } from './validate-two-sided';
 import { STATIC_DRAWINGS, type StaticBoardDrawing } from './boards';
 import { validateBoardContent } from './boards/validate-board-content';
 import { legendLetterConflicts } from './boards/drawing-legend';
@@ -20,6 +21,7 @@ export function validateContent(drawings: readonly StaticBoardDrawing[] = STATIC
   validateBoardContent(drawings);
   const failures: string[] = tokenTypeFailures().map(formatTokenTypeFailure);
 
+  failures.push(...backFaceFailures());
   failures.push(...traderFailures(TRADERS));
   failures.push(...lootContentFailures());
   failures.push(...questContentFailures(ALL_QUEST_DEFINITIONS));

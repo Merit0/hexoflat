@@ -112,6 +112,10 @@ export function stackLimitOf(key: THexobjectKey): number {
   return CONTENT[key]?.stack?.max ?? 1;
 }
 
+export function backKindOf(key: THexobjectKey): THexobjectKey | null {
+  return CONTENT[key]?.twoSided?.back.hexobjectKey ?? null;
+}
+
 export function getTags(key: THexobjectKey): readonly ObjectTag[] {
   return CONTENT[key]?.tags ?? [];
 }

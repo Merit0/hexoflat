@@ -16,7 +16,7 @@ import { MapRegistry, type LocationKey } from '../registry/world-map-registry';
 import type { RandomNumberGenerator } from '../utils/random';
 import { tileTransitionContract, transitionNamedBoard } from '../map/transition-contract-of';
 import { freeCellNearObject } from './token-cells';
-import { boardCellsWithTokens, tokenOn } from './token-commands';
+import { boardCellsWithTokens, behaviorOn } from './token-commands';
 
 export function findEntryHex(
   map: HexMapModel | null,
@@ -32,7 +32,7 @@ export function findEntryHex(
         return !!contract && transitionNamedBoard(contract) === fromLocation;
       })
     : undefined;
-  const returnGate = returnTile ? tokenOn(map, returnTile)?.hexobjectKey : undefined;
+  const returnGate = returnTile ? behaviorOn(map, returnTile)?.hexobjectKey : undefined;
   const byReturn = returnGate ? freeCellNearObject(board, returnGate, random) : null;
   if (byReturn) return byReturn;
   const entryKey = MapRegistry.get(locationKey).entryHexobjectKey;

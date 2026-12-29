@@ -61,6 +61,7 @@ import { useOverlayStore } from '@/stores/overlay-store';
 import BoardOverlayLayer from '@/components/gui/board/board-overlay-layer.vue';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
+import { shownKindOf } from '@hexoflat/engine/world/server-world';
 import { useToolRing } from '@/tool-ring/tool-ring';
 import { useToolRingInput } from '@/tool-ring/use-tool-ring-input';
 import ToolHexTile from '@/tool-ring/tool-hex-tile.vue';
@@ -102,7 +103,7 @@ const cardTexts: TokenCardTexts = {
   te: (key) => i18n.te(key),
 };
 const hoveredCard = computed(
-  () => hoveredToken.value && tokenCardOf(hoveredToken.value.kind, cardTexts),
+  () => hoveredToken.value && tokenCardOf(shownKindOf(hoveredToken.value), cardTexts),
 );
 const handSlots = useHandSlots();
 const shownSprite = computed(() => {

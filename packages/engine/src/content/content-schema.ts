@@ -84,6 +84,10 @@ const tokenPlacementSchema = z.strictObject({
 
 const tokenStackSchema = z.strictObject({ max: z.number().int().positive() });
 
+const twoSidedSchema = z.strictObject({
+  back: z.strictObject({ type: z.literal('TOKEN'), hexobjectKey: hexobjectKeySchema }),
+});
+
 const baseContentFields = {
   hexobjectKey: hexobjectKeySchema,
   dimension: dimensionSchema,
@@ -94,7 +98,7 @@ const baseContentFields = {
   actorStands: z.boolean().optional(),
   placement: tokenPlacementSchema.optional(),
   stack: tokenStackSchema.optional(),
-  twoSided: z.literal(true).optional(),
+  twoSided: twoSidedSchema.optional(),
   spritePath: z.string().optional(),
   remainsSpritePath: z.string().optional(),
   alwaysVisible: z.boolean().optional(),

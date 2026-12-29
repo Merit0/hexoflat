@@ -1,4 +1,5 @@
 import type { THexobject } from '../abstraction/hexobject-abstraction';
+import { backKindOf } from '../content/content-accessors';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
@@ -188,8 +189,9 @@ export class Croupier {
     token: THexobject,
     above: readonly THexobject[] = [],
   ): Admission {
-    if (!this.enabledTokenKinds.has(token.hexobjectKey))
-      return { kind: 'REFUSED', tokenKind: token.hexobjectKey };
+    const kinds = [token.hexobjectKey, backKindOf(token.hexobjectKey)];
+    const disabled = kinds.find((kind) => kind !== null && !this.enabledTokenKinds.has(kind));
+    if (disabled) return { kind: 'REFUSED', tokenKind: disabled };
     const registry = registryOf(board);
     if (registry.get(token.id)) return { kind: 'REFUSED', code: 'TOKEN_ID_TAKEN' };
     const checked = initialTokenState(token);

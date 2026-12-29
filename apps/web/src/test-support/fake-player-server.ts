@@ -30,7 +30,7 @@ import {
 } from './fake-world-builders';
 import { enterRefusal } from '@hexoflat/engine/world/enter-rule';
 import { WORLD_COMMAND_SCHEMAS } from '@hexoflat/engine/aggregates/world-player-commands';
-import { interact } from '@hexoflat/engine/token-interaction/interact';
+import { interact, takeToken } from '@hexoflat/engine/token-interaction/interact';
 import { mapRefusal } from '@hexoflat/engine/world/map-guard';
 import { presenceOn } from '@hexoflat/engine/world/board-arrival';
 import { withTestHeroBack, teleportHero } from '@hexoflat/engine/world/hero-presence-test-setup';
@@ -299,7 +299,7 @@ function handleWorld(envelope: PlayerEnvelope) {
     type === 'WORLD_TRAVEL'
       ? travelWorld(travelRun, payload.via)
       : interaction?.action === EHexActionType.ENTER
-        ? interact(travelRun, interaction)
+        ? interact(travelRun, { ...interaction, action: interaction.action })
         : undefined;
   if (travel) return travelFake(base, run.world, travel);
   const { revealCount } = explorerOf(run.world.map);
@@ -317,7 +317,10 @@ function handleWorld(envelope: PlayerEnvelope) {
           WORLD_COMMAND_SCHEMAS.WORLD_EXPIRE_PORTAL.parse(command).payload.originId,
         )
       : undefined) ??
-    (interaction && interaction.action !== EHexActionType.ENTER
+    (interaction?.action === EHexActionType.TAKE
+      ? takeToken(run, { ...interaction, action: interaction.action })
+      : undefined) ??
+    (interaction?.action === EHexActionType.USE
       ? openHeroPortal(travelRun, interaction)
       : undefined) ??
     (type === 'REQUEST_EFFORT_STEP' ? requestEffortStep(run, payload.target) : undefined);
@@ -351,7 +354,9 @@ function handleWorld(envelope: PlayerEnvelope) {
   saveFakeWorld(outcome.world, outcome);
   return {
     ...base,
-    ...(boards.length > 1 || type === 'WORLD_EXPIRE_PORTAL'
+    ...(boards.length > 1 ||
+    type === 'WORLD_EXPIRE_PORTAL' ||
+    interaction?.action === EHexActionType.TAKE
       ? { touched: boards.map(fixtureWorldDocument) }
       : {}),
     walk,

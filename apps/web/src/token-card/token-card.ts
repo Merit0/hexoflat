@@ -3,11 +3,8 @@ import { contentKey } from '@hexoflat/engine/content/content-keys';
 import { CONTENT } from '@hexoflat/engine/content/content-map';
 import type { TContentDefinition } from '@hexoflat/engine/content/content-schema';
 import type { TLightName } from '@hexoflat/engine/content/token-type-rules';
+import { TOKEN_ACTIONS, type TokenAction } from '@hexoflat/engine/enums/hex-action-type';
 import type { THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
-import {
-  TOKEN_ACTIONS,
-  type TokenAction,
-} from '@hexoflat/engine/token-interaction/analyse-interaction';
 import { tokenTypeTextKey } from '@hexoflat/engine/tokens/factory/description-builder';
 import type { TIconName } from '@/components/gui/icons/item-icons';
 import { getObjectLightName, getObjectTokenType, LIGHT_NAME_COLOR } from '@/render/light';

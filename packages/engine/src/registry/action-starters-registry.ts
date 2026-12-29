@@ -6,7 +6,7 @@ import type { IActionContext } from '../abstraction/abstract-action';
 import { HEXOBJECT_KEYS } from './hexobjects-registry';
 import { THeroToolKey } from '../content/equipment.content';
 import { objectActionDestination } from '../map/object-transition';
-import { tokenOn } from '../world/token-commands';
+import { behaviorOn } from '../world/token-commands';
 
 export type StartResult = { ok: true; endsAt: number } | { ok: false; message: string };
 
@@ -47,7 +47,7 @@ export const ACTION_STARTERS: Partial<Record<EHexActionType, ActionStarter>> = {
     if (worldStore.combatActive)
       return { ok: false, message: 'Cannot leave the map during combat!' };
 
-    const key = tokenOn(ctx.map, tile)?.hexobjectKey;
+    const key = behaviorOn(ctx.map, tile)?.hexobjectKey;
     if (!key) return { ok: false, message: 'No object to enter!' };
 
     const meta = getMeta(key);
@@ -58,7 +58,7 @@ export const ACTION_STARTERS: Partial<Record<EHexActionType, ActionStarter>> = {
       return { ok: false, message: `Need a tool: ${requiredToolKey}` };
     }
 
-    const target = objectActionDestination(tokenOn(ctx.map, tile), EHexActionType.ENTER);
+    const target = objectActionDestination(behaviorOn(ctx.map, tile), EHexActionType.ENTER);
     if (!target) return { ok: false, message: 'No training today!' };
 
     const cap = getToolCapabilities(tool);

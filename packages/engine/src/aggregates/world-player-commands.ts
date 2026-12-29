@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { EHexActionType } from '../enums/hex-action-type';
 import { LOCATION_KEYS } from '../registry/location-key';
-import { TOKEN_ACTIONS } from '../token-interaction/analyse-interaction';
+import { TOKEN_ACTIONS } from '../enums/hex-action-type';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 
 const coordinates = z.object({

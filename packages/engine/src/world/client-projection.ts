@@ -1,3 +1,4 @@
+import type { THexobject } from '../abstraction/hexobject-abstraction';
 import type { ProgressState } from '../aggregates/progress-state';
 import { portalOptions, toolUsesOf } from '../hero-portal/options';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
@@ -15,11 +16,12 @@ import {
   type HandItems,
 } from '../token-interaction/interaction-options';
 import { coordinateKey } from '../utils/hex-utils';
+import { activeBehaviorOf } from './active-behavior';
 import { explorerOf } from './game-boards';
 import { isHeroToken } from './hero-presence';
 import { isCovered, tokensOnBoard } from './token-commands';
 import { TokenRegistry } from './token-registry';
-import { worldDropContext } from './server-world';
+import { shownKindOf, worldDropContext } from './server-world';
 
 export type ProjectedBoard = 'FOGGED' | 'UNFOGGED';
 
@@ -93,6 +95,12 @@ function isCellShown(map: HexMapModel, at: IHexCoordinates, board: ProjectedBoar
   return board === 'UNFOGGED' || explorerOf(map).isExplored(at);
 }
 
+function faceViewOf(token: THexobject): Pick<ClientTokenView, 'face' | 'activeKind'> {
+  if (!token.twoSided) return {};
+  const { activeFace: face } = token.twoSided;
+  return face === 'BACK' ? { face, activeKind: activeBehaviorOf(token).hexobjectKey } : { face };
+}
+
 export function visibleTokensOf(
   map: HexMapModel,
   board: ProjectedBoard,
@@ -104,11 +112,11 @@ export function visibleTokensOf(
       registry
         .stackAt(map, coordinates)
         .filter(({ concealed }) => !concealed)
-        .map(({ id, hexobjectKey, twoSided }) => ({
-          id,
-          kind: hexobjectKey,
+        .map((token) => ({
+          id: token.id,
+          kind: token.hexobjectKey,
           coordinates: { ...coordinates },
-          ...(twoSided ? { face: twoSided.activeFace } : {}),
+          ...faceViewOf(token),
         })),
     );
 }
@@ -123,8 +131,12 @@ function withOptions(
   const slotTokens = slotTokensOf(tools, handItems);
   return tokens.map((token) => {
     if (isCovered(map, token.id)) return { ...token, options: [] };
-    const options = interactionOptions(token.kind, slotTokens);
-    return { ...token, options: portalOptions(token, map.id, heroPortal, options) };
+    const kind = shownKindOf(token);
+    const options = interactionOptions(kind, slotTokens);
+    return {
+      ...token,
+      options: portalOptions({ id: token.id, kind }, map.id, heroPortal, options),
+    };
   });
 }
 

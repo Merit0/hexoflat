@@ -23,6 +23,7 @@ import {
   tokenAt,
   TREE,
 } from './drawn-token-test-setup';
+import type * as EnabledTokenKinds from './enabled-token-kinds';
 import { exploreCells, hideCells } from './exploration-test-setup';
 import { croupierOf, GameBoards } from './game-boards';
 import { testBoard, testGame } from './game-boards-test-setup';
@@ -42,11 +43,14 @@ vi.mock('../content/content-map', async (importOriginal) => {
   const { contentWithTwoSides } = await import('./two-sided-test-setup');
   return { ...original, CONTENT: contentWithTwoSides(original.CONTENT) };
 });
+vi.mock('./enabled-token-kinds', async (importOriginal) => {
+  const { kindsWithItems } = await import('./two-sided-test-setup');
+  return kindsWithItems(await importOriginal<typeof EnabledTokenKinds>());
+});
 
 const AT = parseCoordinateKey('1:1');
 const ONE_SIDED = 'chest';
-const FLIPPED_BACK = { kind: 'FLIPPED', face: 'BACK' };
-const FLIPPED_FRONT = { kind: 'FLIPPED', face: 'FRONT' };
+const [FLIPPED_BACK, FLIPPED_FRONT] = ['BACK', 'FRONT'].map((face) => ({ kind: 'FLIPPED', face }));
 const refused = (code: string) => ({ kind: 'REFUSED', code });
 
 const token = (id: string, kind: string): THexobject =>
@@ -91,14 +95,12 @@ describe('REQ-TS-001 REQ-TS-002 a kind declares its second side', () => {
     expect(token('chest', ONE_SIDED)).not.toHaveProperty('twoSided');
   });
 
-  it('REQ-TS-002 the declaration is true or absent, and a hero has none', () => {
-    expect([true, undefined].map((value) => declares('tree', value))).toEqual([true, true]);
-    expect([false, {}, 'BACK'].map((value) => declares('tree', value))).toEqual([
-      false,
-      false,
-      false,
-    ]);
-    expect(declares('hero', true)).toBe(false);
+  it('REQ-TS-002 REQ-TS-017 the declaration names the back or is absent, and a hero has none', () => {
+    const back = { type: 'TOKEN', hexobjectKey: 'coins' };
+    expect([{ back }, undefined].map((value) => declares('tree', value))).toEqual([true, true]);
+    const wrong = [true, false, {}, 'coins', { back: 'coins' }, { back, front: back }];
+    expect(wrong.map((value) => declares('tree', value))).toEqual(wrong.map(() => false));
+    expect(declares('hero', { back })).toBe(false);
   });
 
   it.each(['tree', 'rock', EGG])('REQ-TS-003 REQ-TS-015 a new %s shows its front', (kind) => {
@@ -397,16 +399,16 @@ describe('REQ-TS-014 the client sees only the active face', () => {
   const sent = (world: ReturnType<typeof silesia>, id: string) =>
     projectWorldForClient(world, 'PLAYER').tokens.find((held) => held.id === id);
 
-  it('REQ-TS-014 a two-sided token sends its face and a one-sided one sends none', () => {
+  it('REQ-TS-014 REQ-TS-029 a turned token sends its face and what it shows', () => {
     const world = silesia();
     exploreCells(world.map, parseCoordinateKey(TREE));
-    const at = parseCoordinateKey(TREE);
-    const tree = { id: idAt(TREE), kind: 'tree', coordinates: at };
-    expect(sent(world, idAt(TREE))).toEqual({ ...tree, face: 'FRONT' });
+    const id = idAt(TREE);
+    const tree = { id, kind: 'tree', coordinates: parseCoordinateKey(TREE) };
+    expect(sent(world, id)).toEqual({ ...tree, face: 'FRONT' });
 
     flipToken(world.map, idAt(TREE));
 
-    expect(sent(world, idAt(TREE))).toEqual({ ...tree, face: 'BACK' });
+    expect(sent(world, id)).toEqual({ ...tree, face: 'BACK', activeKind: 'cave-entrance' });
     expect(sent(world, HERO)).not.toHaveProperty('face');
     const snapshot = projectWorldSnapshot(world, 'PLAYER', []);
     expect(clientWorldSnapshotSchema.parse(snapshot)).toEqual(snapshot);

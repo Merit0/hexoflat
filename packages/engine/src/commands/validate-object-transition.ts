@@ -10,7 +10,7 @@ import { isSquadAction } from '../squads/apply-squad';
 import type { HexEngineState } from './apply-command';
 import type { StartHexActionCommand } from './hex-engine-commands';
 import type { DomainEvent } from './types';
-import { tokenOn } from '../world/token-commands';
+import { behaviorOn } from '../world/token-commands';
 
 export function transitionRejection(
   state: HexEngineState,
@@ -18,7 +18,7 @@ export function transitionRejection(
   input: StartHexActionCommand['payload'],
 ): DomainEvent[] | null {
   const { coordinates, actionType, toolKey, heroId } = input;
-  if (!objectActionDestination(tokenOn(state.map, tile), actionType)) return null;
+  if (!objectActionDestination(behaviorOn(state.map, tile), actionType)) return null;
   const blocked = objectTransitionRefusal(
     state.map,
     tile,

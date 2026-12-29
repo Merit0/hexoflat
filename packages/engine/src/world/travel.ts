@@ -44,7 +44,7 @@ import {
   type TransitionSource,
   type VisitCommand,
 } from './resolve-transition';
-import { boardCellsWithTokens, tokenOn } from './token-commands';
+import { boardCellsWithTokens, behaviorOn } from './token-commands';
 
 export type { TravelOutcome, TravelRun, TravelVia } from './travel-types';
 
@@ -143,7 +143,7 @@ function passGate(
     (candidate) => coordinateKey(candidate.coordinates) === coordinateKey(coordinates),
   );
   if (!tile || !explorerOf(world.map).isExplored(tile.coordinates)) return refuse('HIDDEN');
-  const gate = tokenOn(world.map, tile);
+  const gate = behaviorOn(world.map, tile);
   const enter = objectActionDestination(gate, EHexActionType.ENTER);
   if (!gate || enter?.type !== 'WORLD') return refuse('NOT_A_GATE');
   const blocked = objectTransitionRefusal(

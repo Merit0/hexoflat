@@ -5,6 +5,7 @@ import { CONTENT } from '../content/content-map';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
 import type { RandomNumberGenerator } from '../utils/random';
+import { activeBehaviorOf } from './active-behavior';
 import { actorMayStandOn } from './actor-stand';
 
 type StackLookup = (cell: BoardCell) => readonly THexobject[];
@@ -45,8 +46,9 @@ export function freeCellNearObject(
   hexobjectKey: string,
   random?: RandomNumberGenerator,
 ): IHexCoordinates | null {
-  const landmark = board.cells.find(
-    (cell) => visibleTokenAt(cell, board)?.hexobjectKey === hexobjectKey,
-  );
+  const landmark = board.cells.find((cell) => {
+    const token = visibleTokenAt(cell, board);
+    return !!token && activeBehaviorOf(token).hexobjectKey === hexobjectKey;
+  });
   return landmark ? freeCellNear(board, landmark.coordinates, random) : null;
 }

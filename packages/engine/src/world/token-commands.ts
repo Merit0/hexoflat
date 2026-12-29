@@ -1,4 +1,5 @@
 import { EHexobjectGroup, type THexobject } from '../abstraction/hexobject-abstraction';
+import { activeBehaviorOf } from './active-behavior';
 import type { ExploredCells } from './cell-entry';
 import { explorerOf } from './game-boards';
 import { TokenRegistry } from './token-registry';
@@ -17,6 +18,11 @@ function isObjectInSight(token: THexobject): boolean {
 export function tokenOn(map: HexMapModel, tile: TokenCell): THexobject | null {
   const stack = TokenRegistry.required(map).stackAt(map, tile.coordinates);
   return stack.findLast(isObjectInSight) ?? null;
+}
+
+export function behaviorOn(map: HexMapModel, tile: TokenCell): THexobject | null {
+  const token = tokenOn(map, tile);
+  return token && activeBehaviorOf(token);
 }
 
 export function visibleTokensOn(map: HexMapModel, tile: TokenCell): THexobject[] {

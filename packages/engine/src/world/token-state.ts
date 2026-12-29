@@ -7,7 +7,7 @@ import {
   type THexobjectPrototype,
 } from '../abstraction/hexobject-abstraction';
 import { containerStateSchema } from '../containers/container';
-import { getPrototype } from '../content/content-accessors';
+import { backKindOf, getPrototype } from '../content/content-accessors';
 import { isContentKey, TOKEN_UNKNOWN_KEY } from '../content/content-keys';
 import {
   constructionSchema,
@@ -23,12 +23,23 @@ import { squadInstanceSchema } from '../squads/squad-instance';
 import { itemTokenSchema } from '../tokens/token-schema';
 import { normalizeHealthValue } from '../utils/combat/health-format';
 
+const constructionState = constructionSchema
+  .pick({ integrity: true, isLocked: true })
+  .extend({ delveProfileId: z.string().min(1), ...TransitionOverridesSchema.shape })
+  .partial();
+
+const backStateSchema = z.strictObject({
+  construction: constructionState.omit({ isLocked: true }).strict(),
+});
+
 export const TOKEN_STATE = {
   quantity: z.number().int().min(1).optional(),
   container: containerStateSchema.optional(),
   token: itemTokenSchema.optional(),
   concealed: z.literal(true).optional(),
-  twoSided: z.strictObject({ activeFace: z.enum(TOKEN_FACES) }).optional(),
+  twoSided: z
+    .strictObject({ activeFace: z.enum(TOKEN_FACES), back: backStateSchema.optional() })
+    .optional(),
 };
 
 export const GROUP_STATE = {
@@ -45,10 +56,7 @@ export const GROUP_STATE = {
     })
     .partial(),
   [EHexobjectGroup.TOOL]: toolSchema.pick({ durability: true, durabilityMax: true }).partial(),
-  [EHexobjectGroup.CONSTRUCTION]: constructionSchema
-    .pick({ integrity: true, isLocked: true })
-    .extend({ delveProfileId: z.string().min(1), ...TransitionOverridesSchema.shape })
-    .partial(),
+  [EHexobjectGroup.CONSTRUCTION]: constructionState,
   [EHexobjectGroup.EQUIPMENT]: equipmentSchema
     .pick({ durability: true, durabilityMax: true })
     .partial(),
@@ -164,12 +172,19 @@ function unknownTokenFields(raw: unknown): string[] {
   return [...own, ...unknownFields(group, known).map((field) => `${groupType}.${field}`)];
 }
 
+function acceptsBackState(kind: THexobjectKey): boolean {
+  const backKind = backKindOf(kind);
+  return !!backKind && getPrototype(backKind).groupType === EHexobjectGroup.CONSTRUCTION;
+}
+
 function kindIssue(saved: SavedToken): string | null {
   const prototype = getPrototype(saved.hexobjectKey);
   if (prototype.groupType !== saved.groupType) return 'the group differs from the token kind';
   if (saved.token && saved.token.type !== saved.hexobjectKey)
     return 'the item token differs from the token kind';
   if (saved.twoSided && !prototype.twoSided) return 'a single-sided token has no active face';
+  if (saved.twoSided?.back && !acceptsBackState(saved.hexobjectKey))
+    return 'the back of this token kind keeps no state';
   if (saved.groupType !== EHexobjectGroup.CREATURE || !saved.creature) return null;
   const isSquad = prototype.groupType === EHexobjectGroup.CREATURE && !!prototype.creature.squad;
   const hasSquadState = Object.keys(squadInstanceSchema.shape).some(

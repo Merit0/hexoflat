@@ -9,7 +9,7 @@ import type { IHexCoordinates } from './interfaces/hex-tile-config-interface';
 import type { HexTileModel } from './models/hex-tile-model';
 import { hexDistance } from '../utils/hex-utils';
 import type HexMapModel from './models/hex-map-model';
-import { tokenOn } from '../world/token-commands';
+import { behaviorOn } from '../world/token-commands';
 
 export function objectActionDestination(
   object: THexobject | null | undefined,
@@ -57,7 +57,7 @@ export function objectTransitionRefusal(
   if (!explorerOf(map).isExplored(tile.coordinates)) return 'HIDDEN';
   const distance = hexDistance(hero, tile.coordinates);
   if (distance > 1 || (!allowStandingOnTarget && distance === 0)) return 'TOO_FAR';
-  const object = tokenOn(map, tile);
+  const object = behaviorOn(map, tile);
   if (!object || !objectActionDestination(object, action)) return 'INVALID_ACTION';
   return resolveActions(tool, object).some(
     (candidate) => String(candidate.actioType) === String(action),

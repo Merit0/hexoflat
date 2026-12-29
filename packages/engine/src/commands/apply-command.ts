@@ -40,7 +40,7 @@ import { applyConsumeItem, applyGrantItem, type IInventoryDraft } from '../inven
 import { isSquadAction, startSquadAction } from '../squads/apply-squad';
 import type { TokenSource } from '../tokens/game-tokens';
 import { type ContainerPrice } from '../containers';
-import { tokenOn } from '../world/token-commands';
+import { behaviorOn } from '../world/token-commands';
 
 export interface HexEngineLocation {
   locationKey: LocationKey;
@@ -247,7 +247,7 @@ function rejectedStart(
 }
 
 function actionCharge(state: HexEngineState, tile: HexTileModel, actionType: EHexActionType) {
-  const cost = actionWillCost(tokenOn(state.map, tile), actionType);
+  const cost = actionWillCost(behaviorOn(state.map, tile), actionType);
   if (cost <= 0) return 0;
   if (!state.knowledgeContext) return 0;
   return willZoneCharges(state.knowledgeContext) ? cost : 0;

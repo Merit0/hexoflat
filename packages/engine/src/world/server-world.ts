@@ -19,7 +19,7 @@ import {
 } from '../boards/board-descriptors';
 import { mapTierSchema } from '../tokens/token-keys';
 import { HAND_SLOTS } from '../tools/hero-tools';
-import { TOKEN_ACTIONS } from '../token-interaction/analyse-interaction';
+import { TOKEN_ACTIONS } from '../enums/hex-action-type';
 import type { BoardGeneration } from '../board-setup/pipeline/generation-diagnostics';
 import { sha256Hex } from '../utils/hash/sha256';
 import { deriveStream } from '../utils/random-seeded';
@@ -107,9 +107,14 @@ const clientTokenViewSchema = z.strictObject({
   kind: z.string().min(1),
   coordinates: cellCoordinatesSchema,
   face: z.enum(TOKEN_FACES).optional(),
+  activeKind: z.string().min(1).optional(),
   options: z.array(z.strictObject({ toolId: z.string().min(1), action: z.enum(TOKEN_ACTIONS) })),
 });
 export type ClientTokenView = Readonly<z.infer<typeof clientTokenViewSchema>>;
+
+export function shownKindOf({ kind, activeKind }: Pick<ClientTokenView, 'kind' | 'activeKind'>) {
+  return activeKind ?? kind;
+}
 
 const clientBoardDescriptorSchema = z.discriminatedUnion('kind', [
   staticBoardDescriptorSchema,

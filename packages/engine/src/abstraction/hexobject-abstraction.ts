@@ -43,8 +43,18 @@ interface IDurable {
 export const TOKEN_FACES = ['FRONT', 'BACK'] as const;
 export type TokenFace = (typeof TOKEN_FACES)[number];
 
+export interface IBackState {
+  construction: Partial<
+    Pick<
+      IConstruction,
+      'integrity' | 'delveProfileId' | 'transitionBoard' | 'transitionCrossesDimension'
+    >
+  >;
+}
+
 export interface ITwoSidedState {
   activeFace: TokenFace;
+  back?: IBackState;
 }
 
 export interface IBaseHexobject {

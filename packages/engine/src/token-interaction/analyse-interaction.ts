@@ -1,10 +1,9 @@
 import { EHexActionType } from '../enums/hex-action-type';
-
-export const TOKEN_ACTIONS = [EHexActionType.ENTER] as const;
-export type TokenAction = (typeof TOKEN_ACTIONS)[number];
+import { TOKEN_ACTIONS, type TokenAction } from '../enums/hex-action-type';
 
 const CAPABILITY_FOR = {
   [EHexActionType.ENTER]: 'canEnter',
+  [EHexActionType.TAKE]: 'canPickup',
 } as const satisfies Record<TokenAction, string>;
 type Capability = (typeof CAPABILITY_FOR)[TokenAction];
 

@@ -13,6 +13,14 @@
         "tableRule": "Spend one scroll and its Will price and lay two portal discs: one next to the hero, one in the camp. Remove both after the return, another crossing or five minutes."
       }
     },
+    "token": {
+      "take": {
+        "tableRule": "Lay your hand on an item token beside the hero, pay its Will price and put the token into the bag."
+      },
+      "activeFace": {
+        "tableRule": "A token acts as the side that is face up, and it stays the same token in its stack."
+      }
+    },
     "heavenPortal": {
       "title": "Heaven Gate",
       "subtitle": "Aurora",

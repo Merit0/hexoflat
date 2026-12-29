@@ -48,7 +48,8 @@ import {
   enterDelveFixture,
   type WorldFinders,
 } from '@hexoflat/engine';
-import { interact } from '@hexoflat/engine/token-interaction/interact';
+import { interact, takeToken } from '@hexoflat/engine/token-interaction/interact';
+import type { TokenInteraction } from '@hexoflat/engine/token-interaction/interaction-options';
 import { trackGameDay } from '@hexoflat/engine/game-day/game-day';
 import {
   CAMP_LOCATION,
@@ -276,6 +277,14 @@ function isCrossingCommand(command: WorldPlayerCommand): command is CrossingComm
   );
 }
 
+type TakeCommand = Extract<WorldPlayerCommand, { type: 'WORLD_INTERACT' }> & {
+  payload: TokenInteraction<EHexActionType.TAKE>;
+};
+
+function isTakeCommand(command: WorldPlayerCommand): command is TakeCommand {
+  return command.type === 'WORLD_INTERACT' && command.payload.action === EHexActionType.TAKE;
+}
+
 function everyDelveBlockedOn(locationKey: LocationKey): DelveAccessConfig {
   return { [locationKey]: { blocked: true, blockedEntrances: [] } };
 }
@@ -287,9 +296,11 @@ function crossingOutcome(run: TravelRun, command: CrossingCommand): TravelOutcom
         { ...run, delveAccess: everyDelveBlockedOn(run.world.locationKey) },
         command.payload.via,
       );
-    case 'WORLD_INTERACT':
-      if (command.payload.action !== EHexActionType.ENTER) throw new Error('INVALID_CROSSING');
-      return interact(run, command.payload);
+    case 'WORLD_INTERACT': {
+      const { payload } = command;
+      if (payload.action !== EHexActionType.ENTER) throw new Error('INVALID_CROSSING');
+      return interact(run, { ...payload, action: payload.action });
+    }
     default:
       return assertNever(command);
   }
@@ -321,7 +332,9 @@ function remoteMapIdFor(
         : heroPortal?.camp.mapId;
     }
     case 'WORLD_INTERACT':
-      return index.surface[homeOf(journeyOf(progress)).board];
+      return command.payload.action === EHexActionType.USE
+        ? index.surface[homeOf(journeyOf(progress)).board]
+        : undefined;
     default:
       return undefined;
   }
@@ -367,6 +380,8 @@ function worldOutcomeOf(
           openHeroPortal({ ...run, ...finders }, command.payload),
           run.now,
         );
+      if (isTakeCommand(command))
+        return trackWorldProgress(before, takeToken(run, command.payload), run.now);
       return trackWorldProgress(before, worldActionOutcome(run, command), run.now);
     default:
       return assertNever(movement);
@@ -1065,7 +1080,7 @@ export class WorldService {
       engagement: projectEngagementForClient(outcome.world.engagement),
       hero,
       current: outcome,
-      ...(boards.length > 1 || command.type === 'WORLD_EXPIRE_PORTAL'
+      ...(boards.length > 1 || command.type === 'WORLD_EXPIRE_PORTAL' || isTakeCommand(command)
         ? {
             touched: boards.map((other) => ({
               locationKey: other.locationKey,

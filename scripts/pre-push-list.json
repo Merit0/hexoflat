@@ -73,6 +73,9 @@
         "src/world/token-cells.test.ts",
         "src/world/token-commands.static.test.ts",
         "src/world/token-commands.test.ts",
+        "src/token-interaction/enter-back-face.test.ts",
+        "src/token-interaction/take-token.test.ts",
+        "src/world/active-behavior.test.ts",
         "src/world/token-flip.test.ts",
         "src/world/token-ids-unique.test.ts",
         "src/world/token-ids.test.ts",
@@ -113,6 +116,7 @@
         "src/world/token-layout.integration.spec.ts",
         "src/world/token-flip.integration.spec.ts",
         "src/world/token-stack.integration.spec.ts",
+        "src/world/token-take.integration.spec.ts",
         "src/world/transition-fixture.integration.spec.ts",
         "src/world/world.integration.spec.ts"
       ],
@@ -148,6 +152,7 @@
         "src/stores/world-map-swap-order.test.ts",
         "src/stores/world-map-swap-paths.test.ts",
         "src/token-card/token-card.test.ts",
+        "src/token-interaction/take-token.test.ts",
         "src/token-card/token-hover.test.ts"
       ],
       "e2e": {

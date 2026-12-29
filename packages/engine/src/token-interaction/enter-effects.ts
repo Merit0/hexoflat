@@ -2,14 +2,15 @@ import type { TransitionTargetSource } from '../content/transition-contract';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { objectActionDestination } from '../map/object-transition';
 import { EHexActionType } from '../enums/hex-action-type';
+import { delveEntranceId } from '../delves/delve-record';
 import { enterHeroPortal } from '../hero-portal/interaction';
 import { assertNever } from '../utils/assert-never';
 import { refuse } from '../world/change-board';
 import { resolveTransition, type AllowedTransition } from '../world/resolve-transition';
 import type { GateTarget, TravelOutcome, TravelRun } from '../world/travel-types';
+import { withActionPaid } from './action-price';
 import { enterDelve } from './enter-delve';
 import { enterPortal } from './enter-portal';
-import { withEntryPaid } from './entry-price';
 import { entryRefusal } from './entry-requirements';
 import { leaveDelve } from './leave-delve';
 
@@ -41,7 +42,13 @@ export function enterTarget(
   if (!destination) return refuse('NOT_A_GATE');
   const paying = (enter: (paidRun: TravelRun) => TravelOutcome) => {
     const refusal = entryRefusal(run, token);
-    return refusal ? refuse(refusal) : withEntryPaid(run, token, cell.coordinates, enter);
+    if (refusal) return refuse(refusal);
+    const ref = delveEntranceId(locationKey, cell.coordinates);
+    return withActionPaid(
+      run,
+      { token, action: EHexActionType.ENTER, reason: 'entry', ref },
+      enter,
+    );
   };
   switch (destination.type) {
     case 'HERO_PORTAL':

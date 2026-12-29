@@ -24,7 +24,7 @@ import { MapRegistry } from '../registry/world-map-registry';
 import { hexDistance } from '../utils/hex-utils';
 import { createRecordingPorts, type WorldClientHint, type WorldEffect } from './server-ports';
 import { worldDropContext, type ServerWorld } from './server-world';
-import { tokenOn } from './token-commands';
+import { behaviorOn } from './token-commands';
 import { heroCellOf, moveHero } from './hero-presence';
 import { presenceOn } from './board-arrival';
 import { isPlayer, playerActor, type Actor, type ActorCommand } from '../actors/actor-command';
@@ -274,7 +274,7 @@ function actPlayer(
     command.actionType === EHexActionType.ENTER
       ? run.world.map.cells.find((tile) => hexDistance(tile.coordinates, command.coordinates) === 0)
       : undefined;
-  const descent = descentTile ? tokenOn(run.world.map, descentTile) : null;
+  const descent = descentTile ? behaviorOn(run.world.map, descentTile) : null;
   const locked =
     descent?.hexobjectKey === HEXOBJECT_KEYS.DELVE_DESCENT &&
     descent.groupType === EHexobjectGroup.CONSTRUCTION &&

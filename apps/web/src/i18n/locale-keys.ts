@@ -4,6 +4,10 @@ import { CONTENT, TRADERS, equipmentLocaleKeys, tokenLocaleKeys } from '@hexofla
 import { SKILL_BRANCHES, SKILL_IDS } from '@hexoflat/engine/skills/skill-content';
 import { DIMENSION_RULES } from '@hexoflat/engine/content/dimension-rules.content';
 import { enterPortalTableRule, heroPortalTableRule } from '@hexoflat/engine/content/portal.content';
+import {
+  activeFaceTableRule,
+  takeTokenTableRule,
+} from '@hexoflat/engine/content/token-rules.content';
 import { worldWalkTableRule } from '@hexoflat/engine/content/world-movement.content';
 import { ALL_QUESTS } from '@hexoflat/engine/quests/all-quests';
 import { generatedQuestLocaleKeys } from '@hexoflat/engine/quests/quest-generation.content';
@@ -60,6 +64,8 @@ export function collectContentLocaleKeys(): string[] {
   keys.add(worldWalkTableRule);
   keys.add(enterPortalTableRule);
   keys.add(heroPortalTableRule);
+  keys.add(takeTokenTableRule);
+  keys.add(activeFaceTableRule);
 
   for (const key of tokenLocaleKeys()) keys.add(key);
   for (const key of equipmentLocaleKeys()) keys.add(key);

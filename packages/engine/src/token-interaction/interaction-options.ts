@@ -4,7 +4,8 @@ import { contentKey } from '../content/content-keys';
 import type { THeroToolKey } from '../content/equipment.content';
 import { getToolCapabilities } from '../game-resolvers/interactions-resolver';
 import type { ActorTool } from '../tools/hero-tools';
-import { analyseInteraction, type TokenAction } from './analyse-interaction';
+import type { TokenAction } from '../enums/hex-action-type';
+import { analyseInteraction } from './analyse-interaction';
 
 export interface InteractionOption {
   readonly toolId: string;
@@ -40,7 +41,8 @@ export function interactionOptions(
   );
 }
 
-export interface TokenInteraction extends InteractionOption {
+export interface TokenInteraction<A extends TokenAction = TokenAction> extends InteractionOption {
+  readonly action: A;
   readonly targetId: string;
 }
 

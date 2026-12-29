@@ -4,6 +4,7 @@ import type { ServerWorld } from '@hexoflat/engine';
 import type * as ContentMap from '@hexoflat/engine/content/content-map';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { parseCoordinateKey } from '@hexoflat/engine/utils/hex-utils';
+import type * as EnabledTokenKinds from '@hexoflat/engine/world/enabled-token-kinds';
 import { exploreCells } from '@hexoflat/engine/world/exploration-test-setup';
 import { croupierOf } from '@hexoflat/engine/world/game-boards';
 import type { ClientWorldSnapshot } from '@hexoflat/engine/world/server-world';
@@ -22,6 +23,10 @@ vi.mock('@hexoflat/engine/content/content-map', async (importOriginal) => {
   const original = await importOriginal<typeof ContentMap>();
   const { contentWithTwoSides } = await import('@hexoflat/engine/world/two-sided-test-setup');
   return { ...original, CONTENT: contentWithTwoSides(original.CONTENT) };
+});
+vi.mock('@hexoflat/engine/world/enabled-token-kinds', async (importOriginal) => {
+  const { kindsWithItems } = await import('@hexoflat/engine/world/two-sided-test-setup');
+  return kindsWithItems(await importOriginal<typeof EnabledTokenKinds>());
 });
 
 const TREE = '5:5';

@@ -8,3 +8,6 @@ export enum EHexActionType {
   ATTACK = 'ATTACK',
   SCOUT = 'SCOUT',
 }
+
+export const TOKEN_ACTIONS = [EHexActionType.ENTER, EHexActionType.TAKE] as const;
+export type TokenAction = (typeof TOKEN_ACTIONS)[number];

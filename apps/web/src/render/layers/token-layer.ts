@@ -5,7 +5,7 @@ import { getPrototype } from '@hexoflat/engine';
 import { contentKey } from '@hexoflat/engine/content/content-keys';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { calcHexPixelPosition } from '@hexoflat/engine/utils/hex-utils';
-import type { WorldWalk } from '@hexoflat/engine/world/server-world';
+import { shownKindOf, type WorldWalk } from '@hexoflat/engine/world/server-world';
 import { HEX_WORLD_SIZE } from '@/render/board-camera';
 import { createHexToken, type HexToken } from '@/render/hex-token';
 import { registerTokenLayer } from '@/render/render-stats';
@@ -86,7 +86,9 @@ export function createTokenLayer(worldContainer: Container): TokenLayer {
     });
   }
 
-  function nodeOf({ id, kind }: BoardSnapshot['tokens'][number]): TokenNode {
+  function nodeOf(view: BoardSnapshot['tokens'][number]): TokenNode {
+    const { id } = view;
+    const kind = shownKindOf(view);
     const held = nodes.get(id);
     if (held?.kind === kind) return held;
     if (held) dropNode(id, held);
