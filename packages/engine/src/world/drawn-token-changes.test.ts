@@ -19,6 +19,7 @@ import {
   tokenAt,
   remove,
   change,
+  setQuantity,
   kindsOn,
   contentsOf,
   removal,
@@ -68,7 +69,7 @@ describe('REQ-TF a removed drawn token stays removed', () => {
   it('REQ-TF-044 of two equal trees one is removed and the other keeps its own state', () => {
     const world = silesia();
     remove(world, TREE);
-    change(world, OTHER_TREE, 'resource', { amount: 3, regrowAt: 99 });
+    setQuantity(world, OTHER_TREE, 3);
 
     const again = reload(world);
 
@@ -81,14 +82,14 @@ describe('REQ-TF a removed drawn token stays removed', () => {
 describe('REQ-TF a changed drawn token keeps its state', () => {
   it('REQ-TF-042 REQ-TF-054 the save names only the changed fields', () => {
     const world = silesia();
-    change(world, ROCK, 'resource', { amount: 1 });
+    setQuantity(world, ROCK, 1);
 
     expect(storedBoardOf(world).drawnChanges).toEqual([
       {
         change: 'CHANGED',
         id: idAt(ROCK),
         hexobjectKey: 'rock',
-        state: { resource: { amount: 1 } },
+        state: { quantity: 1 },
       },
     ]);
     expect(tokenAt(reload(world), ROCK)).toEqual(tokenAt(world, ROCK));
@@ -121,11 +122,9 @@ describe('REQ-TF a changed drawn token keeps its state', () => {
 
   it('REQ-TF-043 a state that returns to the drawing leaves no record', () => {
     const world = silesia();
-    const { amount } = (tokenAt(world, ROCK) as unknown as { resource: { amount: number } })
-      .resource;
-    change(world, ROCK, 'resource', { amount: 1 });
+    setQuantity(world, ROCK, 1);
     const again = reload(world);
-    change(again, ROCK, 'resource', { amount });
+    setQuantity(again, ROCK, undefined);
 
     expect(storedBoardOf(again).drawnChanges).toEqual([]);
   });
@@ -190,30 +189,45 @@ describe('REQ-TF-049 damaged changes are refused', () => {
     hexobjectKey: 'tree',
     ...extra,
   });
-  const amount = changed({ state: { resource: { amount: 2 } } });
+  const cave = (extra: object) => ({
+    change: 'CHANGED',
+    id: idAt(CAVE),
+    hexobjectKey: 'cave-entrance',
+    ...extra,
+  });
+  const counted = changed({ state: { quantity: 2 } });
   const deferral = { ...removal(TREE, 'tree'), change: 'DEFERRED' };
   const rock = { change: 'CHANGED', id: idAt(ROCK), hexobjectKey: 'rock' };
-  const changedRock = { ...rock, state: { resource: { amount: 1 } } };
+  const changedRock = { ...rock, state: { quantity: 1 } };
   const movedRock = { ...rock, at: FREE };
 
   it.each([
-    { name: 'two equal changes', records: [amount, amount] },
+    { name: 'two equal changes', records: [counted, counted] },
     { name: 'two removals', records: [removal(TREE, 'tree'), removal(TREE, 'tree')] },
-    { name: 'a removal and a change', records: [removal(TREE, 'tree'), amount] },
-    { name: 'a wrong type', records: [changed({ state: { resource: { amount: 'two' } } })] },
+    { name: 'a removal and a change', records: [removal(TREE, 'tree'), counted] },
+    { name: 'a wrong type', records: [changed({ state: { quantity: 'two' } })] },
     { name: 'an unknown field', records: [changed({ state: { reverse: 'log' } })] },
-    { name: 'an unknown group field', records: [changed({ state: { resource: { side: 1 } } })] },
-    { name: 'another group', records: [changed({ state: { tool: { durability: 1 } } })] },
+    { name: 'an unknown group field', records: [cave({ state: { construction: { side: 1 } } })] },
+    { name: 'another group', records: [changed({ state: { construction: { integrity: 1 } } })] },
     { name: 'a new id', records: [changed({ state: { id: 'play:t9' } })] },
     { name: 'a new kind', records: [changed({ state: { hexobjectKey: 'rock' } })] },
     { name: 'a new collision', records: [changed({ state: { collision: 'none' } })] },
-    { name: 'a content field', records: [changed({ state: { resource: { maxAmount: 1 } } })] },
+    { name: 'a content field', records: [cave({ state: { construction: { lootTableId: 'x' } } })] },
+    {
+      name: 'the removed resource state',
+      records: [changed({ state: { resource: { amount: 1 } } })],
+    },
+    { name: 'an empty resource state', records: [changed({ state: { resource: {} } })] },
+    { name: 'a removed resource field cleared', records: [changed({ cleared: ['regrowAt'] })] },
     { name: 'no change at all', records: [changed({})] },
     { name: 'an empty state', records: [changed({ state: {} })] },
     { name: 'a wrong cell', records: [changed({ at: 'five' })] },
     { name: 'an unknown cleared field', records: [changed({ cleared: ['traits'] })] },
-    { name: 'a field cleared twice', records: [changed({ cleared: ['amount', 'amount'] })] },
-    { name: 'a cleared content value', records: [changed({ cleared: ['amount'] })] },
+    {
+      name: 'a field cleared twice',
+      records: [cave({ cleared: ['delveProfileId', 'delveProfileId'] })],
+    },
+    { name: 'a cleared content value', records: [cave({ cleared: ['integrity'] })] },
     { name: 'an unknown word', records: [{ ...removal(TREE, 'tree'), change: 'LOST' }] },
     { name: 'an extra field', records: [{ ...removal(TREE, 'tree'), reason: 'cut' }] },
     { name: 'an unknown kind', records: [removal(TREE, 'pine')] },
@@ -255,7 +269,7 @@ describe('REQ-TF-050 repeated reloads give the same world', () => {
   it('REQ-TF-050 five cycles keep every token, spend no id and tell no event', () => {
     const world = silesia();
     remove(world, TREE);
-    change(world, ROCK, 'resource', { amount: 1 });
+    setQuantity(world, ROCK, 1);
     croupierOf(world.map).placeNewToken(world.map, parseCoordinateKey(TREE), (id) =>
       HexObjectFactory.create(id, 'rock'),
     );
@@ -290,7 +304,7 @@ describe('REQ-TF-051 disabled content is no removal', () => {
   it('REQ-TF-051 earlier changes wait while the kind is off and then apply again', () => {
     const world = silesia();
     remove(world, TREE);
-    change(world, OTHER_TREE, 'resource', { amount: 3 });
+    setQuantity(world, OTHER_TREE, 3);
     const saved = storedBoardOf(world);
     drawnKinds.delete('tree');
 

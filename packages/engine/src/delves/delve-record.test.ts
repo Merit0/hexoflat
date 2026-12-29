@@ -287,9 +287,9 @@ it('REQ-SAVE-21 rejects a planless delve even with progress v19', () => {
   });
   const progress = { ...emptyProgressState(HERO), delves };
   const saved: unknown = JSON.parse(JSON.stringify(progress));
-  expect(readAggregate('progress', 21, saved)).toEqual(progress);
+  expect(readAggregate('progress', 22, saved)).toEqual(progress);
   const old = { ...delves, records: { [NORTH]: { ...record, generation: undefined } } };
-  expect(() => readAggregate('progress', 21, { ...progress, delves: old })).toThrow(
+  expect(() => readAggregate('progress', 22, { ...progress, delves: old })).toThrow(
     expect.objectContaining({ code: 'SAVE_DOCUMENT_INVALID' }),
   );
 });

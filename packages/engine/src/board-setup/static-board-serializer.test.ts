@@ -42,7 +42,7 @@ describe('static board serializer', () => {
 
   it('serializes overrides on one line, matching the plan doc example', () => {
     const text = serializeStaticBoardDrawing(SILESIA_BOARD);
-    expect(text).toContain('overrides: { regrowMs: 25000 }');
+    expect(text).toContain("overrides: { delveProfileId: 'silesia-cave-north' }");
   });
 
   it('REQ-GATE-046 writes the replacement of a place beside its token key', () => {

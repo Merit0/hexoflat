@@ -116,7 +116,7 @@ describe('REQ-TS-019 a turned token stays the same physical token', () => {
 });
 
 describe('REQ-TS-025 the state of the back', () => {
-  it('REQ-TS-025 it survives flips, a save and a change of the physical group', () => {
+  it('REQ-TS-025 it survives flips, a save and a change of the physical state', () => {
     const map = board('tree');
     const croupier = croupierOf(map);
     const held = () => tokenOnBoard(map, 't0')!;
@@ -125,14 +125,12 @@ describe('REQ-TS-025 the state of the back', () => {
       twoSided: { activeFace: 'FRONT', back: SCHEME },
     });
     flipToken(map, 't0');
-    const tree = held() as THexobject & { resource: object };
-    const resource = { ...tree.resource, isAvailable: false };
-    croupier.changeTokenState(map, 't0', { ...tree, resource } as THexobject);
+    croupier.changeTokenState(map, 't0', { ...held(), quantity: 2 });
     flipToken(map, 't0');
 
     expect(held()).toMatchObject({
       twoSided: { activeFace: 'FRONT', back: SCHEME },
-      resource: { isAvailable: false },
+      quantity: 2,
     });
     const saved = stored(savedTokenOf(held()));
     expect(hydrateToken(savedTokenSchema.parse(saved))).toEqual(held());

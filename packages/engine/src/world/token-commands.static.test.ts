@@ -56,25 +56,9 @@ const STATE_WRITERS: Record<string, string> = {
     'an unplaced token being built',
   'factory/hex-object-factory.ts obj.creature.visionRange = visionRange':
     'an unplaced token being built',
-  'factory/hex-object-factory.ts obj.resource.amount = overrides.amount':
-    'an unplaced token being built',
-  'factory/hex-object-factory.ts obj.resource.isAvailable = overrides.isAvailable':
-    'an unplaced token being built',
-  'factory/hex-object-factory.ts obj.resource.regrowAt = overrides.regrowAt':
-    'an unplaced token being built',
-  'factory/hex-object-factory.ts obj.resource.regrowMs = overrides.regrowMs':
-    'an unplaced token being built',
   'factory/hex-object-factory.ts obj.token = token': 'an unplaced token being built',
-  'factory/hex-object-factory.ts obj.tool.durability = overrides.durability':
-    'an unplaced token being built',
-  'factory/hex-object-factory.ts obj.tool.durabilityMax = overrides.durabilityMax':
-    'an unplaced token being built',
-  'loot/place-loot.ts coins.amount += drop.amount': 'a loot drop, not a token',
   'quests/quest-generation-rewards.ts reward.token = mintBaseToken(tokenSource, drop.itemKey, 0, drop.baseKey)':
     'a quest reward, not a placed token',
-  'utils/inventory/traits-resolver.ts from.amount -= add': 'an inventory cell',
-  'utils/inventory/traits-resolver.ts target.amount += add': 'an inventory cell',
-  'utils/inventory/traits-resolver.ts target.amount += from.amount': 'an inventory cell',
   'map/models/hex-map-model.ts this.id = requireBoardId(spec.id)': 'not a token',
   "models/user-model.ts this.id = ''": 'not a token',
   'models/user-model.ts this.id = id': 'not a token',

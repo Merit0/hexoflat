@@ -1,11 +1,7 @@
-import {
-  EHexobjectGroup,
-  type THexobject,
-  type THexobjectPrototype,
-} from '../abstraction/hexobject-abstraction';
+import type { THexobject, THexobjectPrototype } from '../abstraction/hexobject-abstraction';
 import { getPrototype } from '../content/content-accessors';
 import {
-  GROUP_STATE,
+  groupFieldsOf,
   ownsItsLock,
   savedTokenSchema,
   TOKEN_STATE,
@@ -51,14 +47,17 @@ interface StateLevel {
 
 function levelsOf(live: THexobject, next: THexobject, content: THexobjectPrototype) {
   const { groupType } = live;
-  const groupState = groupType === EHexobjectGroup.HERO ? {} : GROUP_STATE[groupType].shape;
+  const groupFields = groupFieldsOf(groupType);
   const level = (path: string, state: object, read: (token: object) => Fields): StateLevel => {
     const [before, after] = [read(live), read(next)];
     const changed = changedKeys(before, after);
     return { path, state, live: before, next: after, content: read(content), changed };
   };
-  const own = level('', { ...TOKEN_STATE, [groupType]: groupState }, fieldsOf);
-  const group = level(`${groupType}.`, groupState, (token) => fieldsOf(fieldsOf(token)[groupType]));
+  const ownGroup = groupFields ? { [groupType]: groupFields } : {};
+  const own = level('', { ...TOKEN_STATE, ...ownGroup }, fieldsOf);
+  const group = level(`${groupType}.`, groupFields ?? {}, (token) =>
+    fieldsOf(fieldsOf(token)[groupType]),
+  );
   return { own, group };
 }
 
@@ -156,6 +155,7 @@ export function withTokenStateDelta(
   { state = {}, cleared = [] }: TokenStateDelta,
 ): THexobject {
   const { groupType } = from;
+  if (!groupFieldsOf(groupType)) return acceptedTokenState(from, { ...from, ...state });
   const group = { ...fieldsOf(fieldsOf(from)[groupType]), ...fieldsOf(state[groupType]) };
   for (const field of cleared) delete group[field];
   const next = { ...from, ...state, [groupType]: group };

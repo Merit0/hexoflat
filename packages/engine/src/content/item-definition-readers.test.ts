@@ -1,17 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { EHexobjectGroup, ETokenType } from '../abstraction/hexobject-abstraction';
 import type { InventoryItem } from '../abstraction/inventory-abstraction';
-import { HexObjectFactory } from '../factory/hex-object-factory';
-import { resolveActions } from '../game-resolvers/interactions-resolver';
 import { inventoryLightNameOf } from '../inventory/item-queries';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { sampleToken } from '../tokens/token-test-setup';
 import { resolveEquipCompatibility } from '../utils/inventory/equip-compatibility';
 import { resolveItemTooltip } from '../utils/inventory/item-tooltip';
 import { resolveInventoryView } from '../utils/inventory/traits-resolver';
-import { fixtureTokenId } from '../world/token-ids-test-setup';
 
-const { SWORD, SHIELD, AXE, PICKAXE, HAND, TREE, ROCK } = HEXOBJECT_KEYS;
+const { SWORD, SHIELD, AXE, PICKAXE, HAND } = HEXOBJECT_KEYS;
 const GEAR = [SWORD, SHIELD, AXE, PICKAXE] as const;
 
 function itemOf(key: THexobjectKey, type: EHexobjectGroup): InventoryItem {
@@ -77,22 +74,6 @@ describe('LG5d characterization: cut and mine readers', () => {
     [HAND, ['pickup', 'enter', 'use', 'open', 'attack', 'block']],
   ] as const)('%s lists the capabilities %j in the tooltip', (key, capabilities) => {
     expect(resolveItemTooltip(key).capabilities).toEqual(capabilities);
-  });
-
-  it.each([
-    [AXE, TREE, ['CUT']],
-    [AXE, ROCK, []],
-    [PICKAXE, ROCK, ['MINE']],
-    [PICKAXE, TREE, []],
-    [SWORD, TREE, []],
-    [HAND, TREE, []],
-    [HAND, ROCK, []],
-  ] as const)('%s on %s offers %j', (tool, target, actions) => {
-    const object = HexObjectFactory.create(
-      fixtureTokenId(target, { columnIndex: 0, rowIndex: 0 }),
-      target,
-    );
-    expect(resolveActions(tool, object).map((action) => action.actioType)).toEqual(actions);
   });
 });
 

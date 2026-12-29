@@ -105,20 +105,6 @@ describe('REQ-RT-007 REQ-RT-017 only the outcomes of the pool', () => {
   });
 });
 
-describe('REQ-RT-015 the old resource fields', () => {
-  it('REQ-RT-015 a harvest leaves amount and regrowth alone and grants no yield', () => {
-    const { world, ids } = pile(COIN_ROCK, 2);
-    const before = structuredClone(ids.map((id) => tokenOnBoard(world.map, id)!));
-    const { run, pickaxe } = toolRun(world);
-    const outcome = applied(harvest(run, pickaxe, ids[1], MINE));
-    const now = ids.map((id) => tokenOnBoard(world.map, id)!);
-    const resources = (tokens: typeof now) =>
-      tokens.map((token) => 'resource' in token && token.resource);
-    expect(resources(now)).toEqual(resources(before));
-    expect(outcome.events.map(({ type }) => type)).toEqual(['WILL_SPENT', 'RESOURCE_HARVESTED']);
-  });
-});
-
 describe('REQ-RT-016 REQ-RT-020 a new resource is content', () => {
   it('REQ-RT-016 the test kinds pass the content check and two kinds share one pool', () => {
     expect(backFaceFailures(CONTENT)).toEqual([]);

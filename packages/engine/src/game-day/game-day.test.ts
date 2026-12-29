@@ -23,7 +23,7 @@ function apply(progress: ProgressState, events: DomainEvent[], now = beforeMidni
 
 describe('game day', () => {
   it('starts the first day and round trips it without changing the quest log', () => {
-    const previous = readAggregate('progress', 21, fresh);
+    const previous = readAggregate('progress', 22, fresh);
     expect(previous.day).toBeUndefined();
     const started = apply(previous, [will(2)]);
     expect(started.progress.day).toEqual({
@@ -34,7 +34,7 @@ describe('game day', () => {
       caveTrips: 0,
     });
     expect(started.progress.quests).toBe(previous.quests);
-    expect(readAggregate('progress', 21, JSON.parse(JSON.stringify(started.progress)))).toEqual(
+    expect(readAggregate('progress', 22, JSON.parse(JSON.stringify(started.progress)))).toEqual(
       started.progress,
     );
   });

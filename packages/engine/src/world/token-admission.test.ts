@@ -46,17 +46,17 @@ type Fields = Record<string, unknown>;
 
 const rockWith = (fields: Fields) => (id: string) =>
   ({ ...plain(HexObjectFactory.create(id, 'rock')), ...fields }) as unknown as THexobject;
-const resourceWith = (fields: Fields) => (id: string) => {
-  const rock = plain(HexObjectFactory.create(id, 'rock'));
-  return { ...rock, resource: { ...(rock.resource as object), ...fields } } as never;
+const caveWith = (fields: Fields) => (id: string) => {
+  const cave = plain(HexObjectFactory.create(id, 'cave-exit'));
+  return { ...cave, construction: { ...(cave.construction as object), ...fields } } as never;
 };
 
 const INVALID = [
   { what: 'a wrong type', create: rockWith({ quantity: 'secret-2' }), reason: 'quantity' },
   {
     what: 'a wrong type in the group',
-    create: resourceWith({ amount: 'secret-3' }),
-    reason: 'resource.amount',
+    create: caveWith({ integrity: 'secret-3' }),
+    reason: 'construction.integrity',
   },
   { what: 'an unknown field', create: rockWith({ reverse: 'secret-cave' }), reason: 'reverse' },
   {
@@ -79,7 +79,20 @@ const INVALID = [
     create: rockWith({ collision: 'none' }),
     reason: 'collision',
   },
-  { what: 'no group state', create: rockWith({ resource: undefined }), reason: 'resource' },
+  {
+    what: 'no group state',
+    create: (id: string) =>
+      ({
+        ...plain(HexObjectFactory.create(id, 'cave-exit')),
+        construction: undefined,
+      }) as unknown as THexobject,
+    reason: 'construction',
+  },
+  {
+    what: 'the removed resource state',
+    create: rockWith({ resource: { amount: 1 } }),
+    reason: 'resource',
+  },
 ] as const;
 
 function heldBoard(game: GameBoards = testGame()) {
@@ -234,13 +247,13 @@ describe('REQ-TF-037 REQ-TF-039 a valid token enters and survives a save and a l
 
   it('REQ-TF-037 a placed token shares nothing with the content', () => {
     const { map } = heldBoard();
-    const content = structuredClone(CONTENT.rock);
-    const placed = croupierOf(map).placeNewToken(map, AT, resourceWith({ amount: 5 }));
+    const content = structuredClone(CONTENT['cave-exit']);
+    const placed = croupierOf(map).placeNewToken(map, BESIDE, caveWith({ integrity: 5 }));
     if (placed.kind === 'REFUSED') throw new Error('REFUSED');
 
-    expect(CONTENT.rock).toEqual(content);
-    expect((placed.token as unknown as Record<string, unknown>).resource).not.toBe(
-      (CONTENT.rock as unknown as Record<string, unknown>).resource,
+    expect(CONTENT['cave-exit']).toEqual(content);
+    expect((placed.token as unknown as Record<string, unknown>).construction).not.toBe(
+      (CONTENT['cave-exit'] as unknown as Record<string, unknown>).construction,
     );
   });
 });
@@ -251,20 +264,20 @@ describe('REQ-TF-037 REQ-TF-038 authored and saved tokens', () => {
     return createServerWorldWithoutHero('silesia', 'origin', 'seed', 'hero-1', NO_GEAR, game);
   };
 
-  it('REQ-TF-037 the trees and rocks of a drawing lie with the overrides of the legend', () => {
+  it('REQ-TF-037 the trees, rocks and caves of a drawing lie with the overrides of the legend', () => {
     const { map } = withTokensLaidOut(silesia(), 'DRAWN');
     const { drawing } = locationRow('silesia');
     const authored = layoutOfDrawing(drawing!, map.id, 'DRAWN').map(({ token }) => token);
 
-    for (const kind of ['tree', 'rock'] as const) {
+    for (const kind of ['tree', 'rock', 'cave-entrance'] as const) {
       const ofKind = ({ hexobjectKey }: THexobject) => hexobjectKey === kind;
       expect(authored.some(ofKind)).toBe(true);
       expect(tokensOf(map).filter(ofKind)).toEqual(authored.filter(ofKind));
     }
     expect(tokensOf(map)).toContainEqual(
       expect.objectContaining({
-        hexobjectKey: 'tree',
-        resource: expect.objectContaining({ regrowMs: 25_000 }) as unknown,
+        hexobjectKey: 'cave-entrance',
+        construction: expect.objectContaining({ delveProfileId: 'silesia-cave-north' }) as unknown,
       }),
     );
   });

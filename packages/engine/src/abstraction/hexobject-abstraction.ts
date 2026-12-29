@@ -29,17 +29,6 @@ export interface ILootTraits {
   weightKG: number;
 }
 
-export interface IResourceTraits {
-  cuttable?: boolean;
-  mineable?: boolean;
-  pickable?: boolean;
-}
-
-interface IDurable {
-  durability: number;
-  durabilityMax: number;
-}
-
 export const TOKEN_FACES = ['FRONT', 'BACK'] as const;
 export type TokenFace = (typeof TOKEN_FACES)[number];
 
@@ -78,16 +67,6 @@ export interface IBaseHexobject {
   token?: ItemToken;
 }
 
-export interface IResource extends ITraitable<IResourceTraits> {
-  isAvailable: boolean;
-  regrowMs?: number | null;
-  regrowAt?: number | null;
-  amount?: number;
-  maxAmount: number;
-  requiredToolKey?: THexobjectKey | null;
-  traits: IResourceTraits;
-}
-
 export interface ILoot extends ITraitable<ILootTraits> {
   name: string;
   amount?: number;
@@ -116,7 +95,7 @@ export interface ICreature {
   attempts?: number;
 }
 
-export interface ITool extends IDurable {
+export interface ITool {
   attackMultiplier?: number;
   defense?: number;
   tokenType?: IItemTokenType;
@@ -150,7 +129,9 @@ export interface IWeapon {
   radius?: number;
 }
 
-export interface IEquipment extends IDurable {
+export interface IEquipment {
+  durability: number;
+  durabilityMax: number;
   defense?: number;
   shields?: number;
   hearts?: number;
@@ -165,7 +146,7 @@ export interface IEquipment extends IDurable {
 }
 
 export type THexobjectPrototype =
-  | (Omit<IBaseHexobject, 'id'> & { groupType: EHexobjectGroup.RESOURCE; resource: IResource })
+  | (Omit<IBaseHexobject, 'id'> & { groupType: EHexobjectGroup.RESOURCE })
   | (Omit<IBaseHexobject, 'id'> & { groupType: EHexobjectGroup.LOOT; loot: ILoot })
   | (Omit<IBaseHexobject, 'id'> & { groupType: EHexobjectGroup.CREATURE; creature: ICreature })
   | (Omit<IBaseHexobject, 'id'> & { groupType: EHexobjectGroup.HERO })
@@ -181,7 +162,7 @@ export type THexobjectPrototype =
     });
 
 export type THexobject =
-  | (IBaseHexobject & { groupType: EHexobjectGroup.RESOURCE; resource: IResource })
+  | (IBaseHexobject & { groupType: EHexobjectGroup.RESOURCE })
   | (IBaseHexobject & { groupType: EHexobjectGroup.LOOT; loot: ILoot })
   | (IBaseHexobject & { groupType: EHexobjectGroup.CREATURE; creature: ICreature })
   | (IBaseHexobject & { groupType: EHexobjectGroup.HERO })

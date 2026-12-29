@@ -6,7 +6,7 @@ export const SILESIA_BOARD = {
   dimension: EDimension.EARTH,
   background: '/hex-assets/board-hexes/grass-hex.png',
   legend: {
-    A: { hexobjectKey: 'tree', overrides: { regrowMs: 25000 } },
+    A: { hexobjectKey: 'tree' },
     C: { hexobjectKey: 'camping-entrance', replacement: 'tree' },
     H: { hexobjectKey: 'health-bottle' },
     K: { hexobjectKey: 'mountain' },

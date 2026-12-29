@@ -38,10 +38,6 @@ const BASE_CASES: readonly StateCase[] = [
 ];
 
 const GROUP_CASES: readonly StateCase[] = [
-  { kind: 'rock', group: EHexobjectGroup.RESOURCE, field: 'isAvailable', value: false },
-  { kind: 'tree', group: EHexobjectGroup.RESOURCE, field: 'regrowMs', value: 7 },
-  { kind: 'tree', group: EHexobjectGroup.RESOURCE, field: 'regrowAt', value: 1234 },
-  { kind: 'rock', group: EHexobjectGroup.RESOURCE, field: 'amount', value: 7 },
   { kind: SQUAD, group: EHexobjectGroup.CREATURE, field: 'hp', value: 1.5 },
   { kind: SQUAD, group: EHexobjectGroup.CREATURE, field: 'hpMax', value: 9.5 },
   { kind: SQUAD, group: EHexobjectGroup.CREATURE, field: 'attack', value: 11 },
@@ -50,8 +46,6 @@ const GROUP_CASES: readonly StateCase[] = [
   { kind: SQUAD, group: EHexobjectGroup.CREATURE, field: 'scouted', value: true },
   { kind: SQUAD, group: EHexobjectGroup.CREATURE, field: 'attempts', value: 2 },
   { kind: SQUAD, group: EHexobjectGroup.CREATURE, field: 'guards', value: 'chest:1' },
-  { kind: 'axe', group: EHexobjectGroup.TOOL, field: 'durability', value: 12.5 },
-  { kind: 'axe', group: EHexobjectGroup.TOOL, field: 'durabilityMax', value: 80 },
   { kind: 'cave-exit', group: EHexobjectGroup.CONSTRUCTION, field: 'integrity', value: 41 },
   { kind: 'delve-descent', group: EHexobjectGroup.CONSTRUCTION, field: 'isLocked', value: true },
   {

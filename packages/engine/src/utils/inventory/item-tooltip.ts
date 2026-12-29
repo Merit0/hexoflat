@@ -138,9 +138,7 @@ function compareHeadlines(
 }
 
 function durabilityMaxOf(proto: THexobjectPrototype): number | undefined {
-  if (proto.groupType === EHexobjectGroup.TOOL) return proto.tool.durabilityMax;
-  if (proto.groupType === EHexobjectGroup.EQUIPMENT) return proto.equipment.durabilityMax;
-  return undefined;
+  return proto.groupType === EHexobjectGroup.EQUIPMENT ? proto.equipment.durabilityMax : undefined;
 }
 
 function capabilitiesOf(key: THexobjectKey, group: EHexobjectGroup): TooltipCapability[] {

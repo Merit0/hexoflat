@@ -22,8 +22,6 @@ const STATIC_BOARDS: readonly LocationKey[] = [
 ];
 
 function overridesOf(hexobject: THexobject): string {
-  if (hexobject.groupType === EHexobjectGroup.RESOURCE)
-    return ` regrowMs=${hexobject.resource.regrowMs}`;
   if (hexobject.groupType === EHexobjectGroup.CONSTRUCTION && hexobject.construction.delveProfileId)
     return ` delveProfileId=${hexobject.construction.delveProfileId}`;
   return '';

@@ -1,9 +1,8 @@
-import { EHexobjectGroup, IResourceTraits, THexobject } from '../abstraction/hexobject-abstraction';
+import { EHexobjectGroup, THexobject } from '../abstraction/hexobject-abstraction';
 import { EHexActionType } from '../enums/hex-action-type';
 import { getPrototype, getMeta, type IHexobjectMeta } from '../content';
 import { THeroToolKey } from '../content/equipment.content';
 import { assertNever } from '../utils/assert-never';
-import { toolActionOf } from '../tokens/tool-action';
 
 export interface ToolCapabilities {
   canPickup?: boolean;
@@ -15,8 +14,7 @@ export interface ToolCapabilities {
   canScout?: boolean;
 }
 
-export type ResolvedActionType =
-  'CUT' | 'TAKE' | 'MINE' | 'USE' | 'OPEN' | 'ENTER' | 'ATTACK' | 'SCOUT';
+export type ResolvedActionType = 'TAKE' | 'USE' | 'OPEN' | 'ENTER' | 'ATTACK' | 'SCOUT';
 
 export interface EngineRouteDescriptor {
   name: string;
@@ -103,42 +101,9 @@ export function resolveActions(toolKey: THeroToolKey, obj: THexobject): Resolved
   if (!obj.isInteractable) return [];
 
   const cap = getToolCapabilities(toolKey);
-  const toolAction = toolActionOf(toolKey);
   const resolvedActions: ResolvedAction[] = [];
 
   switch (obj.groupType) {
-    case EHexobjectGroup.RESOURCE: {
-      if (!obj.resource.isAvailable) break;
-
-      const traits: IResourceTraits = obj.resource.traits ?? {};
-
-      if (toolAction === EHexActionType.CUT && traits.cuttable) {
-        resolvedActions.push({
-          actioType: 'CUT',
-          label: labelFromMeta(obj, EHexActionType.CUT, 'Chop'),
-          priority: 90,
-        });
-      }
-
-      if (cap.canPickup && traits.pickable) {
-        resolvedActions.push({
-          actioType: 'TAKE',
-          label: labelFromMeta(obj, EHexActionType.TAKE, 'Take'),
-          priority: 80,
-        });
-      }
-
-      if (toolAction === EHexActionType.MINE && traits.mineable) {
-        resolvedActions.push({
-          actioType: 'MINE',
-          label: labelFromMeta(obj, EHexActionType.MINE, 'Mine'),
-          priority: 85,
-        });
-      }
-
-      break;
-    }
-
     case EHexobjectGroup.LOOT: {
       const amount = obj.loot?.amount ?? 0;
       if (amount <= 0) break;
@@ -171,6 +136,7 @@ export function resolveActions(toolKey: THeroToolKey, obj: THexobject): Resolved
       resolvedActions.push(...constructionActions(cap, toolKey, obj));
       break;
 
+    case EHexobjectGroup.RESOURCE:
     case EHexobjectGroup.HERO:
       break;
 

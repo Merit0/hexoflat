@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import type { ServerWorld } from '@hexoflat/engine';
-import type { THexobject } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { parseCoordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { exploreCells } from '@hexoflat/engine/world/exploration-test-setup';
@@ -80,11 +79,8 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TF drawn token changes (real Postgr
     croupierOf(map).removeToken(map, `${map.id}:${cell}`);
 
   function mine({ map }: ServerWorld): void {
-    const rock = tokenOnBoard(map, `${map.id}:${ROCK}`) as THexobject & { resource: object };
-    croupierOf(map).changeTokenState(map, rock.id, {
-      ...rock,
-      resource: { ...rock.resource, amount: 1 },
-    } as THexobject);
+    const rock = tokenOnBoard(map, `${map.id}:${ROCK}`)!;
+    croupierOf(map).changeTokenState(map, rock.id, { ...rock, quantity: 2 });
   }
 
   async function harvested(at = BESIDE_GATE): Promise<Player> {
@@ -126,14 +122,14 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TF drawn token changes (real Postgr
     const { boardId } = player;
 
     expect(JSON.parse((await documentOf(player))!)).toEqual({
-      format: 'drawn-tokens-v1',
+      format: 'drawn-tokens-v2',
       boards: {
         [boardId]: [
           {
             change: 'CHANGED',
             id: `${boardId}:${ROCK}`,
             hexobjectKey: 'rock',
-            state: { resource: { amount: 1 } },
+            state: { quantity: 2 },
           },
           { change: 'REMOVED', id: `${boardId}:${TREE}`, hexobjectKey: 'tree' },
         ],
@@ -141,7 +137,7 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TF drawn token changes (real Postgr
     });
     const { map } = await heldBoard(player);
     expect(tokenOnBoard(map, `${boardId}:${TREE}`)).toBeNull();
-    expect(tokenOnBoard(map, `${boardId}:${ROCK}`)).toMatchObject({ resource: { amount: 1 } });
+    expect(tokenOnBoard(map, `${boardId}:${ROCK}`)).toMatchObject({ quantity: 2 });
   });
 
   it('REQ-TF-043 an untouched board writes no document', async () => {
@@ -177,7 +173,7 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TF drawn token changes (real Postgr
     expect(kindsAt(await served(player), TREE)).toEqual([]);
     expect(await documentOf(player)).toBe(before);
     const { map } = await heldBoard(player);
-    expect(tokenOnBoard(map, `${boardId}:${ROCK}`)).toMatchObject({ resource: { amount: 1 } });
+    expect(tokenOnBoard(map, `${boardId}:${ROCK}`)).toMatchObject({ quantity: 2 });
   });
 
   it('REQ-TF-048 REQ-TF-050 a new token replaces the removed one over many saves', async () => {
@@ -207,7 +203,7 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TF drawn token changes (real Postgr
     );
 
     expect(JSON.parse((await documentOf(player))!)).toEqual({
-      format: 'drawn-tokens-v1',
+      format: 'drawn-tokens-v2',
       boards: {},
     });
   });
@@ -219,23 +215,18 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TF drawn token changes (real Postgr
     { name: 'two removals', of: (id: string) => [removed(id), removed(id)] },
     {
       name: 'a removal and a change',
-      of: (id: string) => [
-        removed(id),
-        { change: 'CHANGED', ...tree(id), state: { resource: { amount: 2 } } },
-      ],
+      of: (id: string) => [removed(id), { change: 'CHANGED', ...tree(id), state: { quantity: 2 } }],
     },
     {
       name: 'a wrong type',
-      of: (id: string) => [
-        { change: 'CHANGED', ...tree(id), state: { resource: { amount: 'two' } } },
-      ],
+      of: (id: string) => [{ change: 'CHANGED', ...tree(id), state: { quantity: 'two' } }],
     },
     { name: 'another board', of: () => [removed(randomUUID())] },
     { name: 'an empty list', of: () => [] },
   ])('REQ-TF-049 $name makes a damaged save that stays as it is', async ({ of }) => {
     const player = await heroInSilesia();
     const { userId, heroId, boardId } = player;
-    const raw = JSON.stringify({ format: 'drawn-tokens-v1', boards: { [boardId]: of(boardId) } });
+    const raw = JSON.stringify({ format: 'drawn-tokens-v2', boards: { [boardId]: of(boardId) } });
     await writeDocument(player, raw);
 
     await expect(world.snapshot(userId, heroId)).rejects.toMatchObject({
@@ -254,12 +245,12 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TF drawn token changes (real Postgr
         change: 'CHANGED',
         ...tree(boardId),
         id: `${boardId}:${TREE}#2`,
-        state: { resource: { amount: 2 } },
+        state: { quantity: 2 },
       },
     ];
     await writeDocument(
       player,
-      JSON.stringify({ format: 'drawn-tokens-v1', boards: { [boardId]: changes } }),
+      JSON.stringify({ format: 'drawn-tokens-v2', boards: { [boardId]: changes } }),
     );
 
     const read = await kit.db.transaction((tx) => readDrawnChanges(tx, expeditionId, boardId));
@@ -275,7 +266,7 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TF drawn token changes (real Postgr
       const change = { ...removed(boardId), id: `${boardId}:${TREE}${suffix}` };
       await writeDocument(
         player,
-        JSON.stringify({ format: 'drawn-tokens-v1', boards: { [boardId]: [change] } }),
+        JSON.stringify({ format: 'drawn-tokens-v2', boards: { [boardId]: [change] } }),
       );
 
       const read = kit.db.transaction((tx) => readDrawnChanges(tx, expeditionId, boardId));
@@ -284,12 +275,17 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TF drawn token changes (real Postgr
     },
   );
 
-  it('REQ-TF-049 an unknown format is an unsupported save', async () => {
-    const player = await heroInSilesia();
-    await writeDocument(player, JSON.stringify({ format: 'drawn-tokens-v2', boards: {} }));
+  it.each(['drawn-tokens-v1', 'drawn-tokens-v9'])(
+    'REQ-TF-049 REQ-RT-039 the format %s is an unsupported save that stays as it is',
+    async (format) => {
+      const player = await heroInSilesia();
+      const raw = JSON.stringify({ format, boards: {} });
+      await writeDocument(player, raw);
 
-    await expect(world.snapshot(player.userId, player.heroId)).rejects.toMatchObject({
-      code: 'SAVE_FORMAT_UNSUPPORTED',
-    });
-  });
+      await expect(world.snapshot(player.userId, player.heroId)).rejects.toMatchObject({
+        code: 'SAVE_FORMAT_UNSUPPORTED',
+      });
+      expect(await documentOf(player)).toBe(raw);
+    },
+  );
 });

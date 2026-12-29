@@ -17,7 +17,6 @@ import {
   creatureSchema,
   equipmentSchema,
   lootSchema,
-  resourceSchema,
   toolSchema,
 } from '../content/content-schema';
 import { TransitionOverridesSchema } from '../content/transition-contract';
@@ -51,9 +50,6 @@ export const TOKEN_STATE = {
 };
 
 export const GROUP_STATE = {
-  [EHexobjectGroup.RESOURCE]: resourceSchema
-    .pick({ isAvailable: true, regrowMs: true, regrowAt: true, amount: true })
-    .partial(),
   [EHexobjectGroup.LOOT]: z.object({}),
   [EHexobjectGroup.CREATURE]: creatureSchema
     .pick({ attack: true, faction: true, visionRange: true })
@@ -63,15 +59,24 @@ export const GROUP_STATE = {
       ...squadInstanceSchema.shape,
     })
     .partial(),
-  [EHexobjectGroup.TOOL]: toolSchema.pick({ durability: true, durabilityMax: true }).partial(),
+  [EHexobjectGroup.TOOL]: z.object({}),
   [EHexobjectGroup.CONSTRUCTION]: constructionState,
   [EHexobjectGroup.EQUIPMENT]: equipmentSchema
     .pick({ durability: true, durabilityMax: true })
     .partial(),
 };
 
+type StatefulGroup = keyof typeof GROUP_STATE;
+
+function hasGroupState(groupType: EHexobjectGroup): groupType is StatefulGroup {
+  return Object.hasOwn(GROUP_STATE, groupType);
+}
+
+export function groupFieldsOf(groupType: EHexobjectGroup): object | null {
+  return hasGroupState(groupType) ? GROUP_STATE[groupType].shape : null;
+}
+
 const GROUP_DEFINITION = {
-  [EHexobjectGroup.RESOURCE]: resourceSchema,
   [EHexobjectGroup.LOOT]: lootSchema,
   [EHexobjectGroup.CREATURE]: creatureSchema,
   [EHexobjectGroup.TOOL]: toolSchema,
@@ -89,11 +94,7 @@ const SAVED_TOKEN = {
 
 const tokenRecordSchema = z.discriminatedUnion('groupType', [
   z.object({ ...SAVED_TOKEN, groupType: z.literal(EHexobjectGroup.HERO) }),
-  z.object({
-    ...SAVED_TOKEN,
-    groupType: z.literal(EHexobjectGroup.RESOURCE),
-    resource: GROUP_STATE.resource.optional(),
-  }),
+  z.object({ ...SAVED_TOKEN, groupType: z.literal(EHexobjectGroup.RESOURCE) }),
   z.object({
     ...SAVED_TOKEN,
     groupType: z.literal(EHexobjectGroup.LOOT),
@@ -132,14 +133,15 @@ export function tokenStateDeltaIssues(
 ): string[] {
   const { groupType } = getPrototype(hexobjectKey);
   if (groupType === EHexobjectGroup.HERO) return ['a hero is no drawn token'];
-  const groupState = GROUP_STATE[groupType];
-  const checked = z
-    .strictObject({ ...TOKEN_STATE, [groupType]: groupState.strict().optional() })
-    .safeParse(state);
+  const ownGroup = hasGroupState(groupType)
+    ? { [groupType]: GROUP_STATE[groupType].strict().optional() }
+    : {};
+  const checked = z.strictObject({ ...TOKEN_STATE, ...ownGroup }).safeParse(state);
+  const groupFields = groupFieldsOf(groupType) ?? {};
   const written = state[groupType];
   const wrongCleared = cleared.filter(
     (field, index) =>
-      !Object.hasOwn(groupState.shape, field) ||
+      !Object.hasOwn(groupFields, field) ||
       cleared.indexOf(field) !== index ||
       (isObject(written) && Object.hasOwn(written, field)),
   );
@@ -172,8 +174,8 @@ function unknownTokenFields(raw: unknown): string[] {
   if (!isObject(raw) || !('hexobjectKey' in raw) || !isContentKey(raw.hexobjectKey)) return [];
   const prototype = getPrototype(raw.hexobjectKey);
   const own = unknownFields(raw, [SAVED_TOKEN, prototype]);
-  if (prototype.groupType === EHexobjectGroup.HERO) return own;
   const { groupType } = prototype;
+  if (!hasGroupState(groupType)) return own;
   const group = Object.entries(raw).find(([field]) => field === String(groupType))?.[1];
   if (!isObject(group)) return own;
   const known = [GROUP_STATE[groupType].shape, GROUP_DEFINITION[groupType].shape];

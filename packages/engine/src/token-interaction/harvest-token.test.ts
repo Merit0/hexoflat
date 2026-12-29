@@ -9,23 +9,11 @@ import { emptyInventoryState } from '../inventory/inventory-state';
 import { parseCoordinateKey } from '../utils/hex-utils';
 import { writeOutcome } from '../world/back-outcome-test-setup';
 import { COIN_ROCK, EMPTY, HOLLOW_ROCK, shows } from '../world/back-pool-test-setup';
-import {
-  FREE,
-  HERO,
-  idAt,
-  idsAt,
-  played,
-  put,
-  reload,
-  tokenAt,
-  TREE,
-} from '../world/drawn-token-test-setup';
+import { FREE, HERO, idAt, idsAt, reload, tokenAt, TREE } from '../world/drawn-token-test-setup';
 import type * as EnabledTokenKinds from '../world/enabled-token-kinds';
 import { exploreCells } from '../world/exploration-test-setup';
 import { croupierOf } from '../world/game-boards';
-import { productionGame } from '../world/game-boards-test-setup';
-import { createServerWorld, teleportHero } from '../world/hero-presence-test-setup';
-import { NO_GEAR } from '../world/hero-sight-test-setup';
+import { teleportHero } from '../world/hero-presence-test-setup';
 import { tokenCellOf, tokenOnBoard, tokensOnBoard } from '../world/token-commands';
 import { EGG } from '../world/two-sided-test-setup';
 import {
@@ -86,17 +74,6 @@ describe('REQ-RT-001 REQ-RT-002 the tool and its price', () => {
     expect(willOf(applied(harvest(exact.run, exact.pickaxe, ids[1], MINE)))).toBe(0);
   });
 
-  it('REQ-RT-001 the camp is a free zone, as for the old CUT', () => {
-    const world = createServerWorld('camping', 'camp', 'seed', HERO, NO_GEAR, productionGame());
-    teleportHero(world, parseCoordinateKey('7:5'));
-    exploreCells(world.map, parseCoordinateKey('7:6'));
-    put(world, '7:6', PINE);
-    const { run, axe } = toolRun(world, 0);
-    const outcome = applied(harvest(run, axe, played(1)[0], CUT));
-    expect(willOf(outcome)).toBe(0);
-    expect(outcome.events.map(({ type }) => type)).toEqual(['RESOURCE_HARVESTED']);
-  });
-
   it('REQ-RT-002 a wrong tool, a bare hand and a tool in the bag are refused', () => {
     const { world, ids } = pile(COIN_ROCK);
     const { run, axe } = toolRun(world);
@@ -110,15 +87,6 @@ describe('REQ-RT-001 REQ-RT-002 the tool and its price', () => {
     const bare = runOf(world, { inventory });
     expectRefused(bare, () => harvest(bare, HAND, ids[0], MINE), 'INVALID_ACTION');
     expectRefused(bare, () => harvest(bare, pickaxe, ids[0], MINE), 'INVALID_ACTION');
-  });
-
-  it('REQ-RT-002 a broken pickaxe offers nothing and mines nothing', () => {
-    const { world, ids } = pile(COIN_ROCK);
-    const inventory = emptyInventoryState(HERO);
-    const pickaxe = holdTool(inventory, 'pickaxe', 'weapon', 0);
-    const run = runOf(world, { inventory });
-    expect(offeredTo(run, ids[0])).toEqual([]);
-    expectRefused(run, () => harvest(run, pickaxe, ids[0], MINE), 'INVALID_ACTION');
   });
 });
 

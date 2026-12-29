@@ -8,6 +8,8 @@ import { HOLLOW_TREE } from '@hexoflat/engine/token-interaction/harvest-content-
 import { holdTool } from '@hexoflat/engine/token-interaction/harvest-test-setup';
 import { HOLLOW_ROCK } from '@hexoflat/engine/world/back-pool-test-setup';
 import type * as EnabledTokenKinds from '@hexoflat/engine/world/enabled-token-kinds';
+import { parseCoordinateKey } from '@hexoflat/engine/utils/hex-utils';
+import { exploreCells } from '@hexoflat/engine/world/exploration-test-setup';
 import { croupierOf } from '@hexoflat/engine/world/game-boards';
 import { productionGame } from '@hexoflat/engine/world/game-boards-test-setup';
 import { createServerWorldWithoutHero } from '@hexoflat/engine/world/hero-presence-test-setup';
@@ -43,8 +45,6 @@ vi.mock('@/services/player/player-socket', async () =>
 vi.mock('@/render/use-hex-board', () => ({ useHexBoard: vi.fn() }));
 
 const HERO = 'hero-1';
-const CELL = { columnIndex: 7, rowIndex: 6 };
-const BESIDE = { columnIndex: 7, rowIndex: 5 };
 
 let app: App;
 
@@ -57,24 +57,32 @@ beforeEach(() => {
   seedFakeSession(HERO);
 });
 
-it.each([
+type Location = 'silesia' | 'camping';
+const ROWS = [
   { kind: HOLLOW_TREE, tool: 'axe', action: 'CUT', text: 'cut', count: 1 },
   { kind: HOLLOW_ROCK, tool: 'pickaxe', action: 'MINE', text: 'mine', count: 2 },
-] as const)('REQ-RT-018 the $tool shows $action and turns one token over', async (row) => {
-  const { kind, tool, action, text, count } = row;
+] as const;
+const SPOTS = {
+  silesia: { cell: '7:4', beside: '8:4' },
+  camping: { cell: '7:6', beside: '7:5' },
+};
+
+async function toolOver({ kind, tool, count }: (typeof ROWS)[number], location: Location) {
+  const cell = parseCoordinateKey(SPOTS[location].cell);
+  const beside = parseCoordinateKey(SPOTS[location].beside);
   const game = productionGame();
-  const board = createServerWorldWithoutHero('camping', 'camp', 'seed', HERO, NO_GEAR, game);
-  const camp = withTokensLaidOut(board, 'DRAWN');
+  const bare = createServerWorldWithoutHero(location, 'board', 'seed', HERO, NO_GEAR, game);
+  const board = withTokensLaidOut(bare, 'DRAWN');
+  exploreCells(board.map, cell, beside);
   for (let laid = 0; laid < count; laid += 1)
-    croupierOf(camp.map).placeNewToken(camp.map, CELL, (id) => HexObjectFactory.create(id, kind));
+    croupierOf(board.map).placeNewToken(board.map, cell, (id) => HexObjectFactory.create(id, kind));
   const { state } = fakeInventoryRow();
   const toolId = holdTool(state, tool, 'weapon');
-  fakeStoreWorld(camp);
-  fakeStandAt('camping', BESIDE);
+  fakeStoreWorld(board);
+  fakeStandAt(location, beside);
   const world = useWorldMapStore();
-  world.goToLocation('camping');
+  world.goToLocation(location);
   useHeroInventoryStore().items = [{ ...state.equip.weapon!, slotKey: 'eq:weapon', isNew: false }];
-  const laid = () => world.snapshot!.tokens.filter((token) => token.kind === kind);
   let ring: ToolRing | undefined;
   const host = document.createElement('div');
   app = createApp({
@@ -86,17 +94,33 @@ it.each([
   });
   app.use(i18n).mount(host);
   await nextTick();
-  ring!.place(toolId, CELL);
+  ring!.place(toolId, cell);
   await nextTick();
-  const button = host.querySelector<HTMLElement>('[data-testid="tool-action-button"]')!;
-  expect(button.dataset.action).toBe(action);
-  expect(button.textContent?.trim()).toBe(i18n.global.t(`itemTooltip.capability.${text}`));
+  return {
+    toolId,
+    laid: () => world.snapshot!.tokens.filter((token) => token.kind === kind),
+    button: host.querySelector<HTMLElement>('[data-testid="tool-action-button"]'),
+  };
+}
 
-  button.click();
+it.each(ROWS)('REQ-RT-018 the $tool shows $action and turns one token over', async (row) => {
+  const { action, text, count } = row;
+  const { button, laid, toolId } = await toolOver(row, 'silesia');
+  expect(button!.dataset.action).toBe(action);
+  expect(button!.textContent?.trim()).toBe(i18n.global.t(`itemTooltip.capability.${text}`));
+
+  button!.click();
   await vi.waitFor(() => expect(laid()).toHaveLength(count - 1));
 
   expect(sentCommands.map(({ command }) => command)).toMatchObject([
     { type: 'WORLD_INTERACT', payload: { toolId, targetId: `play:t${count}`, action } },
   ]);
   for (const { options } of laid()) expect(options).toEqual([{ toolId, action }]);
+});
+
+it.each(ROWS)('REQ-RT-042 the $tool shows no $action in the camp', async (row) => {
+  const { button, laid } = await toolOver(row, 'camping');
+
+  expect(laid()).toHaveLength(row.count);
+  expect(button).toBeNull();
 });

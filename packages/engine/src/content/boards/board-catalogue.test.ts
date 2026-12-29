@@ -202,7 +202,7 @@ describe('board catalogue: broken drawing legends fail at load', () => {
           ...SILESIA_EAST_BOARD,
           legend: {
             ...SILESIA_EAST_BOARD.legend,
-            A: { hexobjectKey: 'tree', overrides: { regrowMs: 25000, growFast: true } },
+            A: { hexobjectKey: 'tree', overrides: { regrowMs: 25000 } },
           },
         } as StaticBoardDrawing,
         { x: 1, y: 0 },
@@ -213,7 +213,7 @@ describe('board catalogue: broken drawing legends fail at load', () => {
       name: 'BoardCatalogueError',
       code: 'DRAWING_INVALID',
     });
-    await expect(loading).rejects.toThrow('growFast');
+    await expect(loading).rejects.toThrow('regrowMs');
   });
 
   it('LEGEND_LETTER_CONFLICT: one letter means another token on another board', async () => {

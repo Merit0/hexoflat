@@ -267,9 +267,6 @@ function actPlayer(
   );
   if (missing)
     return refuse('ACTION_REJECTED', [startRejected(command, `Need a tool: ${missing}`)]);
-  if (held?.item.token?.durability === 0) {
-    return refuse('ACTION_REJECTED', [startRejected(command, 'Tool is broken!')]);
-  }
   const descentTile =
     command.actionType === EHexActionType.ENTER
       ? run.world.map.cells.find((tile) => hexDistance(tile.coordinates, command.coordinates) === 0)

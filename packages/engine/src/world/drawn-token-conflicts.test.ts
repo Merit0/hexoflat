@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseCoordinateKey } from '../utils/hex-utils';
 import type { DrawnTokenChange } from './drawn-token-changes';
 import {
-  change,
+  setQuantity,
   contentsOf,
   FREE,
   idAt,
@@ -92,13 +92,13 @@ describe('REQ-TF-085 REQ-TF-086 drawn rocks take the room that played rocks leav
       change: 'CHANGED',
       id: slots(4)[0],
       hexobjectKey: 'rock',
-      state: { resource: { amount: 1 } },
+      state: { quantity: 1 },
     } as DrawnTokenChange;
 
     const world = opened({ ...base, drawnChanges: [changed] });
 
     expect(idsAt(world, FREE)).toEqual([...slots(0, 1, 4), ...played(1, 2)]);
-    expect(tokenAt(world, `${FREE}#4`)).toMatchObject({ resource: { amount: 1 } });
+    expect(tokenAt(world, `${FREE}#4`)).toMatchObject({ quantity: 1 });
     expect(storedBoardOf(world).drawnChanges).toEqual([...deferredSlots(2, 3), changed]);
     expect(contentsOf(reload(world))).toEqual(contentsOf(world));
   });
@@ -119,14 +119,14 @@ describe('REQ-TF-084 changed and moved drawn tokens are saved progress', () => {
   it('REQ-TF-084 a moved tree keeps its cell and the rock drawn there is deferred', () => {
     const world = silesia();
     move(world, idAt(TREE), FREE);
-    change(world, TREE, 'resource', { amount: 2 });
+    setQuantity(world, TREE, 2);
     const saved = storedBoardOf(world);
     redraw({ [FREE]: 'R' });
 
     const again = opened(saved);
 
     expect(idsAt(again, FREE)).toEqual([idAt(TREE)]);
-    expect(tokenAt(again, TREE)).toMatchObject({ resource: { amount: 2 } });
+    expect(tokenAt(again, TREE)).toMatchObject({ quantity: 2 });
     expect(storedBoardOf(again).drawnChanges).toEqual([
       ...saved.drawnChanges,
       deferral(FREE, 'rock'),
@@ -144,7 +144,7 @@ describe('REQ-TF-084 changed and moved drawn tokens are saved progress', () => {
 
   it('REQ-TF-084 a changed tree keeps its state beside an unrelated conflict', () => {
     const world = silesia();
-    change(world, TREE, 'resource', { amount: 2 });
+    setQuantity(world, TREE, 2);
     remove(world, OTHER_TREE);
     put(world, FREE, 'rock');
     const saved = storedBoardOf(world);
@@ -152,7 +152,7 @@ describe('REQ-TF-084 changed and moved drawn tokens are saved progress', () => {
 
     const again = opened(saved);
 
-    expect(tokenAt(again, TREE)).toMatchObject({ resource: { amount: 2 } });
+    expect(tokenAt(again, TREE)).toMatchObject({ quantity: 2 });
     expect(tokenAt(again, OTHER_TREE)).toBeNull();
     expect(storedBoardOf(again).drawnChanges).toEqual([
       ...saved.drawnChanges,

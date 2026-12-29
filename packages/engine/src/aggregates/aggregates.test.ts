@@ -52,8 +52,8 @@ describe('aggregate registry', () => {
   });
 
   it.each([
-    ['inventory', 7],
-    ['progress', 21],
+    ['inventory', 8],
+    ['progress', 22],
   ] as const)(
     'REQ-SAVE-13 only reads %s v%s and distinguishes invalid current data',
     (kind, version) => {

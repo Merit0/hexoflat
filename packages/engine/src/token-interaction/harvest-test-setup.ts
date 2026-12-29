@@ -14,14 +14,9 @@ export function holdTool(
   inventory: InventoryState,
   key: HarvestTool,
   slot: 'weapon' | 'shield',
-  durability?: number,
 ): string {
   const item = mintItem(inventory, key, 1);
-  const token = testItemToken(inventory.heroId, item.id, key)!;
-  inventory.equip[slot] = {
-    ...item,
-    token: durability === undefined ? token : { ...token, durability },
-  };
+  inventory.equip[slot] = { ...item, token: testItemToken(inventory.heroId, item.id, key)! };
   return item.id;
 }
 

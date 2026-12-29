@@ -13,6 +13,7 @@ import {
 } from '@hexoflat/engine/token-interaction/harvest-content-test-setup';
 import { holdTool } from '@hexoflat/engine/token-interaction/harvest-test-setup';
 import type { TokenAction } from '@hexoflat/engine/enums/hex-action-type';
+import type { LocationKey } from '@hexoflat/engine/registry/location-key';
 import { parseCoordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { writeOutcome } from '@hexoflat/engine/world/back-outcome-test-setup';
 import { COIN_ROCK, EMPTY, HOLLOW_ROCK, shows } from '@hexoflat/engine/world/back-pool-test-setup';
@@ -21,7 +22,7 @@ import { exploreCells } from '@hexoflat/engine/world/exploration-test-setup';
 import { croupierOf } from '@hexoflat/engine/world/game-boards';
 import type { ClientWorldSnapshot } from '@hexoflat/engine/world/server-world';
 import { tokenCellOf, tokenOnBoard, tokensOnBoard } from '@hexoflat/engine/world/token-commands';
-import { ensureExpedition } from '../expedition/expedition-store';
+import { ensureExpedition, readServerDocument } from '../expedition/expedition-store';
 import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
 import { createTestKit, type TestKit } from '../player/player-test-kit';
 import { onHeldMap, placeHeroIn, readStoredWorld, storeHeroOn } from './world-test-support';
@@ -45,6 +46,8 @@ vi.mock('@hexoflat/engine/world/enabled-token-kinds', async (importOriginal) => 
 
 const CELL = '7:4';
 const BESIDE = '8:4';
+const FIELD: Spot = { location: 'silesia', cell: CELL, beside: BESIDE };
+const CAMP: Spot = { location: 'camping', cell: '7:6', beside: '7:5' };
 const TREE = '5:5';
 const BESIDE_TREE = '4:5';
 const SCHEME = { construction: { delveProfileId: 'silesia-cave-north' } };
@@ -63,6 +66,11 @@ interface Act {
   toolId?: string;
   commandId?: string;
   expectedRevision?: number;
+}
+interface Spot {
+  location: LocationKey;
+  cell: string;
+  beside: string;
 }
 type Served = ClientWorldSnapshot['tokens'][number];
 
@@ -116,9 +124,9 @@ describe.skipIf(!inject('dbAvailable'))('REQ-RT-014 a harvest in play (real Post
     });
   }
 
-  function lay({ map }: ServerWorld, kind: THexobjectKey, count: number): string[] {
+  function lay({ map }: ServerWorld, kind: THexobjectKey, count: number, cell: string): string[] {
     return Array.from({ length: count }, () => {
-      const placed = croupierOf(map).placeNewToken(map, parseCoordinateKey(CELL), (id) =>
+      const placed = croupierOf(map).placeNewToken(map, parseCoordinateKey(cell), (id) =>
         HexObjectFactory.create(id, kind),
       );
       if (placed.kind === 'REFUSED') throw new Error('REFUSED');
@@ -126,24 +134,30 @@ describe.skipIf(!inject('dbAvailable'))('REQ-RT-014 a harvest in play (real Post
     });
   }
 
-  async function heroBeside(at: string, play: (board: ServerWorld) => void): Promise<Player> {
+  async function heroBeside(
+    at: string,
+    play: (board: ServerWorld) => void,
+    location: LocationKey = 'silesia',
+  ): Promise<Player> {
     const { userId, heroId } = await kit.newPlayer();
-    await placeHeroIn(world, userId, heroId, 'silesia');
+    await placeHeroIn(world, userId, heroId, location);
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
     const { boardId } = (await world.snapshot(userId, heroId)) as ClientWorldSnapshot;
     const tools = await giveTools(heroId);
     const board = await readStoredWorld(kit.db, expeditionId, boardId);
     play(board);
-    exploreCells(board.map, parseCoordinateKey(TREE), parseCoordinateKey(CELL));
+    if (location === 'silesia')
+      exploreCells(board.map, parseCoordinateKey(TREE), parseCoordinateKey(CELL));
     await storeHeroOn(kit.db, { heroId, expeditionId }, board, parseCoordinateKey(at));
     return { userId, heroId, expeditionId, boardId, ...tools };
   }
 
-  async function heroAtPile(kind: THexobjectKey, count: number) {
+  async function heroAtPile(kind: THexobjectKey, count: number, spot: Spot = FIELD) {
     let ids: string[] = [];
-    const player = await heroBeside(BESIDE, (board) => {
-      ids = lay(board, kind, count);
-    });
+    const laid = (board: ServerWorld) => {
+      ids = lay(board, kind, count, spot.cell);
+    };
+    const player = await heroBeside(spot.beside, laid, spot.location);
     return { player, ids, top: ids[count - 1] };
   }
 
@@ -268,6 +282,46 @@ describe.skipIf(!inject('dbAvailable'))('REQ-RT-014 a harvest in play (real Post
     expect([await stateOf(player), await served(player)]).toEqual(before);
   });
 
+  it.each([
+    { kind: PINE, count: 1, action: 'CUT', tool: 'axe' },
+    { kind: COIN_ROCK, count: 5, action: 'MINE', tool: 'pickaxe' },
+  ] as const)(
+    'REQ-RT-042 REQ-RT-043 the camp offers no $action and refuses a direct one whole',
+    async ({ kind, count, action, tool }) => {
+      const { player, top } = await heroAtPile(kind, count, CAMP);
+      const documents = () =>
+        kit.db.transaction(async (tx) => [
+          await readServerDocument(tx, player.expeditionId, 'srv-placement'),
+          await readServerDocument(tx, player.expeditionId, 'srv-drawn-tokens'),
+        ]);
+      const before = [await stateOf(player), await documents(), await served(player)];
+      const pile = at(await served(player), CAMP.cell);
+      expect(pile).toHaveLength(count);
+      expect(pile.flatMap(({ options }) => options)).toEqual([]);
+
+      const refused = await act(player, { targetId: top, action, toolId: player[tool] });
+
+      expect(refused).toMatchObject({ result: 'rejected', code: 'INVALID_ACTION' });
+      expect(harvestsIn(refused as { events: { type: string }[] })).toEqual([]);
+      expect([await stateOf(player), await documents(), await served(player)]).toEqual(before);
+    },
+  );
+
+  it('REQ-RT-039 REQ-RT-041 REQ-RT-044 five MINE cost 10 Will and leave tool and save clean', async () => {
+    const { player, ids } = await heroAtPile(HOLLOW_ROCK, 5);
+    const first = await stateOf(player);
+    const will = await willOf(player);
+
+    for (const id of [...ids].reverse())
+      expect(await mine(player, id)).toMatchObject({ result: 'applied' });
+
+    expect(await willOf(player)).toBe(will - 10);
+    expect((await stateOf(player)).inventory).toEqual(first.inventory);
+    const saved = await readServerDocument(kit.db, player.expeditionId, 'srv-placement');
+    const sent = JSON.stringify([await stateOf(player), saved]);
+    expect(sent).not.toMatch(/regrow|isAvailable|maxAmount|yields|durability|"resource":/);
+  });
+
   it('REQ-RT-001 REQ-RT-014 a pine is cut for 1 Will and its item waits through a trip', async () => {
     const { player, top } = await heroAtPile(PINE, 1);
     const will = await willOf(player);
@@ -312,7 +366,7 @@ describe.skipIf(!inject('dbAvailable'))('REQ-RT-014 a harvest in play (real Post
   it('REQ-RT-009 a cave above two rocks is entered and left, and the stack stays', async () => {
     let ids: string[] = [];
     const player = await heroBeside(BESIDE, (board) => {
-      ids = lay(board, CAVE_ROCK, 3);
+      ids = lay(board, CAVE_ROCK, 3, CELL);
       writeOutcome(board, ids[2], shows('cave-entrance'));
       const token = tokenOnBoard(board.map, ids[2])!;
       const twoSided = { ...token.twoSided!, back: SCHEME };

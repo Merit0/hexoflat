@@ -26,11 +26,8 @@ export function hydrateToken(saved: SavedToken): THexobject {
 function withState(state: SavedToken): THexobject {
   switch (state.groupType) {
     case EHexobjectGroup.HERO:
+    case EHexobjectGroup.RESOURCE:
       return { ...builtAs(state, state.groupType), ...state };
-    case EHexobjectGroup.RESOURCE: {
-      const built = builtAs(state, state.groupType);
-      return { ...built, ...state, resource: { ...built.resource, ...state.resource } };
-    }
     case EHexobjectGroup.LOOT: {
       const built = builtAs(state, state.groupType);
       return { ...built, ...state, loot: { ...built.loot, ...state.loot } };

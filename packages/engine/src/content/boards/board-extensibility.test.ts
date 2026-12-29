@@ -13,7 +13,7 @@ const FAR_NORTH_BOARD: StaticBoardDrawing = {
   dimension: EDimension.EARTH,
   background: '/hex-assets/board-hexes/grass-hex.png',
   legend: {
-    A: { hexobjectKey: 'tree', overrides: { regrowMs: 25000 } },
+    A: { hexobjectKey: 'tree' },
   },
   rows: [
     '^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^',

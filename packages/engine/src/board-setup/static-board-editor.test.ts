@@ -19,17 +19,21 @@ function tinyDrawing(): StaticBoardDrawing {
     id: 'test',
     dimension: EDimension.EARTH,
     background: '',
-    legend: { A: { hexobjectKey: HEXOBJECT_KEYS.TREE, overrides: { regrowMs: 25000 } } },
+    legend: {
+      A: { hexobjectKey: HEXOBJECT_KEYS.CAVE_ENTRANCE, overrides: { delveProfileId: 'x' } },
+    },
     rows: ['. . .', ' . A .', '. . .'],
   };
 }
 
 describe('findOrAllocateLegendLetter', () => {
   it('reuses an existing letter for an identical hexobjectKey + overrides', () => {
-    const legend = { A: { hexobjectKey: HEXOBJECT_KEYS.TREE, overrides: { regrowMs: 25000 } } };
+    const legend = {
+      A: { hexobjectKey: HEXOBJECT_KEYS.CAVE_ENTRANCE, overrides: { delveProfileId: 'x' } },
+    };
     const letter = findOrAllocateLegendLetter(legend, {
-      hexobjectKey: HEXOBJECT_KEYS.TREE,
-      overrides: { regrowMs: 25000 },
+      hexobjectKey: HEXOBJECT_KEYS.CAVE_ENTRANCE,
+      overrides: { delveProfileId: 'x' },
     });
     expect(letter).toBe('A');
   });
@@ -162,8 +166,8 @@ describe('listBoardObjects / removeAllOfKind', () => {
     dimension: EDimension.EARTH,
     background: '',
     legend: {
-      A: { hexobjectKey: HEXOBJECT_KEYS.TREE, overrides: { regrowMs: 25000 } },
-      B: { hexobjectKey: HEXOBJECT_KEYS.TREE },
+      A: { hexobjectKey: HEXOBJECT_KEYS.CAVE_ENTRANCE, overrides: { delveProfileId: 'x' } },
+      B: { hexobjectKey: HEXOBJECT_KEYS.CAVE_ENTRANCE },
       R: { hexobjectKey: HEXOBJECT_KEYS.ROCK },
     },
     rows: ['A . B', ' . R .', 'R . A'],
@@ -173,14 +177,14 @@ describe('listBoardObjects / removeAllOfKind', () => {
     const objects = listBoardObjects(field);
 
     expect(objects.map((item) => [item.hexobjectKey, item.count])).toEqual([
+      [HEXOBJECT_KEYS.CAVE_ENTRANCE, 3],
       [HEXOBJECT_KEYS.ROCK, 2],
-      [HEXOBJECT_KEYS.TREE, 3],
     ]);
-    expect(objects[1].cellKeys).toEqual(['0:0', '2:0', '2:2']);
+    expect(objects[0].cellKeys).toEqual(['0:0', '2:0', '2:2']);
   });
 
   it('removeAllOfKind turns every cell of that kind into ground and drops its legend entries', () => {
-    const cleaned = removeAllOfKind(field, HEXOBJECT_KEYS.TREE);
+    const cleaned = removeAllOfKind(field, HEXOBJECT_KEYS.CAVE_ENTRANCE);
 
     expect(cleaned.rows).toEqual(['. . .', ' . R .', 'R . .']);
     expect(Object.keys(cleaned.legend)).toEqual(['R']);

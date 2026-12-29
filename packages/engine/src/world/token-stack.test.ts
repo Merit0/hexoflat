@@ -227,11 +227,10 @@ describe('REQ-TF-073 REQ-TF-076 the top token of a stack', () => {
     const { map, croupier, fill, ids, change, top, state } = board();
     const rocks = fill('rock', 5);
     const before = state().here;
-    const { resource } = before[1] as Extract<THexobject, { groupType: 'resource' }>;
-    change(rocks[1], { resource: { ...resource, amount: 9 } });
+    change(rocks[1], { quantity: 9 });
     const changed = state().here;
     expect([changed[0], changed[2]]).toEqual([before[0], before[2]]);
-    expect(changed[1]).toMatchObject({ resource: { amount: 9 } });
+    expect(changed[1]).toMatchObject({ quantity: 9 });
 
     croupier.removeToken(map, rocks[4]);
 

@@ -48,14 +48,17 @@ it('REQ-HOVER-001 a door shows its icon, group, colour and seal', () => {
   });
 });
 
-it('REQ-HOVER-001 a rock shows its icon, group, colour and amount', () => {
-  expect(tokenCardOf('rock', TEXTS)).toMatchObject({
+it('REQ-HOVER-001 REQ-RT-046 a rock shows its icon, group, colour and no amount', () => {
+  const card = tokenCardOf('rock', TEXTS);
+
+  expect(card).toMatchObject({
     icon: 'rock',
     kind: 'Resource',
     accent: '#8fc46a',
-    supply: { label: 'Amount', value: 10000, max: 10000 },
     sealed: false,
+    stats: [],
   });
+  expect(card).not.toHaveProperty('supply');
 });
 
 it('REQ-HOVER-001 an item shows its token type and takes the colour of its light', () => {

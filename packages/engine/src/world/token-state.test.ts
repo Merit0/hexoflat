@@ -6,7 +6,6 @@ import {
   type IConstruction,
   type ICreature,
   type IEquipment,
-  type IResource,
   type ITool,
   type THexobject,
 } from '../abstraction/hexobject-abstraction';
@@ -16,7 +15,6 @@ import type {
   constructionSchema,
   creatureSchema,
   equipmentSchema,
-  resourceSchema,
   toolSchema,
 } from '../content/content-schema';
 import { HexObjectFactory } from '../factory/hex-object-factory';
@@ -73,9 +71,6 @@ describe('REQ-TF-011 one schema owns the saved state of a token', () => {
     type Unowned<T, Content, State> = Exclude<keyof T, keyof Content | keyof State>;
 
     expectTypeOf<
-      Unowned<IResource, z.infer<typeof resourceSchema>, StateOf<EHexobjectGroup.RESOURCE>>
-    >().toBeNever();
-    expectTypeOf<
       Unowned<ICreature, z.infer<typeof creatureSchema>, StateOf<EHexobjectGroup.CREATURE>>
     >().toBeNever();
     expectTypeOf<
@@ -92,7 +87,6 @@ describe('REQ-TF-011 one schema owns the saved state of a token', () => {
       Unowned<IEquipment, z.infer<typeof equipmentSchema>, StateOf<EHexobjectGroup.EQUIPMENT>>
     >().toEqualTypeOf<'shields'>();
     expectTypeOf<keyof typeof TOKEN_STATE>().toExtend<keyof IBaseHexobject>();
-    expectTypeOf<StateOf<EHexobjectGroup.RESOURCE>>().toExtend<Partial<IResource>>();
     expectTypeOf<StateOf<EHexobjectGroup.CREATURE>>().toExtend<Partial<ICreature>>();
     expectTypeOf<StateOf<EHexobjectGroup.CONSTRUCTION>>().toExtend<Partial<IConstruction>>();
   });
@@ -116,14 +110,6 @@ describe('REQ-TF-012 REQ-TF-020 the state of a token survives a save and a load'
     expect(savedTokenOf(reloaded(token))).toEqual(savedTokenOf(token));
   });
 
-  it('REQ-TF-012 null in regrowMs and regrowAt is a value, not a gap', () => {
-    const token = restored({
-      ...edited({ kind: 'tree', group: EHexobjectGroup.RESOURCE, field: 'regrowMs' }, null),
-    });
-
-    expect(plain(reloaded(token)).resource).toMatchObject({ regrowMs: null });
-  });
-
   it('REQ-TF-012 health is rounded once and then stays', () => {
     const row = { kind: SQUAD, group: EHexobjectGroup.CREATURE, field: 'hp' } as const;
     const first = restored(edited(row, 2.449));
@@ -134,9 +120,9 @@ describe('REQ-TF-012 REQ-TF-020 the state of a token survives a save and a load'
 
   it('REQ-TF-020 tokens of one kind keep their own state, id and place in the stack', () => {
     const at = { columnIndex: 1, rowIndex: 1 };
-    const rock = (id: string, amount: number, hidden: boolean) =>
+    const rock = (id: string, quantity: number, hidden: boolean) =>
       restored({
-        ...edited({ kind: 'rock', group: EHexobjectGroup.RESOURCE, field: 'amount' }, amount),
+        ...edited({ kind: 'rock', field: 'quantity' }, quantity),
         id,
         ...(hidden ? { concealed: true } : {}),
       });
@@ -173,14 +159,13 @@ describe('REQ-TF-012 REQ-TF-020 the state of a token survives a save and a load'
 });
 
 describe('REQ-TF-013 content properties are not saved state', () => {
-  it('REQ-TF-013 a saved rock holds its state and the fields that placement-v1 requires', () => {
+  it('REQ-TF-013 a saved rock holds only the fields that the save requires', () => {
     expect(savedTokenOf(HexObjectFactory.create('play:t1', 'rock'))).toEqual({
       id: 'play:t1',
       hexobjectKey: 'rock',
       groupType: 'resource',
       isInteractable: true,
       collision: 'solid',
-      resource: { isAvailable: true, amount: 10000, regrowMs: null, regrowAt: null },
     });
   });
 
@@ -191,15 +176,14 @@ describe('REQ-TF-013 content properties are not saved state', () => {
       collision: 'none',
       spritePath: '/old.png',
       description: 'old',
-      resource: { isAvailable: false, amount: 4, maxAmount: 1, traits: { cuttable: true } },
+      quantity: 4,
     };
 
     const token = restored(old);
 
-    const expected = plain(HexObjectFactory.create('play:t1', 'rock'));
     expect(plain(token)).toEqual({
-      ...expected,
-      resource: { ...(expected.resource as object), isAvailable: false, amount: 4 },
+      ...plain(HexObjectFactory.create('play:t1', 'rock')),
+      quantity: 4,
     });
   });
 
@@ -217,21 +201,28 @@ describe('REQ-TF-013 content properties are not saved state', () => {
 
 describe('REQ-TF-017 a damaged state is refused', () => {
   const rock = plain(HexObjectFactory.create('play:t1', 'rock'));
-  const resource = rock.resource as object;
+  const gate = plain(HexObjectFactory.create('play:t1', 'cave-exit'));
+  const construction = gate.construction as object;
   const item = testItemToken('hero-1', 'item-1', 'axe')!;
 
   it.each([
     { damage: 'an unknown field', saved: { ...rock, reverse: { outcome: 'cave' } } },
     { damage: 'a field named constructor', saved: { ...rock, constructor: 'x' } },
-    { damage: 'an unknown group field', saved: { ...rock, resource: { ...resource, wear: 1 } } },
+    {
+      damage: 'an unknown group field',
+      saved: { ...gate, construction: { ...construction, wear: 1 } },
+    },
     { damage: 'a content field that a token never has', saved: { ...rock, title: 'Rock' } },
-    { damage: 'an id inside the state', saved: { ...rock, resource: { ...resource, id: 'x' } } },
+    {
+      damage: 'an id inside the state',
+      saved: { ...gate, construction: { ...construction, id: 'x' } },
+    },
     { damage: 'state of another group', saved: { ...rock, creature: { hp: 3 } } },
     { damage: 'another group', saved: { ...rock, groupType: 'loot' } },
     { damage: 'an unknown kind', saved: { ...rock, hexobjectKey: 'no-such-kind' } },
     { damage: 'an empty id', saved: { ...rock, id: '' } },
     { damage: 'no id', saved: { ...rock, id: undefined } },
-    { damage: 'a group state that is no object', saved: { ...rock, resource: 'gone' } },
+    { damage: 'a group state that is no object', saved: { ...gate, construction: 'gone' } },
     { damage: 'a fractional quantity', saved: { ...rock, quantity: 1.5 } },
     { damage: 'an item token of another kind', saved: { ...rock, token: item } },
     {

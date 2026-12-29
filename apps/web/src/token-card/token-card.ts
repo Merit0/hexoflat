@@ -48,7 +48,6 @@ export interface TokenCard extends TokenCardSeal {
     readonly color: string;
     readonly tone: TLightName;
   } | null;
-  readonly supply: { readonly label: string; readonly value: number; readonly max: number } | null;
   readonly stats: readonly TokenCardStat[];
   readonly actions: readonly TokenCardAction[];
 }
@@ -70,12 +69,6 @@ function tokenTypeOf(key: THexobjectKey, { t }: TokenCardTexts): TokenCard['toke
   const tone = getObjectLightName(prototype);
   if (!tokenType || !tone) return null;
   return { label: t(tokenTypeTextKey(tokenType.kind)), color: LIGHT_NAME_COLOR[tone], tone };
-}
-
-function supplyOf(content: TContentDefinition, { t }: TokenCardTexts): TokenCard['supply'] {
-  if (!('resource' in content) || content.resource.maxAmount <= 1) return null;
-  const { amount, maxAmount: max } = content.resource;
-  return { label: t('hexInfo.stats.amount'), value: amount ?? max, max };
 }
 
 function sealOf(content: TContentDefinition): TokenCardSeal {
@@ -130,7 +123,6 @@ export function tokenCardOf(kind: string, texts: TokenCardTexts): TokenCard {
     icon,
     accent: tokenType?.color ?? accent,
     tokenType,
-    supply: supplyOf(content, texts),
     ...sealOf(content),
     stats: statsOf(content, texts),
     actions: actionsOf(content, texts),

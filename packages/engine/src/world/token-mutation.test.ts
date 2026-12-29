@@ -111,9 +111,9 @@ describe('REQ-TF-025 a state change never brings another token definition', () =
 });
 
 const rockWith = (fields: Fields) => (rock: Fields) => ({ ...rock, ...fields });
-const resourceWith = (fields: Fields) => (rock: Fields) => ({
-  ...rock,
-  resource: { ...(rock.resource as object), ...fields },
+const caveWith = (fields: Fields) => (cave: Fields) => ({
+  ...cave,
+  construction: { ...(cave.construction as object), ...fields },
 });
 
 const REFUSED = [
@@ -148,28 +148,32 @@ const REFUSED = [
   {
     req: '026',
     what: 'a content property of the group',
-    next: resourceWith({ maxAmount: 1 }),
-    reason: 'resource.maxAmount',
+    kind: HEXOBJECT_KEYS.CAVE_EXIT,
+    next: caveWith({ lootTableId: 'x' }),
+    reason: 'construction.lootTableId',
   },
   { req: '023', what: 'an unknown field', next: rockWith({ reverse: 'cave' }), reason: 'reverse' },
   {
     req: '023',
     what: 'an unknown group field',
-    next: resourceWith({ wear: 1 }),
-    reason: 'resource.wear',
+    kind: HEXOBJECT_KEYS.CAVE_EXIT,
+    next: caveWith({ wear: 1 }),
+    reason: 'construction.wear',
   },
   { req: '023', what: 'a wrong type', next: rockWith({ quantity: 'two' }), reason: 'quantity' },
   {
     req: '023',
     what: 'a wrong type in the group',
-    next: resourceWith({ amount: 'x' }),
-    reason: 'resource.amount',
+    kind: HEXOBJECT_KEYS.CAVE_EXIT,
+    next: caveWith({ integrity: 'x' }),
+    reason: 'construction.integrity',
   },
   {
     req: '023',
     what: 'a number that JSON cannot hold',
-    next: resourceWith({ amount: Number.NaN }),
-    reason: 'resource.amount',
+    kind: HEXOBJECT_KEYS.CAVE_EXIT,
+    next: caveWith({ integrity: Number.NaN }),
+    reason: 'construction.integrity',
   },
   {
     req: '023',
@@ -180,14 +184,22 @@ const REFUSED = [
   {
     req: '023',
     what: 'no group state',
-    next: rockWith({ resource: undefined }),
-    reason: 'resource.amount',
+    kind: HEXOBJECT_KEYS.CAVE_EXIT,
+    next: rockWith({ construction: undefined }),
+    reason: 'construction.integrity',
   },
   {
     req: '029',
     what: 'a gap that a load fills from content',
-    next: resourceWith({ amount: undefined }),
-    reason: 'resource.amount',
+    kind: HEXOBJECT_KEYS.CAVE_EXIT,
+    next: caveWith({ integrity: undefined }),
+    reason: 'construction.integrity',
+  },
+  {
+    req: '026',
+    what: 'the removed resource state',
+    next: rockWith({ resource: { amount: 1 } }),
+    reason: 'resource',
   },
   {
     req: '026',
@@ -278,7 +290,7 @@ describe('REQ-TF-022 nobody writes a placed token past the croupier', () => {
     const before = stateOf(setup);
     const next = { ...(stackOf(setup)[0] as unknown as Record<string, Fields>) };
 
-    expect(() => (next.resource.amount = -1)).toThrow(TypeError);
+    expect(() => (next.container.status = 'open')).toThrow(TypeError);
     expect(() => (next.container.contents as unknown[][])[0].pop()).toThrow(TypeError);
 
     expect(stateOf(setup)).toEqual(before);
@@ -287,17 +299,15 @@ describe('REQ-TF-022 nobody writes a placed token past the croupier', () => {
   it('REQ-TF-022 the accepted state shares nothing with the object of the caller', () => {
     const setup = boardWith([HexObjectFactory.create(LOWER, 'rock')]);
     const next = plain(stackOf(setup)[0]) as Record<string, Fields>;
-    next.resource.amount = 4;
     next.container = structuredClone(chest);
     change(setup, LOWER, next);
     const before = stateOf(setup);
 
-    next.resource.amount = -1;
     next.container.status = 'open';
 
     expect(stateOf(setup)).toEqual(before);
     expect(() => {
-      (stackOf(setup)[0] as unknown as Record<string, Fields>).resource.amount = -1;
+      (stackOf(setup)[0] as unknown as Record<string, Fields>).container.status = 'open';
     }).toThrow(TypeError);
   });
 
@@ -306,10 +316,10 @@ describe('REQ-TF-022 nobody writes a placed token past the croupier', () => {
     const [lower, , upper] = stateOf(setup).stack;
     const content = structuredClone(CONTENT.rock);
 
-    change(setup, ID, resourceWith({ amount: 5 })(plain(stackOf(setup)[1])));
+    change(setup, ID, rockWith({ quantity: 5 })(plain(stackOf(setup)[1])));
 
     expect(stackOf(setup)[0]).toEqual(lower);
-    expect(stackOf(setup)[1]).toMatchObject({ id: ID, resource: { amount: 5 } });
+    expect(stackOf(setup)[1]).toMatchObject({ id: ID, quantity: 5 });
     expect(stackOf(setup)[2]).toEqual(upper);
     expect(CONTENT.rock).toEqual(content);
   });

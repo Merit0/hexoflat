@@ -124,7 +124,7 @@ export function visibleTokensOf(
 }
 
 function withOptions(
-  map: HexMapModel,
+  { map, locationKey }: Pick<ServerWorld, 'map' | 'locationKey'>,
   tokens: readonly Omit<ClientTokenView, 'options'>[],
   tools: readonly ActorTool[],
   handItems: HandItems,
@@ -134,7 +134,7 @@ function withOptions(
   return tokens.map((token) => {
     if (token.activeKind === null || isCovered(map, token.id)) return { ...token, options: [] };
     const kind = shownKindOf(token);
-    const options = interactionOptions(kind, slotTokens);
+    const options = interactionOptions(kind, slotTokens, locationKey);
     return {
       ...token,
       options: portalOptions({ id: token.id, kind }, map.id, heroPortal, options),
@@ -161,7 +161,7 @@ export function revealedTokensOf(
   const tokens = visibleTokensOf(map, board).filter(({ coordinates }) =>
     revealed.has(coordinateKey(coordinates)),
   );
-  return withOptions(map, tokens, actorToolsOn(map), handItems, progress?.heroPortal);
+  return withOptions(world, tokens, actorToolsOn(map), handItems, progress?.heroPortal);
 }
 
 export function projectWorldForClient(world: ServerWorld, view: BoardView) {
@@ -199,7 +199,7 @@ export function projectWorldSnapshot(
 ) {
   const projected = projectWorldForClient(world, view);
   const tokens = withOptions(
-    world.map,
+    world,
     projected.tokens,
     projected.tools,
     handItems,

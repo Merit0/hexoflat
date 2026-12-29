@@ -147,13 +147,19 @@ describe('REQ-GATE-038 the croupier lays the tokens that the drawing names', () 
   it('REQ-GATE-038 any drawn kind gets the id of its cell and its overrides', () => {
     const drawing = {
       rows: ['. A'],
-      legend: { A: { hexobjectKey: 'tree', overrides: { regrowMs: 7 } } },
+      legend: {
+        A: { hexobjectKey: 'cave-entrance', overrides: { delveProfileId: 'silesia-cave-north' } },
+      },
     };
 
     expect(layoutOfDrawing(drawing, 'wood', 'DRAWN')).toMatchObject([
       {
         at: { columnIndex: 1, rowIndex: 0 },
-        token: { id: 'wood:1:0', hexobjectKey: 'tree', resource: { regrowMs: 7 } },
+        token: {
+          id: 'wood:1:0',
+          hexobjectKey: 'cave-entrance',
+          construction: { delveProfileId: 'silesia-cave-north' },
+        },
       },
     ]);
   });

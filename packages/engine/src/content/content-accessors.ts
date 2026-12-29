@@ -31,7 +31,7 @@ export function getPrototype(key: THexobjectKey): THexobjectPrototype {
 
   switch (content.groupType) {
     case EHexobjectGroup.RESOURCE:
-      return { ...base, groupType: content.groupType, resource: content.resource };
+      return { ...base, groupType: content.groupType };
     case EHexobjectGroup.LOOT:
       return { ...base, groupType: content.groupType, loot: content.loot };
     case EHexobjectGroup.CREATURE:
@@ -89,7 +89,6 @@ export function getMeta(key: THexobjectKey): IHexobjectMeta {
     subtitle: content.subtitle,
     actions: content.actions,
     traits: deriveMetaTraits(content),
-    yields: content.yields,
     enter: content.enter,
     heal: content.heal,
   };

@@ -729,14 +729,14 @@
       "desc": "The camp needs timber. Cut trees in the wild.",
       "table": "Cut 10 trees, get 5 axes.",
       "how": "Put an axe in your hand.\nUse it on trees in the wild to cut them.\nCut 10 trees.\nWalk back to the quest board and press Claim.",
-      "rule": "Free to take. Needs an axe in your hand. Every cut costs {will} Will and wears the axe. Only trees you cut count."
+      "rule": "Free to take. Needs an axe in your hand. Every cut costs {will} Will. Only trees you cut count."
     },
     "stonebreaker": {
       "name": "Stonebreaker",
       "desc": "Break stone for the camp walls.",
       "table": "Mine 8 stones, get 30 coins.",
       "how": "Put a pickaxe in your hand.\nUse it on rocks to mine them.\nMine 8 stones.\nWalk back to the quest board and press Claim.",
-      "rule": "Free to take. Needs a pickaxe in your hand. Every mining costs {will} Will and wears the pickaxe. Only stones you mine count."
+      "rule": "Free to take. Needs a pickaxe in your hand. Every mining costs {will} Will. Only stones you mine count."
     },
     "scholar": {
       "name": "Scholar",

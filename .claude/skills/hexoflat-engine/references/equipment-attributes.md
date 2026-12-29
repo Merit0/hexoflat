@@ -49,7 +49,7 @@ Current attribute scope (user correction, 2026-11-20): weapons, shields, armor, 
 
 ## Yield (A08, 2026-11-20)
 
-User includes axe/pickaxe in scope. Yield requires TOOL capability; plain swords/shields never roll it, and factory overrides must obey the same gate. `yield` → item-scoped harvestBonus, sum/cap 2, profiles +1 / +1 / +1…2 / +1…2. `resolveItemStats` resolves only the acting item's implemented item attributes (deprecated owned tokens retained); `stat-values.ts` shares aggregation/caps with the hero resolver. Do not sum other equipped tools or bag items.
+User includes axe/pickaxe in scope. Yield requires TOOL capability; plain swords/shields never roll it, and factory overrides must obey the same gate. `yield` → item-scoped harvestBonus, sum/cap 2, profiles +1 / +1 / +1…2 / +1…2. `resolveItemStats` resolves only the acting item's implemented item attributes (deprecated owned tokens retained); `stat-values.ts` shares aggregation/caps with the hero resolver. Do not sum other equipped tools or bag items. Since RT-2 no rule reads `harvestBonus`: a harvest gives no quantity. The future of `yield` is a question for Oleh.
 
 CUT and MINE are off until the resource group returns (last at 63ddafa2), so nothing reads harvestBonus in the world now.
 

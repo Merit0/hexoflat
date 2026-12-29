@@ -1,6 +1,6 @@
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import { EHexActionType } from '../enums/hex-action-type';
-import { getToolCapabilities, ResolvedActionType } from '../game-resolvers/interactions-resolver';
+import { getToolCapabilities } from '../game-resolvers/interactions-resolver';
 import { getMeta } from '../content';
 import type { IActionContext } from '../abstraction/abstract-action';
 import { HEXOBJECT_KEYS } from './hexobjects-registry';
@@ -16,17 +16,6 @@ export type ActionStarter = (
   now: number,
   ctx: IActionContext,
 ) => StartResult;
-
-export const ACTION_TYPE_MAP: Record<ResolvedActionType, EHexActionType> = {
-  CUT: EHexActionType.CUT,
-  MINE: EHexActionType.MINE,
-  TAKE: EHexActionType.TAKE,
-  USE: EHexActionType.USE,
-  OPEN: EHexActionType.OPEN,
-  ENTER: EHexActionType.ENTER,
-  ATTACK: EHexActionType.ATTACK,
-  SCOUT: EHexActionType.SCOUT,
-};
 
 const SQUAD_ONLY: ActionStarter = () => ({
   ok: false,

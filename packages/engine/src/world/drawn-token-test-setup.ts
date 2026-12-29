@@ -56,6 +56,11 @@ export function change({ map }: ServerWorld, cell: string, group: string, fields
   });
 }
 
+export function setQuantity({ map }: ServerWorld, cell: string, quantity?: number): void {
+  const token = tokenOnBoard(map, idAt(cell))!;
+  croupierOf(map).changeTokenState(map, token.id, { ...token, quantity });
+}
+
 const stackAt = ({ map }: ServerWorld, cell: string) =>
   GameBoards.ofBoard(map).tokens.stackAt(map, parseCoordinateKey(cell));
 

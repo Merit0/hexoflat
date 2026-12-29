@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 import type { ServerWorld } from '@hexoflat/engine';
-import type { THexobject } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import type * as Catalogue from '@hexoflat/engine/content/boards/board-catalogue';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import type { THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
@@ -125,7 +124,7 @@ describe.skipIf(!inject('dbAvailable'))(
       });
       const kept = (await changesOf(player)).filter(({ id }) => !added.includes(id));
       const boards = kept.length ? { [boardId]: kept } : {};
-      await write(player, CHANGES, { format: 'drawn-tokens-v1', boards });
+      await write(player, CHANGES, { format: 'drawn-tokens-v2', boards });
       const key = `srv-world:${boardId}`;
       const document = JSON.parse((await read(player, key))!) as object;
       await write(player, key, { ...document, drawingHash: 'drawn-before' });
@@ -199,14 +198,9 @@ describe.skipIf(!inject('dbAvailable'))(
     it('REQ-TF-084 REQ-TF-093 progress survives the redraw, a trip and a return', async () => {
       const player = await savedBeforeRedraw((board) => {
         const { map } = board;
-        const rock = tokenOnBoard(map, `${map.id}:${OLD_ROCK}`) as THexobject & {
-          resource: object;
-        };
+        const rock = tokenOnBoard(map, `${map.id}:${OLD_ROCK}`)!;
         cut(`${map.id}:${OLD_TREE}`)(board);
-        croupierOf(map).changeTokenState(map, rock.id, {
-          ...rock,
-          resource: { ...rock.resource, amount: 1 },
-        } as THexobject);
+        croupierOf(map).changeTokenState(map, rock.id, { ...rock, quantity: 2 });
         put(NEW_TREE, 'rock')(board);
       });
       const { boardId } = player;
@@ -222,7 +216,7 @@ describe.skipIf(!inject('dbAvailable'))(
       expect(idsAt(after, NEW_TREE)).toEqual(idsAt(before, NEW_TREE));
       expect(idsAt(after, NEW_TREE)).toEqual([expect.stringMatching(/^play:/)]);
       expect(tokenOnBoard((await held(player)).map, `${boardId}:${OLD_ROCK}`)).toMatchObject({
-        resource: { amount: 1 },
+        quantity: 2,
       });
       expect((await changesOf(player)).map(({ change }) => change).sort()).toEqual([
         'CHANGED',

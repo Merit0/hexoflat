@@ -124,7 +124,7 @@ describe.skipIf(!dbAvailable)('admin tools (real Postgres)', () => {
       .insert(aggregateSnapshots)
       .values({ heroId, kind: 'progress', revision, schemaVersion, state, reason: 'periodic' });
 
-  it('REQ-SAVE-08 persists, reads and re-saves inventory v7 and progress v21', async () => {
+  it('REQ-SAVE-08 persists, reads and re-saves inventory v7 and progress v22', async () => {
     const { userId, heroId } = await kit.newPlayer();
     await kit.service.execute(userId, envelope(heroId, 'CLAIM_CAMP_CHEST', {}, 0));
     const stored = () =>
@@ -133,8 +133,8 @@ describe.skipIf(!dbAvailable)('admin tools (real Postgres)', () => {
     expect(
       Object.fromEntries(before.map(({ kind, schemaVersion }) => [kind, schemaVersion])),
     ).toEqual({
-      inventory: 7,
-      progress: 21,
+      inventory: 8,
+      progress: 22,
     });
     await kit.db.transaction(async (tx) => {
       const { inventory, progress } = await loadAggregatesForUpdate(tx, heroId, [
@@ -167,25 +167,25 @@ describe.skipIf(!dbAvailable)('admin tools (real Postgres)', () => {
     expect(loaded.progress!.state).toEqual(before.find(({ kind }) => kind === 'progress')!.state);
   });
 
-  it('REQ-SAVE-08 restores a progress v21 snapshot and keeps the previous revision', async () => {
+  it('REQ-SAVE-08 restores a progress v22 snapshot and keeps the previous revision', async () => {
     const { heroId } = await kit.newPlayer();
     const before = await storedProgress(heroId);
     const state = { ...(before.state as ProgressState), steps: 41 };
-    await addSnapshot(heroId, state, 1000, 21);
+    await addSnapshot(heroId, state, 1000, 22);
     await rollbackAggregate(kit.db, heroId, 'progress', 1000, { confirm: true });
 
     const row = await storedProgress(heroId);
-    expect(row).toMatchObject({ schemaVersion: 21, revision: before.revision + 1, state });
+    expect(row).toMatchObject({ schemaVersion: 22, revision: before.revision + 1, state });
     expect((await loadAggregates(kit.db, heroId)).progress!.state).toEqual(state);
     await rollbackAggregate(kit.db, heroId, 'progress', before.revision, { confirm: true });
     expect((await storedProgress(heroId)).state).toEqual(before.state);
   });
 
   it.each([
-    [20, 'SAVE_FORMAT_UNSUPPORTED'],
-    [22, 'SAVE_FORMAT_UNSUPPORTED'],
+    [21, 'SAVE_FORMAT_UNSUPPORTED'],
+    [23, 'SAVE_FORMAT_UNSUPPORTED'],
     [null, 'SAVE_FORMAT_UNSUPPORTED'],
-    [21, 'SAVE_DOCUMENT_INVALID'],
+    [22, 'SAVE_DOCUMENT_INVALID'],
   ] as const)(
     'REQ-SAVE-11 rejects an unusable rollback snapshot (version %s)',
     async (version, code) => {

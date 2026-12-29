@@ -34,7 +34,6 @@ const actionConfigSchema = z.object({
   label: z.string(),
   durationMs: z.number().optional(),
   requiredTool: hexobjectKeySchema.optional(),
-  durabilityCostPct: z.number().optional(),
   willCost: z.number().int().min(0).max(5).optional(),
   destination: actionDestinationSchema.optional(),
 });
@@ -133,26 +132,11 @@ const baseContentFields = {
   title: z.string(),
   subtitle: z.string().optional(),
   actions: z.record(z.string(), actionConfigSchema).optional(),
-  yields: z.record(z.string(), z.number()).optional(),
   enter: enterSchema.optional(),
   heal: healSchema.optional(),
   coinPrice: z.number().int().positive().optional(),
   battle: battleCapabilitiesSchema.optional(),
 };
-
-export const resourceSchema = z.object({
-  isAvailable: z.boolean(),
-  regrowMs: z.number().nullable().optional(),
-  regrowAt: z.number().nullable().optional(),
-  amount: z.number().optional(),
-  maxAmount: z.number(),
-  requiredToolKey: hexobjectKeySchema.nullable().optional(),
-  traits: z.object({
-    cuttable: z.boolean().optional(),
-    mineable: z.boolean().optional(),
-    pickable: z.boolean().optional(),
-  }),
-});
 
 const itemTokenTypeSchema = z.object({
   kind: z.enum(ETokenType),
@@ -191,8 +175,6 @@ export const creatureSchema = z.object({
 });
 
 export const toolSchema = z.object({
-  durability: z.number(),
-  durabilityMax: z.number(),
   attackMultiplier: z.number().optional(),
   defense: z.number().optional(),
   tokenType: itemTokenTypeSchema.optional(),
@@ -238,7 +220,6 @@ export const equipmentSchema = z.object({
 const ResourceContentSchema = z.object({
   ...baseContentFields,
   groupType: z.literal(EHexobjectGroup.RESOURCE),
-  resource: resourceSchema,
 });
 
 const LootContentSchema = z.object({
@@ -337,11 +318,6 @@ export const traderDefinitionSchema = z
 
 export type TTraderDefinition = z.infer<typeof traderDefinitionSchema>;
 
-export type THexYieldKey = 'wood' | 'coins' | 'stone';
-export type THexYields = Partial<Record<THexYieldKey, number>> & {
-  [key: string]: number | undefined;
-};
-
 export interface IHexobjectMeta {
   key: THexobjectKey;
   title: string;
@@ -353,7 +329,6 @@ export interface IHexobjectMeta {
         label: string;
         durationMs?: number;
         requiredTool?: TToolKeys;
-        durabilityCostPct?: number;
         willCost?: number;
         destination?: ActionDestination;
       }
@@ -365,7 +340,6 @@ export interface IHexobjectMeta {
     maxStack?: number;
     weightKG?: number;
   };
-  yields?: THexYields;
   enter?: { requires?: EntryRequirement[] } & (
     { type: 'WORLD'; transition?: TransitionContract } | { type: 'HERO_PORTAL' }
   );

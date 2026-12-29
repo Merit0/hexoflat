@@ -4,6 +4,7 @@ import { hexDistance, parseCoordinateKey } from '../utils/hex-utils';
 import { type DrawnTokenChange } from './drawn-token-changes';
 import {
   BOARD,
+  CAVE,
   contentsOf,
   TREE,
   ROCK,
@@ -16,7 +17,7 @@ import {
   reload,
   tokenAt,
   remove,
-  change,
+  setQuantity,
   kindsOn,
   idsAt,
   removal,
@@ -47,7 +48,7 @@ describe('REQ-TF-045 a new drawing meets saved changes', () => {
   function harvested(): SavedBoard {
     const world = silesia();
     remove(world, TREE);
-    change(world, ROCK, 'resource', { amount: 1 });
+    setQuantity(world, ROCK, 1);
     return storedBoardOf(world);
   }
 
@@ -58,7 +59,7 @@ describe('REQ-TF-045 a new drawing meets saved changes', () => {
     const world = opened(saved);
 
     expect(tokenAt(world, TREE)).toBeNull();
-    expect(tokenAt(world, ROCK)).toMatchObject({ resource: { amount: 1 } });
+    expect(tokenAt(world, ROCK)).toMatchObject({ quantity: 1 });
     expect(kindsOn(world, FREE)).toEqual(['rock']);
     expect(storedBoardOf(world).drawnChanges).toEqual(saved.drawnChanges);
   });
@@ -71,20 +72,19 @@ describe('REQ-TF-045 a new drawing meets saved changes', () => {
     const world = opened(saved, { warnings });
 
     expect(kindsOn(world, TREE)).toEqual(['rock']);
-    expect(tokenAt(world, ROCK)).toEqual(
-      HexObjectFactory.create(idAt(ROCK), 'tree', { regrowMs: 25000 }),
-    );
+    expect(tokenAt(world, ROCK)).toEqual(HexObjectFactory.create(idAt(ROCK), 'tree'));
     expect(warnings).toHaveLength(2);
     expect(storedBoardOf(world).drawnChanges).toEqual([]);
   });
 
   it('REQ-TF-045 a new drawn value reaches a token whose other field changed', () => {
     const world = silesia();
-    change(world, TREE, 'resource', { amount: 2 });
+    setQuantity(world, CAVE, 2);
     const saved = storedBoardOf(world);
-    redraw({}, { A: { hexobjectKey: 'tree', overrides: { regrowMs: 7 } } });
+    const construction = { delveProfileId: 'silesia-cave-south' };
+    redraw({ [CAVE]: 'Q' }, { Q: { hexobjectKey: 'cave-entrance', overrides: construction } });
 
-    expect(tokenAt(opened(saved), TREE)).toMatchObject({ resource: { amount: 2, regrowMs: 7 } });
+    expect(tokenAt(opened(saved), CAVE)).toMatchObject({ quantity: 2, construction });
   });
 
   it('REQ-TF-045 a tree drawn in place of a portal is another definition', () => {
@@ -97,7 +97,7 @@ describe('REQ-TF-045 a new drawing meets saved changes', () => {
   it('REQ-TF-045 a move to a cell that is no longer drawn returns the token with a warning', () => {
     const world = silesia();
     croupierOf(world.map).moveToken(world.map, idAt(TREE), parseCoordinateKey(FREE));
-    change(world, TREE, 'resource', { amount: 2 });
+    setQuantity(world, TREE, 2);
     const saved = storedBoardOf(world);
     const warnings: string[] = [];
     redraw({ [FREE]: '~' });
@@ -105,7 +105,7 @@ describe('REQ-TF-045 a new drawing meets saved changes', () => {
     const again = opened(saved, { warnings });
 
     expect(kindsOn(again, TREE)).toEqual(['tree']);
-    expect(tokenAt(again, TREE)).toMatchObject({ resource: { amount: 2 } });
+    expect(tokenAt(again, TREE)).toMatchObject({ quantity: 2 });
     expect(warnings).toHaveLength(1);
   });
 
@@ -182,7 +182,7 @@ const record = (index: number, state: object) =>
   ({ change: 'CHANGED', id: slot(index), hexobjectKey: 'rock', state }) as DrawnTokenChange;
 const taken = (index: number) =>
   ({ change: 'REMOVED', id: slot(index), hexobjectKey: 'rock' }) as DrawnTokenChange;
-const amount = (index: number) => record(index, { resource: { amount: index + 1 } });
+const counted = (index: number) => record(index, { quantity: index + 1 });
 
 const adopted = (saved: SavedBoard, warnings: string[] = []) => {
   const { map } = deserializeWorldDocument(saved, {
@@ -204,18 +204,18 @@ describe('REQ-TF-061 persistence of several instances of one cell through the cr
   it('REQ-TF-061 REQ-TF-057 one instance is removed, one changes, three stay', () => {
     const world = coveredStack();
     remove(world, `${TREE}#2`);
-    change(world, `${TREE}#3`, 'resource', { amount: 1 });
+    setQuantity(world, `${TREE}#3`, 1);
 
     const again = reload(world);
 
     expect(idsAt(again, TREE)).toEqual([slot(0), slot(1), slot(3), slot(4)]);
-    expect(tokenAt(again, `${TREE}#3`)).toMatchObject({ resource: { amount: 1 } });
+    expect(tokenAt(again, `${TREE}#3`)).toMatchObject({ quantity: 1 });
     expect(contentsOf(again)).toEqual(contentsOf(world));
     expect(storedBoardOf(again).drawnChanges).toEqual([
       covered[0],
       covered[1],
       taken(2),
-      record(3, { concealed: true, resource: { amount: 1 } }),
+      record(3, { concealed: true, quantity: 1 }),
       covered[4],
     ]);
   });
@@ -254,19 +254,19 @@ describe('REQ-TF-059 saved changes of a stack meet another quantity', () => {
     { from: 5, to: 3, kept: [0, 1, 2], lost: 2 },
     { from: 5, to: 1, kept: [0], lost: 4 },
   ])('REQ-TF-059 from $from to $to instances the shared slots keep changes', (row) => {
-    const saved = savedWith(...Array.from({ length: row.from }, (_, index) => amount(index)));
+    const saved = savedWith(...Array.from({ length: row.from }, (_, index) => counted(index)));
     const warnings: string[] = [];
     drawStack(row.to);
 
-    expect(adopted(saved, warnings)).toEqual(row.kept.map(amount));
+    expect(adopted(saved, warnings)).toEqual(row.kept.map(counted));
     expect(warnings).toHaveLength(row.lost);
   });
 
   it('REQ-TF-059 REQ-TF-061 a stack elsewhere touches no saved change', () => {
-    const saved = savedWith(amount(0), taken(1), amount(4));
+    const saved = savedWith(counted(0), taken(1), counted(4));
     drawStack(5, { [FREE]: 'S' });
 
-    expect(adopted(saved)).toEqual([amount(0), taken(1), amount(4)]);
+    expect(adopted(saved)).toEqual([counted(0), taken(1), counted(4)]);
   });
 
   it('REQ-TF-059 a slot that returns is new when a save was made without it', () => {
@@ -292,7 +292,7 @@ describe('REQ-TF-059 saved changes of a stack meet another quantity', () => {
   });
 
   it('REQ-TF-060 two changes of one slot are a damaged save', () => {
-    const saved = savedWith(taken(1), amount(1));
+    const saved = savedWith(taken(1), counted(1));
     drawStack(5);
 
     expect(() => adopted(saved)).toThrow(SaveDocumentInvalidError);
@@ -340,7 +340,7 @@ describe('REQ-TF-077 REQ-TF-078 a visible authored stack is saved and loaded', (
     const world = visibleStack();
     remove(world, `${TREE}#4`);
     remove(world, `${TREE}#1`);
-    change(world, `${TREE}#2`, 'resource', { amount: 7 });
+    setQuantity(world, `${TREE}#2`, 7);
 
     const again = reload(reload(world));
 
@@ -349,7 +349,7 @@ describe('REQ-TF-077 REQ-TF-078 a visible authored stack is saved and loaded', (
     expect(contentsOf(again)).toEqual(contentsOf(world));
     expect(storedBoardOf(again).drawnChanges).toEqual([
       taken(1),
-      record(2, { resource: { amount: 7 } }),
+      record(2, { quantity: 7 }),
       taken(4),
     ]);
   });

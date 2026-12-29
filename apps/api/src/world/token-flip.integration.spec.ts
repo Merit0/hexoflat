@@ -115,7 +115,7 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TS-012 a turned token (real Postgre
     });
     const document = await documentOf(player, DRAWN);
     expect(JSON.parse(document!)).toMatchObject({
-      format: 'drawn-tokens-v1',
+      format: 'drawn-tokens-v2',
       boards: { [player.boardId]: [{ state: { twoSided: { activeFace: 'BACK' } } }] },
     });
 
@@ -136,7 +136,7 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TS-012 a turned token (real Postgre
     await played(player, flipTree);
 
     expect(JSON.parse((await documentOf(player, DRAWN))!)).toEqual({
-      format: 'drawn-tokens-v1',
+      format: 'drawn-tokens-v2',
       boards: {},
     });
     expect(await facesAt(player, TREE)).toEqual(['FRONT']);

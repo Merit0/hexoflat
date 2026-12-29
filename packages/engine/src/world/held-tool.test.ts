@@ -13,7 +13,7 @@ import { createServerWorld } from './hero-presence-test-setup';
 import { actWorld } from './world-commands';
 import { tokenIdOn } from './token-commands';
 
-const HERO = 'wear-hero';
+const HERO = 'held-hero';
 
 function item(inventory: InventoryState, key: 'axe' | 'pickaxe') {
   const cell = mintItem(inventory, key, 1);
@@ -28,7 +28,7 @@ function start(
   itemId?: string,
   active = toolKey,
 ) {
-  const world = createServerWorld('camping', 'wear-map', 'wear-seed', HERO, NO_GEAR, testGame());
+  const world = createServerWorld('camping', 'held-map', 'held-seed', HERO, NO_GEAR, testGame());
   const tile = world.map.cells.find(
     (tile) =>
       tile.cellType === 'ground' &&
@@ -43,7 +43,6 @@ function start(
       dragging: true,
       hover: at,
       itemId,
-      durability: { current: 100000, max: 100000 },
     },
   };
   return actWorld(
@@ -52,7 +51,7 @@ function start(
   );
 }
 
-describe('server tool wear', () => {
+describe('the held tool of a world action', () => {
   it('REQ-TOOL-WEAR-03: a tool in the bag cannot be used from a hint', () => {
     const inventory = emptyInventoryState(HERO);
     const axe = item(inventory, 'axe');
@@ -76,33 +75,20 @@ describe('server tool wear', () => {
       events: [{ type: 'HEX_ACTION_START_REJECTED', payload: { message: 'Need a tool: axe' } }],
     });
   });
-});
 
-describe('server tool wear in both hands and on the table', () => {
-  it('REQ-TOOL-WEAR-15: selecting a broken axe refuses the action with a whole axe still in hand', () => {
+  it.each([
+    { target: 'tree', action: EHexActionType.CUT, key: 'axe' },
+    { target: 'rock', action: EHexActionType.MINE, key: 'pickaxe' },
+  ] as const)('REQ-RT-043 WORLD_ACTION starts no $action with a held $key', (row) => {
     const inventory = emptyInventoryState(HERO);
-    const broken = item(inventory, 'axe');
-    inventory.equip.weapon = item(inventory, 'axe');
-    inventory.equip.shield = { ...broken, token: { ...broken.token, durability: 0 } };
+    const held = item(inventory, row.key);
+    inventory.equip.weapon = held;
+    const before = structuredClone(inventory);
 
-    const cut = start(inventory, 'tree', EHexActionType.CUT, 'axe', broken.id);
-    expect(cut).toMatchObject({
+    expect(start(inventory, row.target, row.action, row.key, held.id)).toMatchObject({
       ok: false,
       code: 'ACTION_REJECTED',
-      events: [{ type: 'HEX_ACTION_START_REJECTED', payload: { message: 'Tool is broken!' } }],
     });
-  });
-
-  it('REQ-TOOL-WEAR-07: two broken axes in both hands refuse as a broken tool', () => {
-    const inventory = emptyInventoryState(HERO);
-    const first = item(inventory, 'axe');
-    const second = item(inventory, 'axe');
-    inventory.equip.weapon = { ...first, token: { ...first.token, durability: 0 } };
-    inventory.equip.shield = { ...second, token: { ...second.token, durability: 0 } };
-    expect(start(inventory, 'tree', EHexActionType.CUT, 'axe')).toMatchObject({
-      ok: false,
-      code: 'ACTION_REJECTED',
-      events: [{ type: 'HEX_ACTION_START_REJECTED', payload: { message: 'Tool is broken!' } }],
-    });
+    expect(inventory).toEqual(before);
   });
 });

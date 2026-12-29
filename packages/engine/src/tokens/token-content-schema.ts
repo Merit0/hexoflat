@@ -22,12 +22,7 @@ export const itemTypeDefinitionSchema = z.strictObject({
   slot: z.enum(ITEM_SLOTS),
   strike: z.number().int().positive(),
   block: z.strictObject({ sides: z.number().int().positive() }).optional(),
-  tool: z
-    .strictObject({
-      action: z.enum(TOOL_ACTIONS),
-      durabilityCostPct: z.number().positive().max(1),
-    })
-    .nullable(),
+  tool: z.strictObject({ action: z.enum(TOOL_ACTIONS) }).nullable(),
   nounKey: wordKeySchemaFor('noun'),
   tokenTypes: z.array(baseTokenTypeSchema).min(1).refine(distinct, 'a token type is listed twice'),
   group: equipmentTypeFieldShape.group.optional(),

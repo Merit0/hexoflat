@@ -4,7 +4,7 @@ import { hexDistance, parseCoordinateKey } from '../utils/hex-utils';
 import { projectWorldForClient } from './client-projection';
 import {
   BOARD,
-  change,
+  setQuantity,
   contentsOf,
   FAR_FREE,
   FREE,
@@ -89,7 +89,7 @@ describe('REQ-TF-089 a kind that is enabled later', () => {
 
   it('REQ-TF-091 a changed tree and a played rock on one cell stay a damaged save', () => {
     const world = silesia();
-    change(world, TREE, 'resource', { amount: 2 });
+    setQuantity(world, TREE, 2);
     const saved = storedBoardOf(world);
     drawnKinds.delete('tree');
     const off = opened(saved);

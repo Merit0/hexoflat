@@ -107,9 +107,8 @@ describe.skipIf(!inject('dbAvailable'))(
     }
 
     function mine(player: Player, { map }: ServerWorld, index: number): void {
-      const rock = tokenOnBoard(map, slot(player, index)) as THexobject & { resource: object };
-      const next = { ...rock, resource: { ...rock.resource, amount: 7 } } as THexobject;
-      croupierOf(map).changeTokenState(map, rock.id, next);
+      const rock = tokenOnBoard(map, slot(player, index))!;
+      croupierOf(map).changeTokenState(map, rock.id, { ...rock, quantity: 7 });
     }
 
     it('REQ-TF-077 REQ-TF-079 the server sends five open rocks of one hex', async () => {
@@ -135,8 +134,8 @@ describe.skipIf(!inject('dbAvailable'))(
       const board = await held(player);
       const stack = stackOn(board);
       expect(stack.map(({ id }) => id)).toEqual(slots(player, 0, 2, 3));
-      expect(stack[1]).toMatchObject({ resource: { amount: 7 } });
-      expect(stack[0]).not.toMatchObject({ resource: { amount: 7 } });
+      expect(stack[1]).toMatchObject({ quantity: 7 });
+      expect(stack[0]).not.toMatchObject({ quantity: 7 });
       expect(accessibleTokenOf(board.map, slot(player, 0))?.id).toBe(slot(player, 3));
       expect((await servedStack(player)).map(({ id }) => id)).toEqual(slots(player, 0, 2, 3));
       expect(await readServerDocument(kit.db, player.expeditionId, 'srv-drawn-tokens')).toBe(

@@ -24,7 +24,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": undefined,
     "title": "content.archer-watch.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -100,12 +99,11 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "traits": {
       "weightKG": 1,
     },
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
     "collision": "solid",
-    "description": "This is the Axe! Use it to cut the trees. This tool can make damage! It is very durable.",
+    "description": "This is the Axe! Use it to cut the trees. This tool can make damage!",
     "groupType": "tool",
     "hexobjectKey": "axe",
     "id": "0:0:axe",
@@ -117,8 +115,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
       "capabilities": {
         "canAttack": true,
       },
-      "durability": 100,
-      "durabilityMax": 100,
       "tokenType": {
         "boss": false,
         "kind": "idol",
@@ -131,7 +127,7 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
   "prototype": {
     "alwaysVisible": undefined,
     "collision": "solid",
-    "description": "This is the Axe! Use it to cut the trees. This tool can make damage! It is very durable.",
+    "description": "This is the Axe! Use it to cut the trees. This tool can make damage!",
     "groupType": "tool",
     "hexobjectKey": "axe",
     "isInteractable": true,
@@ -142,8 +138,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
       "capabilities": {
         "canAttack": true,
       },
-      "durability": 100,
-      "durabilityMax": 100,
       "tokenType": {
         "boss": false,
         "kind": "idol",
@@ -182,7 +176,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": undefined,
     "title": "content.bone-court.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -276,7 +269,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "Camping",
     "title": "Camping Gate",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -352,7 +344,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "Forgotten Cave",
     "title": "Cave Entrance",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -429,7 +420,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "Silesia",
     "title": "Cave Exit",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -493,7 +483,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "Treasure",
     "title": "Chest",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -545,7 +534,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "Empty",
     "title": "Open Chest",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -597,7 +585,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
       "stackable": true,
       "weightKG": 0.001,
     },
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -671,7 +658,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "content.delveDescent.subtitle",
     "title": "content.delveDescent.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -746,7 +732,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "content.delveExitPortal.subtitle",
     "title": "content.delveExitPortal.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -807,7 +792,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
       "stackable": false,
       "weightKG": 0,
     },
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -863,7 +847,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "content.emitter.subtitle",
     "title": "content.emitter.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -924,7 +907,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
       "stackable": true,
       "weightKG": 0.1,
     },
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -999,7 +981,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "Rest spot",
     "title": "Fireplace",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -1047,7 +1028,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "A fallen enemy rests here.",
     "title": "Grave",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -1095,7 +1075,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "traits": {
       "weightKG": 0,
     },
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -1119,8 +1098,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
         "canUse": true,
       },
       "defense": 0.1,
-      "durability": 1000000,
-      "durabilityMax": 1000000,
       "tokenType": {
         "boss": false,
         "kind": "idol",
@@ -1151,8 +1128,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
         "canUse": true,
       },
       "defense": 0.1,
-      "durability": 1000000,
-      "durabilityMax": 1000000,
       "tokenType": {
         "boss": false,
         "kind": "idol",
@@ -1186,7 +1161,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "Rest spot",
     "title": "Healing Spring",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -1239,7 +1213,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
       "stackable": true,
       "weightKG": 0.1,
     },
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -1333,7 +1306,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "content.heavenPortal.subtitle",
     "title": "content.heavenPortal.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -1391,7 +1363,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": undefined,
     "title": "content.battle.hero.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -1439,7 +1410,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
       "stackable": true,
       "weightKG": 0.05,
     },
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -1524,7 +1494,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "Way home",
     "title": "Hero Portal",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -1590,7 +1559,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "Silesia",
     "title": "Homeland Gate",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -1647,7 +1615,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "content.inferno.subtitle",
     "title": "content.inferno.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -1709,7 +1676,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "content.knowledgeBook.subtitle",
     "title": "content.knowledgeBook.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -1822,7 +1788,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": undefined,
     "title": "content.lone-skeleton.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -1899,7 +1864,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
       "stackable": true,
       "weightKG": 0.1,
     },
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -1960,7 +1924,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
   "meta": {
     "actions": {
       "MINE": {
-        "durationMs": 10000,
         "label": "Mine",
         "requiredTool": "pickaxe",
         "willCost": 2,
@@ -1972,9 +1935,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "Can be mined through",
     "title": "Mountain",
     "traits": undefined,
-    "yields": {
-      "stone": 10,
-    },
   },
   "object": {
     "alwaysVisible": true,
@@ -1984,16 +1944,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "hexobjectKey": "mountain",
     "id": "0:0:mountain",
     "isInteractable": true,
-    "resource": {
-      "amount": 10000,
-      "isAvailable": true,
-      "maxAmount": 10000,
-      "regrowAt": null,
-      "regrowMs": null,
-      "traits": {
-        "mineable": true,
-      },
-    },
     "spritePath": "/hex-assets/hex-resources/rock-token-image.png",
     "tileBackground": "/hex-assets/board-hexes/stone-hex.png",
   },
@@ -2004,16 +1954,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "resource",
     "hexobjectKey": "mountain",
     "isInteractable": true,
-    "resource": {
-      "amount": 10000,
-      "isAvailable": true,
-      "maxAmount": 10000,
-      "regrowAt": null,
-      "regrowMs": null,
-      "traits": {
-        "mineable": true,
-      },
-    },
     "spritePath": "/hex-assets/hex-resources/rock-token-image.png",
     "tileBackground": "/hex-assets/board-hexes/stone-hex.png",
   },
@@ -2037,12 +1977,11 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "traits": {
       "weightKG": 1.5,
     },
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
     "collision": "solid",
-    "description": "This is the Pickaxe! Use it to mine the resources. This tool can make damage! It is very durable.",
+    "description": "This is the Pickaxe! Use it to mine the resources. This tool can make damage!",
     "groupType": "tool",
     "hexobjectKey": "pickaxe",
     "id": "0:0:pickaxe",
@@ -2054,8 +1993,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
       "capabilities": {
         "canAttack": true,
       },
-      "durability": 100,
-      "durabilityMax": 100,
       "tokenType": {
         "boss": false,
         "kind": "idol",
@@ -2068,7 +2005,7 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
   "prototype": {
     "alwaysVisible": undefined,
     "collision": "solid",
-    "description": "This is the Pickaxe! Use it to mine the resources. This tool can make damage! It is very durable.",
+    "description": "This is the Pickaxe! Use it to mine the resources. This tool can make damage!",
     "groupType": "tool",
     "hexobjectKey": "pickaxe",
     "isInteractable": true,
@@ -2079,8 +2016,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
       "capabilities": {
         "canAttack": true,
       },
-      "durability": 100,
-      "durabilityMax": 100,
       "tokenType": {
         "boss": false,
         "kind": "idol",
@@ -2111,7 +2046,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "content.questBoard.subtitle",
     "title": "content.questBoard.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -2152,7 +2086,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
   "meta": {
     "actions": {
       "MINE": {
-        "durationMs": 10000,
         "label": "Mine",
         "requiredTool": "pickaxe",
         "willCost": 2,
@@ -2164,9 +2097,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "Can be mined",
     "title": "Rock",
     "traits": undefined,
-    "yields": {
-      "stone": 10,
-    },
   },
   "object": {
     "alwaysVisible": undefined,
@@ -2176,16 +2106,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "hexobjectKey": "rock",
     "id": "0:0:rock",
     "isInteractable": true,
-    "resource": {
-      "amount": 10000,
-      "isAvailable": true,
-      "maxAmount": 10000,
-      "regrowAt": null,
-      "regrowMs": null,
-      "traits": {
-        "mineable": true,
-      },
-    },
     "spritePath": "/hex-assets/hex-resources/rock-token-image.png",
     "tileBackground": undefined,
   },
@@ -2196,16 +2116,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "resource",
     "hexobjectKey": "rock",
     "isInteractable": true,
-    "resource": {
-      "amount": 10000,
-      "isAvailable": true,
-      "maxAmount": 10000,
-      "regrowAt": null,
-      "regrowMs": null,
-      "traits": {
-        "mineable": true,
-      },
-    },
     "spritePath": "/hex-assets/hex-resources/rock-token-image.png",
     "tileBackground": undefined,
   },
@@ -2226,7 +2136,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": undefined,
     "title": "content.battle.saw.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -2274,7 +2183,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "traits": {
       "weightKG": 2.6,
     },
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -2346,7 +2254,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": undefined,
     "title": "content.battle.skeleton-archer.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -2400,7 +2307,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": undefined,
     "title": "content.battle.skeleton-king.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -2468,7 +2374,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": undefined,
     "title": "content.skeleton-pack.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -2542,7 +2447,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": undefined,
     "title": "content.battle.skeleton-warrior.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -2596,7 +2500,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "content.skeletor.subtitle",
     "title": "content.skeletor.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -2658,7 +2561,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "Storage",
     "title": "Stash Chest",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -2708,7 +2610,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "traits": {
       "weightKG": 1.8,
     },
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -2788,7 +2689,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "content.traderStall.subtitle",
     "title": "content.traderStall.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -2840,7 +2740,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "content.trainingGrounds.subtitle",
     "title": "content.trainingGrounds.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -2896,7 +2795,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "content.treasureMap.subtitle",
     "title": "content.treasureMap.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -2939,7 +2837,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
   "meta": {
     "actions": {
       "CUT": {
-        "durationMs": 5000,
         "label": "Chop",
         "requiredTool": "axe",
         "willCost": 1,
@@ -2951,9 +2848,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "Can be chopped",
     "title": "Tree",
     "traits": undefined,
-    "yields": {
-      "wood": 1,
-    },
   },
   "object": {
     "alwaysVisible": undefined,
@@ -2963,16 +2857,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "hexobjectKey": "tree",
     "id": "0:0:tree",
     "isInteractable": true,
-    "resource": {
-      "amount": 1,
-      "isAvailable": true,
-      "maxAmount": 1,
-      "regrowAt": null,
-      "regrowMs": null,
-      "traits": {
-        "cuttable": true,
-      },
-    },
     "spritePath": "/hex-assets/hex-resources/tree-hex.png",
     "tileBackground": undefined,
   },
@@ -2983,16 +2867,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "resource",
     "hexobjectKey": "tree",
     "isInteractable": true,
-    "resource": {
-      "amount": 1,
-      "isAvailable": true,
-      "maxAmount": 1,
-      "regrowAt": null,
-      "regrowMs": null,
-      "traits": {
-        "cuttable": true,
-      },
-    },
     "spritePath": "/hex-assets/hex-resources/tree-hex.png",
     "tileBackground": undefined,
   },
@@ -3013,7 +2887,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "Decoration",
     "title": "Nature",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,

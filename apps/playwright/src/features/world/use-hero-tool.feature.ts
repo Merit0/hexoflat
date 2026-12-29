@@ -5,7 +5,7 @@ import { Tool } from '@config/hero-tool';
 /**
  * Equips a specific tool as the hero's active tool, driving whatever
  * contextual action the interactions resolver then offers on hover
- * (TAKE for a bare HAND, CUT for an AXE, ...).
+ * (TAKE for a bare HAND, ...).
  *
  * Only `Tool.HAND` is reachable today: the mouse wheel over the board takes
  * the first hand of the hero and the hand hex appears beside the hero.
