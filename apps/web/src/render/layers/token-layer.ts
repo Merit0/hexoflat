@@ -10,14 +10,20 @@ import { HEX_WORLD_SIZE } from '@/render/board-camera';
 import { createHexToken, type HexToken } from '@/render/hex-token';
 import { registerTokenLayer } from '@/render/render-stats';
 import { easeOutCubic, runTween, type Tween } from '@/render/tween';
+import { textureSettled } from '@/render/texture-cache';
+import { createTokenFlip, prefersReducedMotion, type TokenFlip } from '@/render/token-flip';
 import type { BoardSnapshot } from '@/services/world/board-snapshot';
+import { trackTokenFlip } from '@/services/world/token-flips';
 
 const MOVE_DURATION_MS = 180;
 
 type WalkStep = WorldWalk['steps'][number];
 
+type TokenView = BoardSnapshot['tokens'][number];
+
 interface TokenNode {
   kind: string;
+  face: TokenView['face'];
   token: HexToken;
   portal?: PortalVortex;
 }
@@ -36,13 +42,14 @@ export interface TokenLayer {
 
 const { w, h } = HEX_WORLD_SIZE;
 
-function createNode(kind: string): TokenNode {
+function createNode(kind: string, face?: TokenView['face']): TokenNode {
   const { spritePath, groupType } = getPrototype(contentKey(kind));
   const token = createHexToken(spritePath, groupType);
   token.layout(w, h);
   token.body.position.set(w / 2, h / 2);
   return {
     kind,
+    face,
     token,
     portal: attachVortex(kind, token),
   };
@@ -53,9 +60,11 @@ export function createTokenLayer(worldContainer: Container): TokenLayer {
   worldContainer.addChild(container);
   const nodes = new Map<string, TokenNode>();
   const fading = new Set<TokenNode>();
+  const flips = new Map<string, { flip: TokenFlip; front: TokenNode }>();
+  let order: readonly string[] = [];
   let moving: Tween | null = null;
   let travellingHero: HexToken | undefined;
-  const unregister = registerTokenLayer(() => !moving);
+  const unregister = registerTokenLayer(() => !moving && !flips.size);
 
   function stopWalk(): void {
     const running = moving;
@@ -73,7 +82,36 @@ export function createTokenLayer(worldContainer: Container): TokenLayer {
     node.token.destroy();
   }
 
+  function endFlip(id: string): void {
+    const running = flips.get(id);
+    const back = nodes.get(id)?.token.root;
+    if (!running || !back) return;
+    const { flip, front } = running;
+    flips.delete(id);
+    flip.cancel();
+    back.position.set(flip.root.x - w / 2, flip.root.y - h / 2);
+    const above = order
+      .slice(order.indexOf(id) + 1)
+      .map((other) => nodes.get(other)?.token.root)
+      .find((root) => root?.parent === container);
+    if (above) container.addChildAt(back, container.getChildIndex(above));
+    else container.addChild(back);
+    destroyNode(front);
+    flip.root.destroy({ children: true });
+  }
+
+  function startFlip(id: string, front: TokenNode, back: TokenNode): void {
+    const ready = textureSettled(getPrototype(contentKey(back.kind)).spritePath);
+    const flip = createTokenFlip(front.token, back.token, ready);
+    flips.set(id, { flip, front });
+    const landed = flip.done.then(() => {
+      if (flips.get(id)?.flip === flip) endFlip(id);
+    });
+    trackTokenFlip(id, landed);
+  }
+
   function dropNode(id: string, node: TokenNode): void {
+    endFlip(id);
     nodes.delete(id);
     fade(node);
   }
@@ -86,20 +124,26 @@ export function createTokenLayer(worldContainer: Container): TokenLayer {
     });
   }
 
-  function nodeOf(view: BoardSnapshot['tokens'][number]): TokenNode {
-    const { id } = view;
+  function nodeOf(view: TokenView): TokenNode {
+    const { id, face } = view;
     const kind = shownKindOf(view);
     const held = nodes.get(id);
-    if (held?.kind === kind) return held;
-    if (held) dropNode(id, held);
-    const node = createNode(kind);
+    const isTurned = held?.face === 'FRONT' && face === 'BACK' && !prefersReducedMotion();
+    if (held?.kind === kind && !isTurned) {
+      held.face = face;
+      return held;
+    }
+    if (held && !isTurned) dropNode(id, held);
+    const node = createNode(kind, face);
     nodes.set(id, node);
+    if (held && isTurned) startFlip(id, held, node);
     return node;
   }
 
   let displayedBoard: string | undefined;
 
   function clearNodes() {
+    for (const id of [...flips.keys()]) endFlip(id);
     for (const node of nodes.values()) destroyNode(node);
     for (const node of fading) destroyNode(node);
     nodes.clear();
@@ -114,12 +158,19 @@ export function createTokenLayer(worldContainer: Container): TokenLayer {
     }
     const present = new Set(tokens.map(({ id }) => id));
     for (const [id, node] of nodes) if (!present.has(id)) dropNode(id, node);
+    order = tokens.map(({ id }) => id);
     for (const view of tokens) {
       const { root } = nodeOf(view).token;
       const { x, y } = calcHexPixelPosition(view, w, h);
+      const flip = flips.get(view.id)?.flip;
+      if (flip) {
+        flip.root.position.set(x + w / 2, y + h / 2);
+        continue;
+      }
       root.position.set(x, y);
       container.addChild(root);
     }
+    for (const { flip } of flips.values()) container.addChild(flip.root);
   }
 
   async function moveTo({ root }: HexToken, coordinates: IHexCoordinates): Promise<boolean> {

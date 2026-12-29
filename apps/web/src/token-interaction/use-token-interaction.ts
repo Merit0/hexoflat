@@ -1,11 +1,12 @@
-import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
+import { EHexActionType, TOOL_ACTIONS } from '@hexoflat/engine/enums/hex-action-type';
 import { useToolRing } from '@/tool-ring/tool-ring';
-import { computed, type Ref } from 'vue';
+import { computed, ref, type Ref } from 'vue';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type { Interaction } from '@hexoflat/engine/token-interaction/interaction-options';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { showRefusal } from '@/services/world/refusal-messages';
 import type { BoardSnapshot } from '@/services/world/board-snapshot';
+import { isTokenFlipping, tokenFlipEnd } from '@/services/world/token-flips';
 import { useHeroStore } from '@/stores/hero-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 
@@ -14,10 +15,16 @@ interface TokenInteractionInput {
   tokens: Readonly<Ref<BoardSnapshot['tokens']>>;
 }
 
+const harvestedIdOf = (interaction: Interaction): string | null =>
+  'targetId' in interaction && TOOL_ACTIONS.some((action) => action === interaction.action)
+    ? interaction.targetId
+    : null;
+
 export function useTokenInteraction({ tool, tokens }: TokenInteractionInput) {
   const world = useWorldMapStore();
   const ring = useToolRing();
   const hero = useHeroStore();
+  const isToolHidden = ref(false);
 
   const offered = computed<Interaction | null>(() => {
     const out = tool.value;
@@ -29,7 +36,7 @@ export function useTokenInteraction({ tool, tokens }: TokenInteractionInput) {
     for (const { id: targetId, coordinates, options } of tokens.value) {
       if (coordinateKey(coordinates) !== cell) continue;
       const option = options.find(({ toolId }) => toolId === out.toolId);
-      if (option) return { ...option, targetId };
+      if (option) return isTokenFlipping(targetId) ? null : { ...option, targetId };
     }
     return null;
   });
@@ -38,14 +45,18 @@ export function useTokenInteraction({ tool, tokens }: TokenInteractionInput) {
     const interaction = offered.value;
     if (!interaction || hero.isHeroMoving) return;
     hero.isHeroMoving = true;
+    const harvestedId = harvestedIdOf(interaction);
+    isToolHidden.value = harvestedId !== null;
     try {
       const outcome = await world.interactOnServer(interaction);
       if (!outcome.ok) showRefusal(outcome.code);
       else if (interaction.action !== EHexActionType.ENTER) ring.putBack();
+      if (outcome.ok && harvestedId) await tokenFlipEnd(harvestedId);
     } finally {
+      isToolHidden.value = false;
       hero.isHeroMoving = false;
     }
   }
 
-  return { offered, interact };
+  return { offered, interact, isToolHidden };
 }

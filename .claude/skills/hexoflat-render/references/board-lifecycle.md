@@ -11,4 +11,12 @@
 - **Nothing from a board survives its unmount (MAPFIX-3, 2026-11-16).** `runTween` catches a throwing frame (removes its handler, settles `done`, logs once); every shared-ticker tween should go through it (`token-layer.playWalk` does). Portal holds are tokens with tracked timers, cleared by the board's `registerPortalFx` unregister. Every board dispose calls `finishLootFlights()` (battle: `graveFlights.cancel()`). A new module-level timer or busy flag driven by a board must be reset by that board's dispose; guard with a mount/unmount test like `use-hex-board.lifecycle.test.ts` (warm Vue up with `createApp(Board)` in `beforeAll`, or its devtools-hook timer counts as pending).
 - **Ticker subscriptions go through one helper (MAPFIX-3b, 2026-11-17).** Never call `ticker.add`/`addOnce` (shared or app ticker) in `render/`; use `subscribeTicker(ticker, callback, { source, priority?, once?, onFailure? })` from `render/ticker-subscription.ts`, keep the returned unsubscribe as the owner's handle and null it in `onFailure`. A throwing callback is removed and logged once (`[ticker] <source> …`); every other listener keeps running. `render/ticker-guard.test.ts` enforces this (test files may still add raw listeners).
 
+## Token flip (RT-3, 2026-12-29)
+
+- `createTokenFlip(front, back, backReady)` borrows the two `HexToken` roots. A token root is clipped by its hex mask, so lift, body and shadow live in a container of the flip, not in the token.
+- `token-layer.ts` starts the flip in `nodeOf` and gives the back root its place in the draw order in `endFlip`. Every exit (landing, removed token, other board, destroy) goes through `endFlip`; a new snapshot during the flip does not restart it.
+- The front stays until the art of the back is loaded (`textureSettled`, at most 2 s).
+- `faceScale` of a token is 0.7 for loot and 1 for the rest: the outline changes size during the turn. The body fades in and out because some art is transparent.
+- `services/world/token-flips.ts` holds the tokens that turn now. The DOM reads it to hide actions and the hover card.
+
 Block sides (2026-11-21): battle-tool-key identifies native shield tools through engine itemShieldBase; battle-overlay-model uses shieldCapacity for guarded foe decoys. BattleItem has no shieldCapacity field (T8-1). No layer/camera/geometry changes.

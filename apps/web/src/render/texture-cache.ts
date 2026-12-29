@@ -48,6 +48,18 @@ export async function preloadTextures(paths: readonly string[]): Promise<void> {
   await Promise.all(paths.filter((path) => path && !cache.has(path)).map((path) => load(path)));
 }
 
+const TEXTURE_WAIT_MS = 2_000;
+
+export async function textureSettled(path: string | undefined): Promise<void> {
+  if (!path || cache.has(path)) return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, TEXTURE_WAIT_MS);
+  });
+  await Promise.race([load(path), timeout]);
+  clearTimeout(timer);
+}
+
 export function isTextureReady(path: string): boolean {
   return cache.has(path);
 }

@@ -8,7 +8,11 @@ import { createTokenLayer, type TokenLayer } from './token-layer';
 
 vi.mock('@/render/texture-cache', async () => {
   const { Texture } = await import('pixi.js');
-  return { getTexture: vi.fn(() => Texture.EMPTY), onTextureReady: () => () => {} };
+  return {
+    getTexture: vi.fn(() => Texture.EMPTY),
+    onTextureReady: () => () => {},
+    textureSettled: () => Promise.resolve(),
+  };
 });
 
 const HERO = { columnIndex: 2, rowIndex: 2 };

@@ -14,7 +14,7 @@
 
       <board-overlay-layer data-testid="hex-map-inner" :camera="camera" :frame-rect="frameRect">
         <tool-hex-tile
-          v-if="shownTool"
+          v-if="shownTool && !isToolHidden"
           v-bind="shownTool"
           :sprite="shownSprite"
           :hero="heroCell"
@@ -66,6 +66,7 @@ import { useToolRing } from '@/tool-ring/tool-ring';
 import { useToolRingInput } from '@/tool-ring/use-tool-ring-input';
 import ToolHexTile from '@/tool-ring/tool-hex-tile.vue';
 import TokenActionButton from '@/token-interaction/token-action-button.vue';
+import { isTokenFlipping } from '@/services/world/token-flips';
 import { useTokenInteraction } from '@/token-interaction/use-token-interaction';
 import { tokenCardOf, type TokenCardTexts } from '@/token-card/token-card';
 import HexInfoPopover from '@/token-card/hex-info-popover.vue';
@@ -84,7 +85,7 @@ const overlay = useOverlayStore();
 const requestStep = useWorldCellClick(askEffortStep);
 const ring = useToolRing();
 const { shown: shownTool } = ring;
-const { offered, interact } = useTokenInteraction({
+const { offered, interact, isToolHidden } = useTokenInteraction({
   tool: shownTool,
   tokens: computed(() => props.snapshot?.tokens ?? []),
 });
@@ -94,6 +95,7 @@ const hover = useTokenHover({
 });
 const hoveredToken = computed(() => {
   const token = hover.token.value;
+  if (token && isTokenFlipping(token.id)) return null;
   const covered = shownTool.value?.cell;
   if (!token || !covered) return token;
   return coordinateKey(token.coordinates) === coordinateKey(covered) ? null : token;
