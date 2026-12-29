@@ -20,7 +20,7 @@ export function contentWithHarvest<T extends Parameters<typeof contentWithPools>
     [PINE]: { ...tree, hexobjectKey: PINE, twoSided: pool('coins-only') },
     [HOLLOW_TREE]: { ...tree, hexobjectKey: HOLLOW_TREE, twoSided: pool('nothing') },
     [CAVE_ROCK]: { ...rock, stack, hexobjectKey: CAVE_ROCK, twoSided: pool('caves') },
-    [PLAIN_ROCK]: { ...rock, stack, hexobjectKey: PLAIN_ROCK },
+    [PLAIN_ROCK]: { ...rock, stack, hexobjectKey: PLAIN_ROCK, twoSided: undefined },
   };
 }
 

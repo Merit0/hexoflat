@@ -1,5 +1,6 @@
 import type { TBackOutcome } from '../abstraction/hexobject-abstraction';
 import type { TBackPools } from '../content/back-pools.content';
+import type { TPoolOutcome } from '../content/content-schema';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { BOULDER, contentWithTwoSides, EGG, kindsWithItems } from './two-sided-test-setup';
 
@@ -11,19 +12,20 @@ export const shows = (kind: string): TBackOutcome => ({
   type: 'TOKEN',
   hexobjectKey: kind as THexobjectKey,
 });
-const entry = (weight: number, outcome: TBackOutcome) => ({ weight, outcome });
+const entry = (weight: number, outcome: TPoolOutcome) => ({ weight, outcome });
+export const caveOf = (delveProfileId: string): TPoolOutcome => ({
+  type: 'TOKEN',
+  hexobjectKey: 'cave-entrance',
+  initialState: { construction: { delveProfileId } },
+});
+const CAVE = caveOf('silesia-cave-north');
 
 export const TEST_POOLS: TBackPools = {
   rubble: {
-    entries: [
-      entry(3, shows('coins')),
-      entry(2, EMPTY),
-      entry(1, shows('sword')),
-      entry(1, shows('cave-entrance')),
-    ],
+    entries: [entry(3, shows('coins')), entry(2, EMPTY), entry(1, shows('sword')), entry(1, CAVE)],
   },
   trinkets: { entries: [entry(1, shows('coins')), entry(1, EMPTY)] },
-  caves: { entries: [entry(1, shows('cave-entrance'))] },
+  caves: { entries: [entry(1, CAVE)] },
   'coins-only': { entries: [entry(5, shows('coins'))] },
   nothing: { entries: [entry(1, EMPTY)] },
 };

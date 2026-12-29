@@ -38,6 +38,7 @@ const PORTAL_REFUSALS: RefusalMessages = {
   PORTAL_ALREADY_OPEN: { text: () => t('moveBlocked.portalAlreadyOpen') },
   NO_PORTAL_SPACE: { text: () => t('moveBlocked.noPortalSpace') },
   DUNGEON_CLOSED: { text: () => t('moveBlocked.dungeonClosed') },
+  UNKNOWN_DELVE_PROFILE: { text: () => t('moveBlocked.dungeonClosed') },
 };
 
 const REFUSALS = new Map(

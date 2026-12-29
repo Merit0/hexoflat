@@ -6,7 +6,7 @@ import { EHexActionType } from '../enums/hex-action-type';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { parseCoordinateKey } from '../utils/hex-utils';
 import { projectWorldSnapshot, revealedTokensOf } from '../world/client-projection';
-import { PORTAL_KINDS } from '../world/enabled-token-kinds';
+import { HARVESTED_ITEM_KINDS, PORTAL_KINDS } from '../world/enabled-token-kinds';
 import { exploreCells } from '../world/exploration-test-setup';
 import { croupierOf, type GameBoards } from '../world/game-boards';
 import { testGameOfKinds } from '../world/game-boards-test-setup';
@@ -52,7 +52,7 @@ function stackGate(id: string, transitionBoard: string): void {
 }
 
 beforeEach(() => {
-  game = testGameOfKinds('hero', 'rock', ...PORTAL_KINDS, KIND);
+  game = testGameOfKinds('hero', 'rock', ...HARVESTED_ITEM_KINDS, ...PORTAL_KINDS, KIND);
   camp = opened('camping');
   silesia = opened('silesia');
   teleportHero(silesia, BESIDE);

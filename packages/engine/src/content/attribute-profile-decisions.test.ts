@@ -48,12 +48,6 @@ describe('decided attribute ranges [min, max, step] per source tier', () => {
         [1, 1, 1],
         [1, 2, 1],
       ],
-      yield: [
-        [1, 1, 1],
-        [1, 1, 1],
-        [1, 2, 1],
-        [1, 2, 1],
-      ],
       'heal-on-block': [
         [1, 1, 1],
         [1, 2, 1],

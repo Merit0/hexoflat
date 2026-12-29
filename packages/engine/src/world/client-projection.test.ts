@@ -253,6 +253,7 @@ describe('the token views of a snapshot', () => {
       id,
       kind: 'tree',
       coordinates,
+      face: 'FRONT',
     });
   });
 

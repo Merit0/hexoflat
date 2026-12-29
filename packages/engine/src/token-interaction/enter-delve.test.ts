@@ -5,7 +5,6 @@ import { BOARD_COLUMNS, BOARD_ROWS } from '../boards/board-size';
 import { cellIndexOf, neighbourCells } from '../boards/board-queries';
 import { freeNeighbour, putObject, runOf } from '../chests/chest-test-setup';
 import { DELVE_SMALL_CAVE_MODEL } from '../content/boards/models/delve-small-cave';
-import { UnknownDelveProfileError } from '../content/delves';
 import { EHexActionType } from '../enums/hex-action-type';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
@@ -267,12 +266,12 @@ it.each(ENTRANCES)('REQ-CAVE-017 the entrance of $board opens $scheme', (entranc
   expect(Object.values(progress.delves!.records)).toMatchObject([{ profileId: entrance.scheme }]);
 });
 
-it('REQ-CAVE-018 an unknown scheme id fails with a typed error and takes no Will', () => {
+it('REQ-CAVE-018 an unknown scheme id is refused and takes no Will', () => {
   const run = besideEntrance(SILESIA);
   const before = structuredClone(run.progress);
   writeScheme(run, SILESIA.at, 'no-such-scheme');
 
-  expect(() => enter(run, SILESIA.at)).toThrow(UnknownDelveProfileError);
+  expect(enter(run, SILESIA.at)).toMatchObject({ ok: false, code: 'UNKNOWN_DELVE_PROFILE' });
   expect(run.progress).toEqual(before);
 });
 

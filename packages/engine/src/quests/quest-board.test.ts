@@ -99,7 +99,7 @@ describe('quest board policy', () => {
     const before = candidates.progress;
     const offer = before.quests.offers!.find(({ templateId }) => templateId === 'woodcutter')!;
     before.quests.active = [{ questId: offer.id, progress: 0, state: 'active' }];
-    const events = [event('RESOURCE_GATHERED', { action: 'CUT', locationKey: 'silesia' })];
+    const events = [event('RESOURCE_HARVESTED', { action: 'CUT', hexobjectKey: 'tree' })];
     expect(applyQuestEvents(before, events, ALL_QUESTS, undefined, 'silesia-north').progress).toBe(
       before,
     );

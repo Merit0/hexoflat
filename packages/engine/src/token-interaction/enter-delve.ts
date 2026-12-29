@@ -1,5 +1,5 @@
 import { EHexobjectGroup, type THexobject } from '../abstraction/hexobject-abstraction';
-import { delveProfileOf } from '../content/delves';
+import { knownDelveProfile } from '../content/delves';
 import type { DelveOutcome } from '../delves/delve-commands';
 import { currentLevelOf } from '../delves/delve-record';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
@@ -15,9 +15,9 @@ import type { GateTarget, TravelOutcome, TravelRun } from '../world/travel-types
 
 type EnteredDelve = Extract<DelveOutcome, { ok: true }>['entered'];
 
-function assertKnownScheme(entrance: THexobject): void {
+function hasKnownScheme(entrance: THexobject): boolean {
   const isConstruction = entrance.groupType === EHexobjectGroup.CONSTRUCTION;
-  delveProfileOf(isConstruction ? entrance.construction.delveProfileId : undefined);
+  return isConstruction && knownDelveProfile(entrance.construction.delveProfileId) !== null;
 }
 
 function delveWorldOf(run: TravelRun, entered: EnteredDelve): ServerWorld | null {
@@ -34,7 +34,7 @@ export function enterDelve(
   { contract }: AllowedTransition,
 ): TravelOutcome {
   const { locationKey } = run.world;
-  assertKnownScheme(entrance.token);
+  if (!hasKnownScheme(entrance.token)) return refuse('UNKNOWN_DELVE_PROFILE');
   const forbidden = transitionCrossingRefusal(contract, locationKey, DELVE_LOCATION);
   if (forbidden) return refuse(forbidden);
   const visit = passVisit(run, entrance, 'ENTER_DELVE');

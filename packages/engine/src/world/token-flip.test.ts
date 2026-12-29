@@ -84,11 +84,11 @@ describe('REQ-TS-001 REQ-TS-002 a kind declares its second side', () => {
   const declares = (kind: string, twoSided: unknown) =>
     ContentDefinitionSchema.safeParse({ ...CONTENT[contentKey(kind)], twoSided }).success;
 
-  it('REQ-TS-001 no shipped kind has a second side', async () => {
+  it('REQ-TS-001 REQ-RT-027 REQ-RT-028 only the tree and the rock have a second side', async () => {
     const shipped = await vi.importActual<typeof ContentMap>('../content/content-map');
     const declared = Object.values(shipped.CONTENT).filter(({ twoSided }) => twoSided);
 
-    expect(declared).toEqual([]);
+    expect(declared.map(({ hexobjectKey }) => hexobjectKey).sort()).toEqual(['rock', 'tree']);
   });
 
   it('REQ-TS-001 a one-sided token has no face', () => {

@@ -47,11 +47,9 @@ Focus is deferred to A16, the last attribute after A07–A15, before the final g
 
 Current attribute scope (user correction, 2026-11-20): weapons, shields, armor, boots, gloves and helmets only. Defer attributes exclusive to other types until their items are added to the game. A07 Trade waits for rings; its uncommitted work was removed. Keep completed Wisdom and owned-token compatibility. This overrides “next A07” and does not enable disabled types.
 
-## Yield (A08, 2026-11-20)
+## Yield (A08) is removed (RT-2, 2026-12-29)
 
-User includes axe/pickaxe in scope. Yield requires TOOL capability; plain swords/shields never roll it, and factory overrides must obey the same gate. `yield` → item-scoped harvestBonus, sum/cap 2, profiles +1 / +1 / +1…2 / +1…2. `resolveItemStats` resolves only the acting item's implemented item attributes (deprecated owned tokens retained); `stat-values.ts` shares aggregation/caps with the hero resolver. Do not sum other equipped tools or bag items. Since RT-2 no rule reads `harvestBonus`: a harvest gives no quantity. The future of `yield` is a question for Oleh.
-
-CUT and MINE are off until the resource group returns (last at 63ddafa2), so nothing reads harvestBonus in the world now.
+`yield`, its profiles and the stat `harvestBonus` are deleted: a harvest gives one token and no tool changes that. An owned item that still holds `yield` loads, shows no row and has no effect. Crit-chance, crit-dmg and trophy exclude tools, so `will` is the only attribute that an axe or a pickaxe can roll. `WeightedCountRoller` cuts a roll of 2 to 1 for them (5 / 15 / 25 / 40 % of tools on tiers 1–4). What a tool gets as a second attribute is a question for Oleh; `tool-attributes.test.ts` pins the current state (REQ-RT-048, REQ-RT-049).
 
 ## Trophy (A09, 2026-11-20)
 

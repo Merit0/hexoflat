@@ -116,9 +116,9 @@ describe('REQ-TS-035 REQ-TS-043 the content of a pool', () => {
     expect([CONTENT[EGG].groupType, CONTENT[BOULDER].groupType]).toEqual(['loot', 'resource']);
   });
 
-  it('REQ-TS-053 shipped content has no pool', async () => {
+  it('REQ-TS-053 REQ-RT-027 REQ-RT-028 shipped content has the pools of the tree and the rock', async () => {
     const shipped = await vi.importActual<typeof BackPools>('../content/back-pools.content');
-    expect(shipped.BACK_POOLS).toEqual({});
+    expect(Object.keys(shipped.BACK_POOLS)).toEqual(['tree', 'rock']);
   });
 
   it('REQ-TS-035 a kind names one back or one pool', () => {
@@ -209,7 +209,7 @@ describe('REQ-TS-038 REQ-TS-039 each physical token has its own outcome', () => 
     for (const depth of [4, 3, 2, 1, 0]) {
       const top = rocks[depth];
       expect(flip(world, top)).toEqual(FLIPPED_BACK);
-      expect(sidesOf(world, top)).toEqual({
+      expect(sidesOf(world, top)).toMatchObject({
         activeFace: 'BACK',
         outcome: outcomes[depth],
       });

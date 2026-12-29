@@ -5,8 +5,8 @@ exports[`TokenFactory.createBase prices, determinism and text > matches the gold
   {
     "attributes": [
       {
-        "key": "yield",
-        "value": 1,
+        "key": "will",
+        "value": 16,
       },
     ],
     "baseKey": "earth-pickaxe",
@@ -306,10 +306,6 @@ exports[`TokenFactory.createBase prices, determinism and text > matches the gold
         "key": "will",
         "value": 20,
       },
-      {
-        "key": "yield",
-        "value": 2,
-      },
     ],
     "baseKey": "earth-pickaxe",
     "description": [
@@ -349,7 +345,7 @@ exports[`TokenFactory.createBase prices, determinism and text > matches the gold
       "kind": "noun",
       "noun": "pickaxe",
     },
-    "price": 561,
+    "price": 374,
     "skills": [],
     "sprite": "idol-pickaxe-01",
     "tier": "base",
@@ -408,8 +404,8 @@ exports[`TokenFactory.createBase prices, determinism and text > matches the gold
   {
     "attributes": [
       {
-        "key": "yield",
-        "value": 1,
+        "key": "will",
+        "value": 6,
       },
     ],
     "baseKey": "underworld-axe",

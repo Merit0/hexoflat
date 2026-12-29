@@ -44,15 +44,6 @@ const ROWS: Readonly<Partial<Record<EquipmentAttributeKey, ProfileRow>>> = {
       [1, 2],
     ],
   },
-  yield: {
-    weight: { weapon: 30 },
-    tiers: [
-      [1, 1],
-      [1, 1],
-      [1, 2],
-      [1, 2],
-    ],
-  },
   shield: {
     weight: { defense: 40 },
     tiers: [

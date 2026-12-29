@@ -1,8 +1,10 @@
 import type { TBackOutcome } from '../abstraction/hexobject-abstraction';
 import type { DomainEvent } from '../commands/types';
+import type { EDimension } from '../dimensions/dimensions';
 import type { ToolAction } from '../enums/hex-action-type';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
+import { LOCATION_DIMENSIONS } from '../registry/location-key';
 import { outcomeOf } from '../world/back-outcome';
 import { refuse } from '../world/change-board';
 import { croupierOf } from '../world/game-boards';
@@ -20,12 +22,13 @@ export type ResourceHarvested = DomainEvent<
     hexobjectKey: THexobjectKey;
     at: IHexCoordinates;
     outcome: TBackOutcome;
+    dimension: EDimension;
   }
 >;
 
 function turnOver(run: WorldRun, { token, cell }: GateTarget, action: ToolAction): WorldOutcome {
   const { world, progress, inventory, heroId } = run;
-  const { map, worldSeed } = world;
+  const { map, worldSeed, locationKey } = world;
   const { id: tokenId, hexobjectKey } = token;
   const outcome = outcomeOf(token, worldSeed);
   if (!outcome) return refuse('TOKEN_SINGLE_SIDED');
@@ -35,7 +38,15 @@ function turnOver(run: WorldRun, { token, cell }: GateTarget, action: ToolAction
   const at = { ...cell.coordinates };
   const harvested: ResourceHarvested = {
     type: 'RESOURCE_HARVESTED',
-    payload: { heroId, action, tokenId, hexobjectKey, at, outcome: { ...outcome } },
+    payload: {
+      heroId,
+      action,
+      tokenId,
+      hexobjectKey,
+      at,
+      outcome: { ...outcome },
+      dimension: LOCATION_DIMENSIONS[locationKey],
+    },
   };
   return { ok: true, world, progress, inventory, events: [harvested], effects: [] };
 }

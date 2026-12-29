@@ -3,15 +3,15 @@ import type {
   TBackOutcome,
   THexobject,
 } from '../abstraction/hexobject-abstraction';
-import { backOf, backPoolOf } from '../content/content-accessors';
-import type { TBackPool } from '../content/content-schema';
+import { backOf, backOutcomeOf, backPoolOf } from '../content/content-accessors';
+import type { TBackPool, TPoolOutcome } from '../content/content-schema';
 import type { RandomNumberGenerator } from '../utils/random';
 import { deriveStream } from '../utils/random-seeded';
 import { pickWeightedIndex } from '../utils/weighted-pick';
 
 type Sided = Pick<THexobject, 'hexobjectKey' | 'twoSided'>;
 
-export function drawOutcome({ entries }: TBackPool, random: RandomNumberGenerator): TBackOutcome {
+export function drawOutcome({ entries }: TBackPool, random: RandomNumberGenerator): TPoolOutcome {
   const index = pickWeightedIndex(
     entries.map(({ weight }) => weight),
     random,
@@ -25,15 +25,24 @@ export function assignedOutcomeOf({ hexobjectKey, twoSided }: Sided): TBackOutco
   return back?.type === 'TOKEN' ? back : (twoSided?.outcome ?? null);
 }
 
+function drawnOutcomeOf(
+  { id, hexobjectKey }: Pick<THexobject, 'id' | 'hexobjectKey'>,
+  worldSeed: string,
+): TPoolOutcome | null {
+  const back = backOf(hexobjectKey);
+  if (back?.type !== 'POOL') return null;
+  const stream = deriveStream(worldSeed, `back-outcome:${hexobjectKey}:${id}`);
+  return drawOutcome(backPoolOf(back.poolId), stream);
+}
+
 export function outcomeOf(
   token: Sided & Pick<THexobject, 'id'>,
   worldSeed: string,
 ): TBackOutcome | null {
   const assigned = assignedOutcomeOf(token);
-  const back = backOf(token.hexobjectKey);
-  if (assigned || back?.type !== 'POOL') return assigned;
-  const stream = deriveStream(worldSeed, `back-outcome:${token.hexobjectKey}:${token.id}`);
-  return drawOutcome(backPoolOf(back.poolId), stream);
+  if (assigned) return assigned;
+  const drawn = drawnOutcomeOf(token, worldSeed);
+  return drawn && backOutcomeOf(drawn);
 }
 
 export function withOutcome(
@@ -42,6 +51,10 @@ export function withOutcome(
   worldSeed: string | undefined,
 ): ITwoSidedState | null {
   if (assignedOutcomeOf(token)) return twoSided;
-  const outcome = worldSeed ? outcomeOf(token, worldSeed) : null;
-  return outcome && { ...twoSided, outcome };
+  const drawn = worldSeed ? drawnOutcomeOf(token, worldSeed) : null;
+  if (!drawn) return null;
+  const outcome = backOutcomeOf(drawn);
+  const initial = drawn.type === 'TOKEN' ? drawn.initialState : undefined;
+  const back = twoSided.back ?? structuredClone(initial);
+  return { ...twoSided, outcome, ...(back ? { back } : {}) };
 }

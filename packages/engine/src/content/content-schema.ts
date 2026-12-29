@@ -100,11 +100,21 @@ export const backOutcomeSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('EMPTY') }),
 ]);
 
+const outcomeInitialStateSchema = z.strictObject({
+  construction: z.strictObject({ delveProfileId: z.string().min(1) }),
+});
+
+const poolOutcomeSchema = z.discriminatedUnion('type', [
+  tokenBackSchema.extend({ initialState: outcomeInitialStateSchema.optional() }),
+  z.strictObject({ type: z.literal('EMPTY') }),
+]);
+export type TPoolOutcome = z.infer<typeof poolOutcomeSchema>;
+
 export const MAX_POOL_WEIGHT = 2 ** 32;
 
 export const backPoolSchema = z.strictObject({
   entries: z
-    .array(z.strictObject({ weight: z.number().int().positive(), outcome: backOutcomeSchema }))
+    .array(z.strictObject({ weight: z.number().int().positive(), outcome: poolOutcomeSchema }))
     .min(1)
     .refine((entries) => entries.reduce((sum, { weight }) => sum + weight, 0) <= MAX_POOL_WEIGHT, {
       message: 'POOL_WEIGHT_TOO_LARGE',

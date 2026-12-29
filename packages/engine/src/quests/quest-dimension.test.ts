@@ -30,14 +30,14 @@ describe('quest execution dimensions', () => {
   it('counts gathering where it happened, independently of the resource owner', () => {
     const progress = progressWith(50);
     progress.quests.active = [{ questId: 'stonebreaker', progress: 0, state: 'active' }];
-    const mine = { action: 'MINE', hexobjectKey: 'rock', amount: 10 };
-    const foreign = event('RESOURCE_GATHERED', { ...mine, dimension: EDimension.UNDERWORLD });
+    const mine = { action: 'MINE', hexobjectKey: 'rock' };
+    const foreign = event('RESOURCE_HARVESTED', { ...mine, dimension: EDimension.UNDERWORLD });
     expect(applyQuestEvents(progress, [foreign], ALL_QUESTS).progress).toBe(progress);
     expect(
-      applyQuestEvents(progress, [{ type: 'RESOURCE_GATHERED', payload: mine }], ALL_QUESTS)
+      applyQuestEvents(progress, [{ type: 'RESOURCE_HARVESTED', payload: mine }], ALL_QUESTS)
         .progress,
     ).toBe(progress);
-    const local = applyQuestEvents(progress, [event('RESOURCE_GATHERED', mine)], ALL_QUESTS);
+    const local = applyQuestEvents(progress, [event('RESOURCE_HARVESTED', mine)], ALL_QUESTS);
     expect(local.progress.quests.active[0].progress).toBe(1);
   });
 

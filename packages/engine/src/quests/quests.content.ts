@@ -26,8 +26,8 @@ export const BOARD_QUESTS: readonly QuestDefinition[] = [
     accept: { kind: 'free' },
     objective: {
       kind: 'count',
-      event: 'RESOURCE_GATHERED',
-      where: { action: 'CUT' },
+      event: 'RESOURCE_HARVESTED',
+      where: { action: 'CUT', hexobjectKey: HEXOBJECT_KEYS.TREE },
       target: 10,
       unitKey: 'quest.unit.trees',
     },
@@ -46,8 +46,8 @@ export const BOARD_QUESTS: readonly QuestDefinition[] = [
     accept: { kind: 'free' },
     objective: {
       kind: 'count',
-      event: 'RESOURCE_GATHERED',
-      where: { action: 'MINE' },
+      event: 'RESOURCE_HARVESTED',
+      where: { action: 'MINE', hexobjectKey: HEXOBJECT_KEYS.ROCK },
       target: 8,
       unitKey: 'quest.unit.stones',
     },

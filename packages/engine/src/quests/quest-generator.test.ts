@@ -248,7 +248,9 @@ describe('generated quest execution and persistence', () => {
       JSON.parse(JSON.stringify(stored)),
     );
     expect(questDefinitionFor(restored.quests, offer.id)).toEqual(offer.definition);
-    const events = Array.from({ length: 7 }, () => event('RESOURCE_GATHERED', { action: 'CUT' }));
+    const events = Array.from({ length: 7 }, () =>
+      event('RESOURCE_HARVESTED', { action: 'CUT', hexobjectKey: 'tree' }),
+    );
     const advanced = applyQuestEvents(restored, events, ALL_QUESTS, undefined, 'silesia');
     expect(advanced.progress.quests.active).toEqual([
       { questId: offer.id, state: 'ready', progress: 7 },

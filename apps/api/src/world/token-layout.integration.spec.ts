@@ -45,6 +45,9 @@ vi.mock('@hexoflat/engine/world/enabled-token-kinds', () => {
       'hero',
       'tree',
       'rock',
+      'wooden-log',
+      'stone',
+      'diamond',
       'cave-exit',
       'hero-portal-endpoint',
       ...drawn,
@@ -754,6 +757,7 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
         id: `${player.boardId}:${portal.at.columnIndex}:${portal.at.rowIndex}`,
         kind: 'tree',
         coordinates: portal.at,
+        face: 'FRONT',
         options: [],
       },
     ]);
@@ -877,6 +881,7 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
         id: `${player.boardId}:${cave.at.columnIndex}:${cave.at.rowIndex}`,
         kind: 'rock',
         coordinates: cave.at,
+        face: 'FRONT',
         options: [],
       },
     ]);

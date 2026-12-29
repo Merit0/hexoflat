@@ -45,7 +45,6 @@ const STAT_BY_KEY = {
   'crit-chance': 'critPoints',
   'crit-dmg': 'critDamage',
   trophy: 'graveLootBonus',
-  yield: 'harvestBonus',
   'heal-on-block': 'healOnBlock',
   thorns: 'thorns',
   absorb: 'absorb',
@@ -92,7 +91,7 @@ describe('EA1 EA-16a: attribute registry', () => {
     expect([...keys].sort()).toEqual([...Object.keys(STAT_BY_KEY), ...BLOCKED_KEYS].sort());
   });
 
-  it('implements heart, will, fog, trophy, yield, smart-step, deft-hands and wisdom (with legacy focus)', () => {
+  it('implements heart, will, fog, trophy, smart-step, deft-hands and wisdom (with legacy focus)', () => {
     expect(
       EQUIPMENT_ATTRIBUTES.filter((attribute) => attribute.implemented).map(
         (attribute) => attribute.key,
@@ -105,7 +104,6 @@ describe('EA1 EA-16a: attribute registry', () => {
       'crit-chance',
       'crit-dmg',
       'trophy',
-      'yield',
       'heal-on-block',
       'smart-step',
       'deft-hands',

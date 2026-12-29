@@ -3,7 +3,6 @@ import { heldAmount } from '../aggregates/execute-player-command';
 import { runOf } from '../chests/chest-test-setup';
 import type * as BackPools from '../content/back-pools.content';
 import type * as ContentMap from '../content/content-map';
-import { UnknownDelveProfileError } from '../content/delves';
 import { EHexActionType } from '../enums/hex-action-type';
 import { emptyInventoryState } from '../inventory/inventory-state';
 import { parseCoordinateKey } from '../utils/hex-utils';
@@ -147,6 +146,7 @@ describe('REQ-RT-008 REQ-RT-011 a collectible on the back', () => {
         hexobjectKey: COIN_ROCK,
         at: parseCoordinateKey(FREE),
         outcome: shows('coins'),
+        dimension: 'earth',
       },
     });
 
@@ -266,13 +266,26 @@ describe('REQ-RT-009 an entrance on the back', () => {
   );
 });
 
-it('REQ-RT-009 ENTER into a cave without a delve profile throws and changes nothing', () => {
-  const { world, ids } = pile(CAVE_ROCK, 2);
-  const { run, pickaxe } = toolRun(world);
-  const { progress } = after(run, harvest(run, pickaxe, ids[1], MINE));
-  const visitor = travelRun(world, { progress });
-  expect(offeredTo(visitor, ids[1])).toContainEqual([HAND, 'ENTER']);
-  const before = stateOf(visitor);
-  expect(() => enter(visitor, ids[1])).toThrow(UnknownDelveProfileError);
-  expect(stateOf(visitor)).toEqual(before);
+describe('REQ-RT-026 a turned cave without a usable delve profile', () => {
+  it.each([
+    ['no profile', undefined],
+    ['an unknown profile', 'no-such-cave'],
+  ])('REQ-RT-026 ENTER with %s is refused and changes nothing', (_title, scheme) => {
+    const { world, ids } = pile(CAVE_ROCK, 2);
+    writeOutcome(world, ids[1], shows('cave-entrance'));
+    if (scheme) writeScheme(world, ids[1], scheme);
+    const { run, pickaxe } = toolRun(world);
+    const { progress } = after(run, harvest(run, pickaxe, ids[1], MINE));
+    const visitor = travelRun(world, { progress });
+    expect(offeredTo(visitor, ids[1])).toContainEqual([HAND, 'ENTER']);
+    const before = stateOf(visitor);
+
+    expect(enter(visitor, ids[1])).toEqual({
+      ok: false,
+      code: 'UNKNOWN_DELVE_PROFILE',
+      events: [],
+      effects: [],
+    });
+    expect(stateOf(visitor)).toEqual(before);
+  });
 });

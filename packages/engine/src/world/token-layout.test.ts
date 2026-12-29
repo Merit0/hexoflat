@@ -29,9 +29,10 @@ import { PLAIN_WALK } from './world-walk-test-setup';
 
 vi.mock('./enabled-token-kinds', () => {
   const drawn = ['homeland-gate', 'camping-entrance', 'cave-entrance'];
+  const items = ['wooden-log', 'stone', 'diamond'];
   return {
     DRAWN_TOKEN_KINDS: new Set(drawn),
-    ENABLED_TOKEN_KINDS: new Set(['hero', 'tree', 'rock', ...drawn]),
+    ENABLED_TOKEN_KINDS: new Set(['hero', 'tree', 'rock', ...items, ...drawn]),
   };
 });
 

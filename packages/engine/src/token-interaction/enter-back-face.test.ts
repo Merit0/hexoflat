@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type * as ContentMap from '../content/content-map';
-import { delveProfileOf, UnknownDelveProfileError } from '../content/delves';
+import { delveProfileOf } from '../content/delves';
 import { emptyDelves, openDelve } from '../delves/delve-record';
 import { hexDistance, parseCoordinateKey } from '../utils/hex-utils';
 import {
@@ -144,7 +144,10 @@ describe('REQ-TS-024 a cave entrance on the back of a tree', () => {
     const world = besideCell(TREE, BESIDE_TREE);
     flipToken(world.map, idAt(TREE));
 
-    expect(() => enter(travelRun(world), idAt(TREE))).toThrow(UnknownDelveProfileError);
+    expect(enter(travelRun(world), idAt(TREE))).toMatchObject({
+      ok: false,
+      code: 'UNKNOWN_DELVE_PROFILE',
+    });
   });
 
   it('REQ-TS-027 a tree with a cave on its back still holds one token', () => {

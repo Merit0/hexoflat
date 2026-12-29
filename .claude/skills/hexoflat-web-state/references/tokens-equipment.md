@@ -37,7 +37,7 @@ Wisdom feedback (A05, 2026-11-20): all rewards come from the server progress pro
 
 Wisdom rename: canonical wisdom, legacy focus deprecated but still implemented for owned tokens, same reward stat/cap 5 and localized name. No focus generation profile. The obsolete Hall-only wisdom effect and hallWillReward reserve are removed. A06 is merged into A05, not another attribute to implement.
 
-Yield (A08, 2026-11-20): only the engine resolves the bonus from trusted equipped state. The web hand state was deleted in TOOL-2b. Existing gather/treeCut/stones effects carry the extra resource amount; quest events keep base amounts. Resource-counter persistence stays unchanged.
+Yield (A08) is removed (RT-2, 2026-12-29): no tool changes a harvest, and no resource amount is shown.
 
 Block sides (A10 connection, 2026-11-21): battle-hero-card, battle-tool-hex and use-battle-reaction read itemShieldBase/itemShieldSides/shieldCapacity from engine. useHeroDetails resolves equipped tokens through resolveHeroStats for actual sides, including the individual shield and total cap. BattleItem has no shieldCapacity field (T8-1); never add it in UI. Existing event/command paths remain unchanged.
 

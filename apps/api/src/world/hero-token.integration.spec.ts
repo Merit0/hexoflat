@@ -284,7 +284,7 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
       expect(await stackIn()).toEqual(first);
       const { tokens } = (await world.snapshot(userId, heroId)) as Projection;
       expect(tokens.filter(({ id }) => id.startsWith('play:t90'))).toEqual([
-        { id: 'play:t902', kind: 'rock', coordinates: at, options: [] },
+        { id: 'play:t902', kind: 'rock', coordinates: at, face: 'FRONT', options: [] },
       ]);
     });
 

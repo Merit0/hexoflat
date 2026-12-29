@@ -138,7 +138,6 @@ describe('implemented token attributes', () => {
       'crit-chance',
       'crit-dmg',
       'trophy',
-      'yield',
       'heal-on-block',
       'smart-step',
       'deft-hands',

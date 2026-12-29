@@ -10,7 +10,13 @@ import { assertNever } from '../utils/assert-never';
 import { BACK_POOLS } from './back-pools.content';
 import { CONTENT } from './content-map';
 import { DEFAULT_ITEM_TOKEN_TYPE } from './token-type-rules';
-import type { IHexobjectMeta, ObjectTag, TBackPool, TContentDefinition } from './content-schema';
+import type {
+  IHexobjectMeta,
+  ObjectTag,
+  TBackPool,
+  TContentDefinition,
+  TPoolOutcome,
+} from './content-schema';
 
 const INITIAL_FACE: TokenFace = 'FRONT';
 
@@ -124,11 +130,15 @@ export function backPoolOf(poolId: string): TBackPool {
   return BACK_POOLS[poolId];
 }
 
+export function backOutcomeOf(drawn: TPoolOutcome): TBackOutcome {
+  return drawn.type === 'TOKEN' ? { type: 'TOKEN', hexobjectKey: drawn.hexobjectKey } : drawn;
+}
+
 export function possibleOutcomesOf(key: THexobjectKey): readonly TBackOutcome[] {
   const back = backOf(key);
   if (!back) return [];
   if (back.type === 'TOKEN') return [back];
-  return backPoolOf(back.poolId).entries.map(({ outcome }) => outcome);
+  return backPoolOf(back.poolId).entries.map(({ outcome }) => backOutcomeOf(outcome));
 }
 
 export function getTags(key: THexobjectKey): readonly ObjectTag[] {

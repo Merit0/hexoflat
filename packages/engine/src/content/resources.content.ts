@@ -23,6 +23,7 @@ export const RESOURCE_CONTENT = {
         willCost: 1,
       },
     },
+    twoSided: { back: { type: 'POOL', poolId: 'tree' } },
   },
 
   [HEXOBJECT_KEYS.ROCK]: {
@@ -37,6 +38,7 @@ export const RESOURCE_CONTENT = {
     collision: EHexCollision.SOLID,
     spritePath: `/hex-assets/hex-resources/${HEXOBJECT_KEYS.ROCK}-token-image.png`,
     stack: { max: 5 },
+    twoSided: { back: { type: 'POOL', poolId: 'rock' } },
     actions: {
       [EHexActionType.MINE]: {
         label: 'Mine',

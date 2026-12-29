@@ -54,7 +54,6 @@ export const HERO_STATS = [
   'answerWillReward',
   'fogRadius',
   'graveLootBonus',
-  'harvestBonus',
   'strikeForce',
   'pushMass',
   'carryKg',

@@ -837,6 +837,79 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
 }
 `;
 
+exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TOK-03 diamond resolves to the same prototype, meta, tags and object 1`] = `
+{
+  "meta": {
+    "actions": {
+      "TAKE": {
+        "label": "content.token.take.label",
+        "requiredTool": "hand",
+        "willCost": 0,
+      },
+    },
+    "enter": undefined,
+    "heal": undefined,
+    "key": "diamond",
+    "subtitle": "content.diamond.subtitle",
+    "title": "content.diamond.title",
+    "traits": {
+      "stackKey": "diamond",
+      "stackable": true,
+      "weightKG": 0.1,
+    },
+  },
+  "object": {
+    "alwaysVisible": undefined,
+    "collision": "solid",
+    "description": "content.diamond.description",
+    "groupType": "loot",
+    "hexobjectKey": "diamond",
+    "id": "0:0:diamond",
+    "isInteractable": true,
+    "loot": {
+      "amount": 1,
+      "name": "content.diamond.title",
+      "tokenType": {
+        "boss": false,
+        "kind": "idol",
+      },
+      "traits": {
+        "stackKey": "diamond",
+        "stackable": true,
+        "weightKG": 0.1,
+      },
+    },
+    "spritePath": "/hex-assets/items/base/_placeholder.png",
+    "tileBackground": undefined,
+  },
+  "prototype": {
+    "alwaysVisible": undefined,
+    "collision": "solid",
+    "description": "content.diamond.description",
+    "groupType": "loot",
+    "hexobjectKey": "diamond",
+    "isInteractable": true,
+    "loot": {
+      "amount": 1,
+      "name": "content.diamond.title",
+      "tokenType": {
+        "boss": false,
+        "kind": "idol",
+      },
+      "traits": {
+        "stackKey": "diamond",
+        "stackable": true,
+        "weightKG": 0.1,
+      },
+    },
+    "spritePath": "/hex-assets/items/base/_placeholder.png",
+    "tileBackground": undefined,
+  },
+  "tags": [],
+  "transition": null,
+}
+`;
+
 exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TOK-03 emitter resolves to the same prototype, meta, tags and object 1`] = `
 {
   "meta": {
@@ -1727,6 +1800,7 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
   "delve-descent",
   "delve-exit-portal",
   "delve-key",
+  "diamond",
   "emitter",
   "energy-bottle",
   "fireplace",
@@ -1755,12 +1829,14 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
   "skeleton-warrior",
   "skeletor",
   "stash-chest",
+  "stone",
   "sword",
   "trader-stall",
   "training-grounds",
   "treasure-map",
   "tree",
   "wood-and-leaves",
+  "wooden-log",
 ]
 `;
 
@@ -2108,6 +2184,9 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "isInteractable": true,
     "spritePath": "/hex-assets/hex-resources/rock-token-image.png",
     "tileBackground": undefined,
+    "twoSided": {
+      "activeFace": "FRONT",
+    },
   },
   "prototype": {
     "alwaysVisible": undefined,
@@ -2118,6 +2197,9 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "isInteractable": true,
     "spritePath": "/hex-assets/hex-resources/rock-token-image.png",
     "tileBackground": undefined,
+    "twoSided": {
+      "activeFace": "FRONT",
+    },
   },
   "tags": [
     "resource",
@@ -2598,6 +2680,79 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
 }
 `;
 
+exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TOK-03 stone resolves to the same prototype, meta, tags and object 1`] = `
+{
+  "meta": {
+    "actions": {
+      "TAKE": {
+        "label": "content.token.take.label",
+        "requiredTool": "hand",
+        "willCost": 0,
+      },
+    },
+    "enter": undefined,
+    "heal": undefined,
+    "key": "stone",
+    "subtitle": "content.stone.subtitle",
+    "title": "content.stone.title",
+    "traits": {
+      "stackKey": "stone",
+      "stackable": true,
+      "weightKG": 1,
+    },
+  },
+  "object": {
+    "alwaysVisible": undefined,
+    "collision": "solid",
+    "description": "content.stone.description",
+    "groupType": "loot",
+    "hexobjectKey": "stone",
+    "id": "0:0:stone",
+    "isInteractable": true,
+    "loot": {
+      "amount": 1,
+      "name": "content.stone.title",
+      "tokenType": {
+        "boss": false,
+        "kind": "idol",
+      },
+      "traits": {
+        "stackKey": "stone",
+        "stackable": true,
+        "weightKG": 1,
+      },
+    },
+    "spritePath": "/hex-assets/items/base/_placeholder.png",
+    "tileBackground": undefined,
+  },
+  "prototype": {
+    "alwaysVisible": undefined,
+    "collision": "solid",
+    "description": "content.stone.description",
+    "groupType": "loot",
+    "hexobjectKey": "stone",
+    "isInteractable": true,
+    "loot": {
+      "amount": 1,
+      "name": "content.stone.title",
+      "tokenType": {
+        "boss": false,
+        "kind": "idol",
+      },
+      "traits": {
+        "stackKey": "stone",
+        "stackable": true,
+        "weightKG": 1,
+      },
+    },
+    "spritePath": "/hex-assets/items/base/_placeholder.png",
+    "tileBackground": undefined,
+  },
+  "tags": [],
+  "transition": null,
+}
+`;
+
 exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TOK-03 sword resolves to the same prototype, meta, tags and object 1`] = `
 {
   "meta": {
@@ -2859,6 +3014,9 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "isInteractable": true,
     "spritePath": "/hex-assets/hex-resources/tree-hex.png",
     "tileBackground": undefined,
+    "twoSided": {
+      "activeFace": "FRONT",
+    },
   },
   "prototype": {
     "alwaysVisible": undefined,
@@ -2869,6 +3027,9 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "isInteractable": true,
     "spritePath": "/hex-assets/hex-resources/tree-hex.png",
     "tileBackground": undefined,
+    "twoSided": {
+      "activeFace": "FRONT",
+    },
   },
   "tags": [
     "resource",
@@ -2915,6 +3076,79 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "hexobjectKey": "wood-and-leaves",
     "isInteractable": false,
     "spritePath": "/hex-assets/hex-resources/tree-hex.png",
+    "tileBackground": undefined,
+  },
+  "tags": [],
+  "transition": null,
+}
+`;
+
+exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TOK-03 wooden-log resolves to the same prototype, meta, tags and object 1`] = `
+{
+  "meta": {
+    "actions": {
+      "TAKE": {
+        "label": "content.token.take.label",
+        "requiredTool": "hand",
+        "willCost": 0,
+      },
+    },
+    "enter": undefined,
+    "heal": undefined,
+    "key": "wooden-log",
+    "subtitle": "content.woodenLog.subtitle",
+    "title": "content.woodenLog.title",
+    "traits": {
+      "stackKey": "wooden-log",
+      "stackable": true,
+      "weightKG": 1,
+    },
+  },
+  "object": {
+    "alwaysVisible": undefined,
+    "collision": "solid",
+    "description": "content.woodenLog.description",
+    "groupType": "loot",
+    "hexobjectKey": "wooden-log",
+    "id": "0:0:wooden-log",
+    "isInteractable": true,
+    "loot": {
+      "amount": 1,
+      "name": "content.woodenLog.title",
+      "tokenType": {
+        "boss": false,
+        "kind": "idol",
+      },
+      "traits": {
+        "stackKey": "wooden-log",
+        "stackable": true,
+        "weightKG": 1,
+      },
+    },
+    "spritePath": "/hex-assets/items/base/_placeholder.png",
+    "tileBackground": undefined,
+  },
+  "prototype": {
+    "alwaysVisible": undefined,
+    "collision": "solid",
+    "description": "content.woodenLog.description",
+    "groupType": "loot",
+    "hexobjectKey": "wooden-log",
+    "isInteractable": true,
+    "loot": {
+      "amount": 1,
+      "name": "content.woodenLog.title",
+      "tokenType": {
+        "boss": false,
+        "kind": "idol",
+      },
+      "traits": {
+        "stackKey": "wooden-log",
+        "stackable": true,
+        "weightKG": 1,
+      },
+    },
+    "spritePath": "/hex-assets/items/base/_placeholder.png",
     "tileBackground": undefined,
   },
   "tags": [],

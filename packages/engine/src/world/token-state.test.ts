@@ -166,6 +166,7 @@ describe('REQ-TF-013 content properties are not saved state', () => {
       groupType: 'resource',
       isInteractable: true,
       collision: 'solid',
+      twoSided: { activeFace: 'FRONT' },
     });
   });
 

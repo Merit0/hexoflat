@@ -145,21 +145,24 @@ describe('REQ-TS-050 the outcome over saves', () => {
     const [top] = slots(4);
     const outcome = outcomeIn(world, top);
     flip(world, top);
+    const turned = sidesOf(world, top);
+    expect(turned).toMatchObject({ activeFace: 'BACK', outcome });
     flip(world, top);
+    const front = { ...turned, activeFace: 'FRONT' };
 
     const loaded = reload(reload(world));
 
-    expect(sidesOf(loaded, top)).toEqual({ activeFace: 'FRONT', outcome });
+    expect(sidesOf(loaded, top)).toEqual(front);
     expect(storedBoardOf(loaded).drawnChanges).toEqual([
       {
         change: 'CHANGED',
         id: top,
         hexobjectKey: 'rock',
-        state: { twoSided: { activeFace: 'FRONT', outcome } },
+        state: { twoSided: front },
       },
     ]);
     flip(loaded, top);
-    expect(sidesOf(reload(loaded), top)).toEqual({ activeFace: 'BACK', outcome });
+    expect(sidesOf(reload(loaded), top)).toEqual(turned);
   });
 
   it('REQ-TS-037 an assigned empty back survives loads and is not drawn again', () => {

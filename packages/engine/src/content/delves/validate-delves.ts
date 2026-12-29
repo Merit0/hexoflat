@@ -1,5 +1,5 @@
 import { isContentKey } from '../content-keys';
-import { CONTENT } from '../content-map';
+import { CONTENT, type TContentCatalogue } from '../content-map';
 import { isSquadKey } from '../squad-keys';
 import { STATIC_DRAWINGS, type LegendEntry, type StaticBoardDrawing } from '../boards';
 import { parseBoardRows } from '../../boards/board-rows';
@@ -28,9 +28,9 @@ export function delveProfileProblems(raw: unknown): string[] {
   ];
 }
 
-export function leadsToDelve(key: string): boolean {
+export function leadsToDelve(key: string, content: TContentCatalogue = CONTENT): boolean {
   if (!isContentKey(key)) return false;
-  const { enter } = CONTENT[key];
+  const enter = content[key]?.enter;
   return enter?.type === 'WORLD' && enter.transition?.to.source === 'DELVE';
 }
 
