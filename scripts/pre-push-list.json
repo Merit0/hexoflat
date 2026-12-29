@@ -73,6 +73,7 @@
         "src/world/token-cells.test.ts",
         "src/world/token-commands.static.test.ts",
         "src/world/token-commands.test.ts",
+        "src/world/token-flip.test.ts",
         "src/world/token-ids-unique.test.ts",
         "src/world/token-ids.test.ts",
         "src/world/token-mutation.test.ts",
@@ -110,6 +111,7 @@
         "src/world/stored-board-owner.integration.spec.ts",
         "src/world/token-commands.integration.spec.ts",
         "src/world/token-layout.integration.spec.ts",
+        "src/world/token-flip.integration.spec.ts",
         "src/world/token-stack.integration.spec.ts",
         "src/world/transition-fixture.integration.spec.ts",
         "src/world/world.integration.spec.ts"

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { TOKEN_FACES } from '../abstraction/hexobject-abstraction';
 import { CELL_TYPE_IDS } from '../boards/cell-type';
 import { isTerrainAlwaysVisible } from '../boards/terrain';
 import { EXIT_SIDES } from '../boards/exits';
@@ -105,6 +106,7 @@ const clientTokenViewSchema = z.strictObject({
   id: z.string().min(1),
   kind: z.string().min(1),
   coordinates: cellCoordinatesSchema,
+  face: z.enum(TOKEN_FACES).optional(),
   options: z.array(z.strictObject({ toolId: z.string().min(1), action: z.enum(TOKEN_ACTIONS) })),
 });
 export type ClientTokenView = Readonly<z.infer<typeof clientTokenViewSchema>>;

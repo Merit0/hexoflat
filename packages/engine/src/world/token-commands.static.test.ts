@@ -3,23 +3,39 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
+import { containerStateSchema } from '../containers/container';
+import { itemTokenSchema } from '../tokens/token-schema';
+import { GROUP_STATE, TOKEN_STATE } from './token-state';
 
 const ENGINE = fileURLToPath(new URL('../', import.meta.url));
 const TEST_FILE = /\.(test|spec)\.ts$|-test-setup\.ts$|world-test-support\.ts$|world-fixtures\.ts$/;
 
-const TOKEN_FIELDS = new Set([
+const IDENTITY_FIELDS = [
   'hexobject',
   'hiddenObject',
-  'container',
   'id',
   'hexobjectKey',
   'groupType',
   'isInteractable',
   'collision',
-  'concealed',
-  'quantity',
-]);
-const STATE_FIELDS = new Set([...TOKEN_FIELDS, 'scouted', 'guards', 'isLocked', 'attempts']);
+];
+
+const DOCUMENTS_WITH_OWN_RULES = new Set<unknown>([containerStateSchema, itemTokenSchema]);
+
+function fieldNamesOf(shape: z.ZodRawShape): string[] {
+  return Object.entries(shape).flatMap(([field, schema]) => {
+    const state = schema instanceof z.ZodOptional ? schema.unwrap() : schema;
+    const isNestedState = state instanceof z.ZodObject && !DOCUMENTS_WITH_OWN_RULES.has(state);
+    return [field, ...(isNestedState ? fieldNamesOf(state.shape) : [])];
+  });
+}
+
+const CANONICAL_STATE_FIELDS = [
+  ...fieldNamesOf(TOKEN_STATE),
+  ...Object.values(GROUP_STATE).flatMap(({ shape }) => fieldNamesOf(shape)),
+];
+const STATE_FIELDS = new Set([...IDENTITY_FIELDS, ...CANONICAL_STATE_FIELDS]);
 const FACTORY_OVERRIDES = 'overrides';
 
 const STATE_WRITERS: Record<string, string> = {
@@ -32,6 +48,33 @@ const STATE_WRITERS: Record<string, string> = {
     'an unplaced token being built',
   'factory/hex-object-factory.ts obj.construction.isLocked = overrides.isLocked':
     'an unplaced token being built',
+  'factory/hex-object-factory.ts obj.construction.delveProfileId = delveProfileId':
+    'an unplaced token being built',
+  'factory/hex-object-factory.ts obj.construction.transitionBoard = transitionBoard':
+    'an unplaced token being built',
+  'factory/hex-object-factory.ts obj.construction.transitionCrossesDimension = transitionCrossesDimension':
+    'an unplaced token being built',
+  'factory/hex-object-factory.ts obj.creature.visionRange = visionRange':
+    'an unplaced token being built',
+  'factory/hex-object-factory.ts obj.resource.amount = overrides.amount':
+    'an unplaced token being built',
+  'factory/hex-object-factory.ts obj.resource.isAvailable = overrides.isAvailable':
+    'an unplaced token being built',
+  'factory/hex-object-factory.ts obj.resource.regrowAt = overrides.regrowAt':
+    'an unplaced token being built',
+  'factory/hex-object-factory.ts obj.resource.regrowMs = overrides.regrowMs':
+    'an unplaced token being built',
+  'factory/hex-object-factory.ts obj.token = token': 'an unplaced token being built',
+  'factory/hex-object-factory.ts obj.tool.durability = overrides.durability':
+    'an unplaced token being built',
+  'factory/hex-object-factory.ts obj.tool.durabilityMax = overrides.durabilityMax':
+    'an unplaced token being built',
+  'loot/place-loot.ts coins.amount += drop.amount': 'a loot drop, not a token',
+  'quests/quest-generation-rewards.ts reward.token = mintBaseToken(tokenSource, drop.itemKey, 0, drop.baseKey)':
+    'a quest reward, not a placed token',
+  'utils/inventory/traits-resolver.ts from.amount -= add': 'an inventory cell',
+  'utils/inventory/traits-resolver.ts target.amount += add': 'an inventory cell',
+  'utils/inventory/traits-resolver.ts target.amount += from.amount': 'an inventory cell',
   'map/models/hex-map-model.ts this.id = requireBoardId(spec.id)': 'not a token',
   "models/user-model.ts this.id = ''": 'not a token',
   'models/user-model.ts this.id = id': 'not a token',
@@ -175,6 +218,14 @@ describe('REQ-CMD-07 a placed token changes only through the croupier', () => {
     expect(found.map((hit) => hit.replace(/;$/, '')).sort()).toEqual(
       Object.keys(STATE_WRITERS).sort(),
     );
+  });
+
+  it('REQ-TS-013 every canonical state field is guarded, the nested face included', () => {
+    const declared = [TOKEN_STATE, ...Object.values(GROUP_STATE).map(({ shape }) => shape)];
+    const fields = [...declared.flatMap((shape) => Object.keys(shape)), 'activeFace'];
+    const probe = fields.map((field) => `token.state.${field} = next;`).join('\n');
+
+    expect(scan('probe.ts', probe, stateWrite)).toHaveLength(fields.length);
   });
 
   it('REQ-CMD-07 the scan finds token state writes', () => {

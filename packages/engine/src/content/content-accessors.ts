@@ -1,10 +1,16 @@
-import { EHexobjectGroup, type THexobjectPrototype } from '../abstraction/hexobject-abstraction';
+import {
+  EHexobjectGroup,
+  type THexobjectPrototype,
+  type TokenFace,
+} from '../abstraction/hexobject-abstraction';
 import { EHexActionType } from '../enums/hex-action-type';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { assertNever } from '../utils/assert-never';
 import { CONTENT } from './content-map';
 import { DEFAULT_ITEM_TOKEN_TYPE } from './token-type-rules';
 import type { IHexobjectMeta, ObjectTag, TContentDefinition } from './content-schema';
+
+const INITIAL_FACE: TokenFace = 'FRONT';
 
 export function getPrototype(key: THexobjectKey): THexobjectPrototype {
   const content = CONTENT[key];
@@ -18,6 +24,7 @@ export function getPrototype(key: THexobjectKey): THexobjectPrototype {
     description: content.description,
     alwaysVisible: content.alwaysVisible,
     tileBackground: content.tileBackground,
+    ...(content.twoSided ? { twoSided: { activeFace: INITIAL_FACE } } : {}),
   };
 
   switch (content.groupType) {

@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { EHexobjectGroup, type THexobject } from '../abstraction/hexobject-abstraction';
 import { CONTENT } from '../content/content-map';
+import type * as ContentMap from '../content/content-map';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { testItemToken } from '../tokens/item-token-test-setup';
@@ -14,6 +15,12 @@ import { SaveDocumentInvalidError } from './save-document-error';
 import { TokenStateRefusedError } from './token-mutation';
 import { chest, edited, plain, SQUAD, STATE_CASES, stored } from './token-state-test-setup';
 import { savedTokenOf, savedTokenSchema } from './token-state';
+
+vi.mock('../content/content-map', async (importOriginal) => {
+  const original = await importOriginal<typeof ContentMap>();
+  const { contentWithEgg } = await import('./two-sided-test-setup');
+  return { ...original, CONTENT: contentWithEgg(original.CONTENT) };
+});
 
 const AT = { columnIndex: 1, rowIndex: 1 };
 const LOWER = 'play:t1';

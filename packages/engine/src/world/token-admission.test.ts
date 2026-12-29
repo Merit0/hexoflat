@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EHexobjectGroup, type THexobject } from '../abstraction/hexobject-abstraction';
 import { CONTENT } from '../content/content-map';
+import type * as ContentMap from '../content/content-map';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import type HexMapModel from '../map/models/hex-map-model';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
@@ -29,6 +30,12 @@ import {
   TOKEN_KEYS,
 } from './token-state-test-setup';
 import { savedTokenOf, savedTokenSchema } from './token-state';
+
+vi.mock('../content/content-map', async (importOriginal) => {
+  const original = await importOriginal<typeof ContentMap>();
+  const { contentWithEgg } = await import('./two-sided-test-setup');
+  return { ...original, CONTENT: contentWithEgg(original.CONTENT) };
+});
 
 const AT = { columnIndex: 1, rowIndex: 1 };
 const BESIDE = { columnIndex: 2, rowIndex: 1 };

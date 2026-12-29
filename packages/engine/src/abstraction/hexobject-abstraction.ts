@@ -40,6 +40,13 @@ interface IDurable {
   durabilityMax: number;
 }
 
+export const TOKEN_FACES = ['FRONT', 'BACK'] as const;
+export type TokenFace = (typeof TOKEN_FACES)[number];
+
+export interface ITwoSidedState {
+  activeFace: TokenFace;
+}
+
 export interface IBaseHexobject {
   id: string;
   hexobjectKey: THexobjectKey;
@@ -50,6 +57,7 @@ export interface IBaseHexobject {
   collision: THexCollision;
   alwaysVisible?: boolean;
   concealed?: true;
+  twoSided?: ITwoSidedState;
   tileBackground?: string;
   quantity?: number;
   container?: ContainerState;

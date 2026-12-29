@@ -3,6 +3,7 @@ import { CONTENT } from '../content/content-map';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { testItemToken } from '../tokens/item-token-test-setup';
+import { EGG } from './two-sided-test-setup';
 
 export const TOKEN_KEYS = (Object.keys(CONTENT) as THexobjectKey[]).sort();
 export const SQUAD = TOKEN_KEYS.find((key) => {
@@ -33,6 +34,7 @@ const BASE_CASES: readonly StateCase[] = [
   { kind: 'grave', field: 'container', value: chest },
   { kind: 'axe', field: 'token', value: testItemToken('hero-1', 'item-1', 'axe') },
   { kind: 'rock', field: 'concealed', value: true },
+  { kind: EGG, field: 'twoSided', value: { activeFace: 'BACK' } },
 ];
 
 const GROUP_CASES: readonly StateCase[] = [

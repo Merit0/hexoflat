@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   EHexCollision,
   EHexobjectGroup,
+  TOKEN_FACES,
   type THexobject,
   type THexobjectPrototype,
 } from '../abstraction/hexobject-abstraction';
@@ -27,6 +28,7 @@ export const TOKEN_STATE = {
   container: containerStateSchema.optional(),
   token: itemTokenSchema.optional(),
   concealed: z.literal(true).optional(),
+  twoSided: z.strictObject({ activeFace: z.enum(TOKEN_FACES) }).optional(),
 };
 
 export const GROUP_STATE = {
@@ -167,6 +169,7 @@ function kindIssue(saved: SavedToken): string | null {
   if (prototype.groupType !== saved.groupType) return 'the group differs from the token kind';
   if (saved.token && saved.token.type !== saved.hexobjectKey)
     return 'the item token differs from the token kind';
+  if (saved.twoSided && !prototype.twoSided) return 'a single-sided token has no active face';
   if (saved.groupType !== EHexobjectGroup.CREATURE || !saved.creature) return null;
   const isSquad = prototype.groupType === EHexobjectGroup.CREATURE && !!prototype.creature.squad;
   const hasSquadState = Object.keys(squadInstanceSchema.shape).some(

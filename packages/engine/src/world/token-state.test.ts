@@ -1,4 +1,4 @@
-import { describe, expect, expectTypeOf, it } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import type { z } from 'zod';
 import {
   EHexobjectGroup,
@@ -11,6 +11,7 @@ import {
   type THexobject,
 } from '../abstraction/hexobject-abstraction';
 import { CONTENT } from '../content/content-map';
+import type * as ContentMap from '../content/content-map';
 import type {
   constructionSchema,
   creatureSchema,
@@ -37,6 +38,12 @@ import {
   type StateCase,
 } from './token-state-test-setup';
 import { GROUP_STATE, savedTokenOf, savedTokenSchema, TOKEN_STATE } from './token-state';
+
+vi.mock('../content/content-map', async (importOriginal) => {
+  const original = await importOriginal<typeof ContentMap>();
+  const { contentWithEgg } = await import('./two-sided-test-setup');
+  return { ...original, CONTENT: contentWithEgg(original.CONTENT) };
+});
 
 const restored = (saved: unknown): THexobject =>
   hydrateToken(savedTokenSchema.parse(stored(saved)));

@@ -94,6 +94,7 @@ const baseContentFields = {
   actorStands: z.boolean().optional(),
   placement: tokenPlacementSchema.optional(),
   stack: tokenStackSchema.optional(),
+  twoSided: z.literal(true).optional(),
   spritePath: z.string().optional(),
   remainsSpritePath: z.string().optional(),
   alwaysVisible: z.boolean().optional(),
@@ -229,6 +230,7 @@ const HeroContentSchema = z.object({
   dimension: locationDimensionSchema,
   groupType: z.literal(EHexobjectGroup.HERO),
   stack: z.never().optional(),
+  twoSided: z.never().optional(),
 });
 
 const ToolContentSchema = z.object({

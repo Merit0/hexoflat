@@ -104,10 +104,11 @@ export function visibleTokensOf(
       registry
         .stackAt(map, coordinates)
         .filter(({ concealed }) => !concealed)
-        .map(({ id, hexobjectKey }) => ({
+        .map(({ id, hexobjectKey, twoSided }) => ({
           id,
           kind: hexobjectKey,
           coordinates: { ...coordinates },
+          ...(twoSided ? { face: twoSided.activeFace } : {}),
         })),
     );
 }
