@@ -1,4 +1,5 @@
 import { EHexActionType, TOOL_ACTIONS } from '@hexoflat/engine/enums/hex-action-type';
+import { openStashBoard } from '@/composables/use-stash-board';
 import { useToolRing } from '@/tool-ring/tool-ring';
 import { computed, ref, type Ref } from 'vue';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
@@ -52,6 +53,7 @@ export function useTokenInteraction({ tool, tokens }: TokenInteractionInput) {
       if (!outcome.ok) showRefusal(outcome.code);
       else if (interaction.action !== EHexActionType.ENTER) ring.putBack();
       if (outcome.ok && harvestedId) await tokenFlipEnd(harvestedId);
+      if (outcome.ok && interaction.action === EHexActionType.OPEN) await openStashBoard();
     } finally {
       isToolHidden.value = false;
       hero.isHeroMoving = false;

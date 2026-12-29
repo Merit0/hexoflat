@@ -8,7 +8,6 @@ export const SILESIA_BOARD = {
   legend: {
     A: { hexobjectKey: 'tree' },
     C: { hexobjectKey: 'camping-entrance', replacement: 'tree' },
-    H: { hexobjectKey: 'health-bottle' },
     K: { hexobjectKey: 'mountain' },
     R: { hexobjectKey: 'rock' },
     V: {
@@ -24,7 +23,7 @@ export const SILESIA_BOARD = {
     '= = = . . K . . . . R K K = ^ ^ ^ ^', // r02
     ' = = = . . . . . . . V . K = = ^ ^ ^', // r03
     '= = . . . . . . . . . . R K K K ^ ^', // r04
-    ' = = = . . A . H . C . . . . A K ^ ^', // r05
+    ' = = = . . A . . . C . . . . A K ^ ^', // r05
     '= = = = . A A . . . . . . A A K K ^', // r06
     ' > . . . . . A . . . . . . . A A . >', // r07
     '> . . . . . . . . . . . R . . . . >', // r08

@@ -9,6 +9,7 @@ import {
 const CAPABILITY_FOR = {
   [EHexActionType.ENTER]: 'canEnter',
   [EHexActionType.TAKE]: 'canPickup',
+  [EHexActionType.OPEN]: 'canOpen',
 } as const satisfies Record<HandAction, string>;
 type Capability = (typeof CAPABILITY_FOR)[HandAction];
 

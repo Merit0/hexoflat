@@ -1,3 +1,5 @@
+import { campObjectSpots } from '@hexoflat/engine/content/boards/camp-object-spot';
+import { drawnTokenId } from '@hexoflat/engine/world/token-ids';
 import { clientWorldSnapshotSchema } from '@hexoflat/engine/world/server-world';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
@@ -32,6 +34,11 @@ const campPortalOn = (boardId: string) => ({
   kind: 'homeland-gate',
   coordinates: { columnIndex: 7, rowIndex: 4 },
 });
+
+const stashChestOn = (boardId: string) => {
+  const [coordinates] = campObjectSpots(HEXOBJECT_KEYS.STASH_CHEST);
+  return { id: drawnTokenId(boardId, coordinates), kind: HEXOBJECT_KEYS.STASH_CHEST, coordinates };
+};
 
 function waitFor<T = unknown>(socket: ClientSocket, event: string): Promise<T> {
   return new Promise((resolve) => socket.once(event, (payload: T) => resolve(payload)));
@@ -205,13 +212,20 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
     const map = clientWorldSnapshotSchema.parse(body);
     expect(typeof serverNowMs).toBe('number');
     expect(map.locationKey).toBe('camping');
-    expect(map.tokens).toEqual([
-      {
-        ...campPortalOn(map.boardId),
-        options: map.tools.map(({ id }) => ({ toolId: id, action: 'ENTER' })),
-      },
-      { id: heroId, kind: 'hero', coordinates: answer.hero.coordinates, options: [] },
-    ]);
+    expect(map.tokens).toHaveLength(3);
+    expect(map.tokens).toEqual(
+      expect.arrayContaining([
+        {
+          ...campPortalOn(map.boardId),
+          options: map.tools.map(({ id }) => ({ toolId: id, action: 'ENTER' })),
+        },
+        {
+          ...stashChestOn(map.boardId),
+          options: map.tools.map(({ id }) => ({ toolId: id, action: 'OPEN' })),
+        },
+        { id: heroId, kind: 'hero', coordinates: answer.hero.coordinates, options: [] },
+      ]),
+    );
   });
 
   it('REQ-JR-03 reconnecting on a surface board preserves the hero presence and revisions', async () => {
@@ -277,14 +291,22 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
       client.close();
 
       expect(state.presence).toMatchObject({ locationKey: 'camping' });
-      expect(await world.snapshot(userId, heroId)).toMatchObject({
-        locationKey: 'camping',
-        boardId: state.presence!.mapId,
-        tokens: [
-          campPortalOn(state.presence!.mapId),
-          { kind: 'hero', coordinates: state.presence!.coordinates },
-        ],
-      });
+      const mapId = state.presence!.mapId;
+      const { serverNowMs, ...body } = (await world.snapshot(userId, heroId)) as Record<
+        string,
+        unknown
+      >;
+      const camp = clientWorldSnapshotSchema.parse(body);
+      expect(typeof serverNowMs).toBe('number');
+      expect(camp).toMatchObject({ locationKey: 'camping', boardId: mapId });
+      expect(camp.tokens).toHaveLength(3);
+      expect(camp.tokens).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining(campPortalOn(mapId)),
+          expect.objectContaining(stashChestOn(mapId)),
+          expect.objectContaining({ kind: 'hero', coordinates: state.presence!.coordinates }),
+        ]),
+      );
       expect(await readServerDocument(kit.db, expeditionId, worldDocumentKey(lost))).toBeNull();
       const index = await readServerDocument(kit.db, expeditionId, 'srv-index');
       expect(index).not.toContain(lost);

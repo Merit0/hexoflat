@@ -19,6 +19,7 @@ import {
   type BoardAction,
   type TokenInteraction,
 } from './interaction-options';
+import { openStash } from './open-stash';
 import { takeTarget } from './take-token';
 
 interface AllowedInteraction {
@@ -73,6 +74,8 @@ export function actOnToken(
   switch (action) {
     case EHexActionType.TAKE:
       return takeTarget(run, allowed.target);
+    case EHexActionType.OPEN:
+      return openStash(run, allowed.target);
     case EHexActionType.CUT:
     case EHexActionType.MINE:
       return harvestTarget(run, allowed.target, action);

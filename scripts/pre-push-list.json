@@ -149,6 +149,8 @@
         "src/render/layers/tiles-layer.reveal.test.ts",
         "src/render/layers/tiles-layer.sparse-map.characterization.test.ts",
         "src/render/layers/token-layer.test.ts",
+        "src/render/layers/token-layer.flip.test.ts",
+        "src/render/token-flip.test.ts",
         "src/render/use-hex-board.lifecycle.test.ts",
         "src/services/world/apply-walk.test.ts",
         "src/services/world/board-snapshot.test.ts",
@@ -172,6 +174,7 @@
         "src/token-card/token-card.test.ts",
         "src/token-interaction/harvest-token.test.ts",
         "src/token-interaction/harvest-production.test.ts",
+        "src/token-interaction/harvest-flip.test.ts",
         "src/token-interaction/take-token.test.ts",
         "src/token-card/token-hover.test.ts"
       ],

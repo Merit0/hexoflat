@@ -13,7 +13,10 @@ import {
 } from '@/services/quests/quest-projection';
 import { applyPortalProjection } from '@/services/world/portal-projection';
 import type { HexEngineCommand } from '@hexoflat/engine/commands/hex-engine-commands';
-import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
+import {
+  CAMP_FIRST_CHEST_REWARD,
+  type ProgressState,
+} from '@hexoflat/engine/aggregates/progress-state';
 import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
 import { getAuthToken } from '@/api/auth-token';
 import { i18n } from '@/i18n';
@@ -354,6 +357,12 @@ export function sendInventoryCommand(
 
 export function grantTokenFixture(spec: { type: string }): Promise<InventoryCommandResult> {
   return sendInventoryCommand('DEV_GRANT_ITEM', { key: spec.type, amount: 1, token: spec });
+}
+
+export async function claimCampChest(): Promise<boolean> {
+  if (inventorySession.claimedRewards.includes(CAMP_FIRST_CHEST_REWARD)) return true;
+  const { ok, code } = await sendInventoryCommand('CLAIM_CAMP_CHEST', {});
+  return ok || code === 'ALREADY_CLAIMED';
 }
 
 export interface ProgressResult {

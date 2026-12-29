@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getReachableTileDistances } from '../../hero-movement/reachable-range-service';
+import { HEXOBJECT_KEYS } from '../../registry/hexobjects-registry';
 import { locationRow, type LocationKey } from '../../registry/location-key';
 import { coordinateKey, getHexNeighbors } from '../../utils/hex-utils';
 import { RESOURCE_KINDS, PORTAL_KINDS } from '../../world/enabled-token-kinds';
@@ -7,10 +8,14 @@ import { exploreBoard } from '../../world/exploration-test-setup';
 import { GameBoards } from '../../world/game-boards';
 import { productionGame } from '../../world/game-boards-test-setup';
 import { heroCellOf } from '../../world/hero-presence';
-import { createServerWorld } from '../../world/hero-presence-test-setup';
+import {
+  createServerWorldWithoutHero,
+  withTestHeroBack,
+} from '../../world/hero-presence-test-setup';
 import { NO_GEAR } from '../../world/hero-sight-test-setup';
 import type { ServerWorld } from '../../world/server-world';
 import { tokensOnBoard } from '../../world/token-commands';
+import { campObjectSpots } from './camp-object-spot';
 import {
   layoutOfDrawing,
   withTokensLaidOut,
@@ -20,7 +25,14 @@ import {
 const HERO = 'hero-1';
 
 function openedBoard(board: LocationKey, choice: DrawnTokenChoice): ServerWorld {
-  const world = createServerWorld(board, `${board}-map`, 'seed', HERO, NO_GEAR, productionGame());
+  const world = createServerWorldWithoutHero(
+    board,
+    `${board}-map`,
+    'seed',
+    HERO,
+    NO_GEAR,
+    productionGame(),
+  );
   return withTokensLaidOut(world, choice);
 }
 
@@ -112,6 +124,28 @@ describe('REQ-RESOURCE-001 the trees and rocks of the drawing lie on the board',
         expect.objectContaining({ at: '10:2', hexobjectKey: 'rock', id: 'silesia-map:10:2' }),
       ]),
     );
+  });
+});
+
+describe('REQ-CAMP-OBJECT-001 the stash chest stands where the camp drawing has it', () => {
+  const drawnSpots = campObjectSpots(HEXOBJECT_KEYS.STASH_CHEST).map(coordinateKey);
+
+  it.each(CHOICES)('REQ-CAMP-OBJECT-001 the camp with %s holds the drawn chest', (choice) => {
+    const chests = laidOn('camping', choice).filter(
+      ({ hexobjectKey }) => hexobjectKey === HEXOBJECT_KEYS.STASH_CHEST,
+    );
+
+    expect(drawnSpots).toHaveLength(1);
+    expect(chests.map(({ at }) => at)).toEqual(drawnSpots);
+  });
+
+  it.each(CHOICES)('REQ-CAMP-OBJECT-001 with %s the hero never stands on the chest', (choice) => {
+    const world = openedBoard('camping', choice);
+
+    withTestHeroBack(world);
+
+    expect(drawnSpots).not.toContain(coordinateKey(heroCellOf(world)!));
+    expect(reachOf('camping', choice).reached.has(drawnSpots[0])).toBe(false);
   });
 });
 

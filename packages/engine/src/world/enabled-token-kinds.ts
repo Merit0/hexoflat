@@ -9,6 +9,8 @@ export const PORTAL_KINDS: readonly THexobjectKey[] = [
 
 export const RESOURCE_KINDS: readonly THexobjectKey[] = [HEXOBJECT_KEYS.TREE, HEXOBJECT_KEYS.ROCK];
 
+export const CAMP_OBJECT_KINDS: readonly THexobjectKey[] = [HEXOBJECT_KEYS.STASH_CHEST];
+
 export const HARVESTED_ITEM_KINDS: readonly THexobjectKey[] = [
   HEXOBJECT_KEYS.WOODEN_LOG,
   HEXOBJECT_KEYS.STONE,
@@ -18,6 +20,7 @@ export const HARVESTED_ITEM_KINDS: readonly THexobjectKey[] = [
 export const DRAWN_TOKEN_KINDS: ReadonlySet<THexobjectKey> = new Set([
   ...PORTAL_KINDS,
   ...RESOURCE_KINDS,
+  ...CAMP_OBJECT_KINDS,
 ]);
 
 export const ENABLED_TOKEN_KINDS: ReadonlySet<THexobjectKey> = new Set([

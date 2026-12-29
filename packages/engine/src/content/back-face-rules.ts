@@ -17,7 +17,7 @@ export type BackKindFailureCode =
   | 'BACK_FOREIGN_DIMENSION'
   | 'BACK_BLOCKS_OPEN_FRONT';
 
-function canPlay(kind: TContentDefinition, action: HandAction): boolean {
+function supportsAction(kind: TContentDefinition, action: HandAction): boolean {
   const { groupType, actions, enter } = kind;
   switch (action) {
     case EHexActionType.ENTER:
@@ -27,6 +27,8 @@ function canPlay(kind: TContentDefinition, action: HandAction): boolean {
       );
     case EHexActionType.TAKE:
       return isCollectible(kind);
+    case EHexActionType.OPEN:
+      return false;
     default:
       return assertNever(action);
   }
@@ -54,7 +56,7 @@ export function backKindFailures(
   const offered = HAND_ACTIONS.filter((action) => back.actions?.[action]);
   const rules: readonly (readonly [BackKindFailureCode, boolean])[] = [
     ['BACK_HAS_NO_ACTION', offered.length === 0],
-    ['BACK_ACTION_UNSUPPORTED', offered.some((action) => !canPlay(back, action))],
+    ['BACK_ACTION_UNSUPPORTED', offered.some((action) => !supportsAction(back, action))],
     ['BACK_FOREIGN_DIMENSION', leavesItsDimensions(back, front)],
     ['BACK_BLOCKS_OPEN_FRONT', blocksActors(back) && !blocksActors(front)],
   ];

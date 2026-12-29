@@ -9,7 +9,11 @@ export enum EHexActionType {
   SCOUT = 'SCOUT',
 }
 
-export const HAND_ACTIONS = [EHexActionType.ENTER, EHexActionType.TAKE] as const;
+export const HAND_ACTIONS = [
+  EHexActionType.ENTER,
+  EHexActionType.TAKE,
+  EHexActionType.OPEN,
+] as const;
 export type HandAction = (typeof HAND_ACTIONS)[number];
 export const TOOL_ACTIONS = [EHexActionType.CUT, EHexActionType.MINE] as const;
 export type ToolAction = (typeof TOOL_ACTIONS)[number];

@@ -26,6 +26,7 @@ const { t } = useI18n();
 const labels = computed<Record<typeof props.action, string>>(() => ({
   ENTER: t('itemTooltip.capability.enter'),
   TAKE: t('itemTooltip.capability.pickup'),
+  OPEN: t('itemTooltip.capability.open'),
   CUT: t('itemTooltip.capability.cut'),
   MINE: t('itemTooltip.capability.mine'),
   USE: t('tool.use'),

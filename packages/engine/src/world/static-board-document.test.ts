@@ -251,7 +251,7 @@ describe('STATIC-BOARD:state tokens created during play (M6)', () => {
 const TREE = { columnIndex: 5, rowIndex: 5 };
 const ROCK = { columnIndex: 10, rowIndex: 2 };
 const TREE_AMONG_TREES = { columnIndex: 6, rowIndex: 10 };
-const BOTTLE = { columnIndex: 7, rowIndex: 5 };
+const MOUNTAIN = { columnIndex: 5, rowIndex: 2 };
 const drawnKinds = DRAWN_TOKEN_KINDS as Set<string>;
 
 function savedAt(at: IHexCoordinates): SavedBoard {
@@ -348,7 +348,7 @@ describe('REQ-TF a saved hero whose cell the drawn tokens now block', () => {
 
 describe('REQ-TF-005 a saved hero on a legal cell', () => {
   afterEach(() => {
-    drawnKinds.delete('health-bottle');
+    drawnKinds.delete('mountain');
   });
 
   it('REQ-TF-005 a hero on a legal cell keeps it and reveals nothing more', () => {
@@ -361,16 +361,16 @@ describe('REQ-TF-005 a saved hero on a legal cell', () => {
   });
 
   it('REQ-TF-005 a hero shares a cell with a drawn token that lets actors stand', () => {
-    drawnKinds.add('health-bottle');
+    drawnKinds.add('mountain');
     const create = HexObjectFactory.create.bind(HexObjectFactory);
     vi.spyOn(HexObjectFactory, 'create').mockImplementation((id, key, overrides) =>
-      create(id, key === HEXOBJECT_KEYS.HEALTH_BOTTLE ? HEXOBJECT_KEYS.GRAVE : key, overrides),
+      create(id, key === HEXOBJECT_KEYS.MOUNTAIN ? HEXOBJECT_KEYS.GRAVE : key, overrides),
     );
 
-    const world = reopened(savedAt(BOTTLE));
+    const world = reopened(savedAt(MOUNTAIN));
 
-    expect(heroCellOf(world)).toEqual(BOTTLE);
-    expect(stackOn(world, BOTTLE).map(({ kind }) => kind)).toEqual(['hero', 'grave']);
+    expect(heroCellOf(world)).toEqual(MOUNTAIN);
+    expect(stackOn(world, MOUNTAIN).map(({ kind }) => kind)).toEqual(['hero', 'grave']);
   });
 
   it('REQ-TF-005 a hero keeps a cell with a saved token that lets actors stand', () => {
