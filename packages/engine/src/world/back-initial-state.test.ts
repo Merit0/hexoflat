@@ -144,6 +144,12 @@ describe('REQ-RT-022 the content check of an initial state', () => {
   const cave = shows('cave-entrance');
   const state = { construction: { delveProfileId: NORTH } };
 
+  const lifecycle = { consumeOn: 'SUCCESSFUL_RETURN' };
+
+  it('REQ-RT-058 a cave can be declared for a single use', () => {
+    expect(failuresOf({ ...caveOf(NORTH), lifecycle })).toEqual([]);
+  });
+
   it('REQ-RT-022 a known cave, an item without a state and an empty back pass', () => {
     for (const outcome of [caveOf(NORTH), shows('coins'), EMPTY])
       expect(failuresOf(outcome)).toEqual([]);
@@ -154,6 +160,13 @@ describe('REQ-RT-022 the content check of an initial state', () => {
     ['an unknown profile', caveOf('no-such-cave'), 'BACK_PROFILE_UNKNOWN'],
     ['a state of an item', { ...shows('coins'), initialState: state }, 'BACK_STATE_UNSUPPORTED'],
     ['a state of an empty back', { ...EMPTY, initialState: state }, 'BACK_POOL_INVALID'],
+    ['a rule of an item', { ...shows('coins'), lifecycle }, 'BACK_LIFECYCLE_UNSUPPORTED'],
+    ['a rule of an empty back', { ...EMPTY, lifecycle }, 'BACK_POOL_INVALID'],
+    [
+      'an unknown moment',
+      { ...caveOf(NORTH), lifecycle: { consumeOn: 'DEATH' } },
+      'BACK_POOL_INVALID',
+    ],
     ['a state without a profile', { ...cave, initialState: {} }, 'BACK_POOL_INVALID'],
     [
       'an empty profile',

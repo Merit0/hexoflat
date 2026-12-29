@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DomainEvent } from '../commands/types';
 import { EHexActionType } from '../enums/hex-action-type';
-import { enter, take, travelRun } from '../token-interaction/back-face-test-setup';
+import { take } from '../token-interaction/back-face-test-setup';
 import { after, applied, expectRefused, pile } from '../token-interaction/harvest-play-test-setup';
 import { harvest, toolRun } from '../token-interaction/harvest-test-setup';
 import {
@@ -9,6 +9,7 @@ import {
   bareHanded,
   productionPile,
 } from '../token-interaction/production-harvest-test-setup';
+import { arrived, consumedIn, goHome, goInside } from '../token-interaction/secret-cave-test-setup';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { FREE, idsAt, put } from '../world/drawn-token-test-setup';
 import { croupierOf } from '../world/game-boards';
@@ -62,16 +63,18 @@ describe('REQ-RT-050 REQ-RT-051 a quest counts successful harvests', () => {
     expect(count(taken.events)).toEqual(expected);
   });
 
-  it('REQ-RT-051 a cave counts once, its ENTER does not', () => {
+  it('REQ-RT-051 a cave counts once, its ENTER and its return do not', () => {
     const { world, top } = productionPile('rock', 3, 'cave-entrance');
     const { run, pickaxe } = toolRun(world);
     const { count } = counter(QUEST_OF.rock);
     const outcome = applied(harvest(run, pickaxe, top, MINE));
     expect(count(outcome.events)).toEqual([1]);
 
-    const inside = enter(travelRun(world, { progress: outcome.progress }), top);
-    if (!inside.ok) throw new Error(inside.code);
+    const { inside, run: visit } = goInside(world, top, outcome.progress);
     expect(count(inside.events)).toEqual([1]);
+    const home = arrived(goHome(visit));
+    expect(consumedIn(home)).toHaveLength(1);
+    expect(count(home.events)).toEqual([1]);
   });
 
   it('REQ-RT-051 a refused harvest, a foreign target and another action do not count', () => {

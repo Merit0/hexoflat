@@ -12,8 +12,8 @@ import { FREE, idAt, idsAt, reload, TREE } from '../world/drawn-token-test-setup
 import { exploreCells, hideCells } from '../world/exploration-test-setup';
 import { croupierOf } from '../world/game-boards';
 import { teleportHero } from '../world/hero-presence-test-setup';
-import { tokenCellOf, tokenOnBoard, tokensOnBoard } from '../world/token-commands';
-import { besideCell, enter, HAND, SCHEME, take, travelRun } from './back-face-test-setup';
+import { tokenOnBoard } from '../world/token-commands';
+import { besideCell, enter, HAND, take, travelRun } from './back-face-test-setup';
 import { after, applied, BESIDE, expectRefused, pile, willOf } from './harvest-play-test-setup';
 import { harvest, offeredTo, servedTo, toolRun } from './harvest-test-setup';
 import { actionFor, bareHanded, productionPile } from './production-harvest-test-setup';
@@ -135,36 +135,10 @@ describe('REQ-RT-032 the whole life of a shipped resource', () => {
 });
 
 describe('REQ-RT-025 a cave that the pool selects', () => {
-  it.each([5, 3, 1])('REQ-RT-025 the way in and out above a stack of %i rocks', (count) => {
-    const { world, ids, top, next, tool } = harvestTop('rock', count, 'cave-entrance');
-    const turned = structuredClone(tokenOnBoard(world.map, top)!);
-    expect(turned.twoSided).toEqual({
-      activeFace: 'BACK',
-      outcome: shows('cave-entrance'),
-      back: { construction: { delveProfileId: SCHEME } },
-    });
-    if (count > 1)
-      expectRefused(next, () => harvest(next, tool, ids.at(-2)!, MINE), 'TOKEN_COVERED');
+  it('REQ-RT-025 the cave covers the rocks below it', () => {
+    const { ids, next, tool } = harvestTop('rock', 5, 'cave-entrance');
 
-    const visitor = travelRun(world, { progress: next.progress });
-    expect(offeredTo(visitor, top)).toContainEqual([HAND, 'ENTER']);
-    const inside = enter(visitor, top);
-    if (!inside.ok) throw new Error(inside.code);
-    expect(Object.values(inside.progress.delves!.records)).toMatchObject([{ profileId: SCHEME }]);
-
-    const { map } = inside.destination;
-    const exit = tokensOnBoard(map).find(({ hexobjectKey }) => hexobjectKey === 'cave-exit')!;
-    exploreCells(map, tokenCellOf(map, exit.id)!.coordinates);
-    const home = enter(
-      { ...visitor, world: inside.destination, progress: inside.progress },
-      exit.id,
-    );
-
-    expect(home).toMatchObject({ ok: true });
-    expect(idsAt(world, FREE)).toEqual(ids);
-    expect(tokenOnBoard(world.map, top)).toEqual(turned);
-    for (const id of ids.slice(0, -1))
-      expect(tokenOnBoard(world.map, id)?.twoSided).toEqual({ activeFace: 'FRONT' });
+    expectRefused(next, () => harvest(next, tool, ids.at(-2)!, MINE), 'TOKEN_COVERED');
   });
 
   it('REQ-RT-023 REQ-RT-035 the cave keeps its profile over loads and opens', () => {

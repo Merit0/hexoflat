@@ -12,6 +12,7 @@ import { backOf, getPrototype } from '../content/content-accessors';
 import { isContentKey, TOKEN_UNKNOWN_KEY } from '../content/content-keys';
 import { CONTENT } from '../content/content-map';
 import {
+  backLifecycleSchema,
   backOutcomeSchema,
   constructionSchema,
   creatureSchema,
@@ -19,6 +20,7 @@ import {
   lootSchema,
   toolSchema,
 } from '../content/content-schema';
+import { leadsToDelve } from '../content/delves/validate-delves';
 import { TransitionOverridesSchema } from '../content/transition-contract';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { squadInstanceSchema } from '../squads/squad-instance';
@@ -45,6 +47,7 @@ export const TOKEN_STATE = {
       activeFace: z.enum(TOKEN_FACES),
       outcome: backOutcomeSchema.optional(),
       back: backStateSchema.optional(),
+      lifecycle: backLifecycleSchema.optional(),
     })
     .optional(),
 };
@@ -186,7 +189,7 @@ function twoSidedIssue({ hexobjectKey, twoSided }: SavedToken): string | null {
   if (!twoSided) return null;
   const declared = backOf(hexobjectKey);
   if (!declared) return 'a single-sided token has no active face';
-  const { activeFace, outcome, back } = twoSided;
+  const { activeFace, outcome, back, lifecycle } = twoSided;
   if (outcome && declared.type !== 'POOL') return 'a fixed back has no outcome';
   if (
     outcome?.type === 'TOKEN' &&
@@ -198,6 +201,8 @@ function twoSidedIssue({ hexobjectKey, twoSided }: SavedToken): string | null {
   const keepsState =
     assigned?.type === 'TOKEN' &&
     getPrototype(assigned.hexobjectKey).groupType === EHexobjectGroup.CONSTRUCTION;
+  if (lifecycle && !(outcome && assigned?.type === 'TOKEN' && leadsToDelve(assigned.hexobjectKey)))
+    return 'only an outcome that leads to a delve has a lifecycle';
   return back && !keepsState ? 'the back of this token keeps no state' : null;
 }
 

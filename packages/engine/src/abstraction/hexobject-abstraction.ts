@@ -44,9 +44,14 @@ export interface IBackState {
 export type TBackOutcome =
   { readonly type: 'TOKEN'; readonly hexobjectKey: THexobjectKey } | { readonly type: 'EMPTY' };
 
+export interface IBackLifecycle {
+  readonly consumeOn: 'SUCCESSFUL_RETURN';
+}
+
 export interface ITwoSidedState {
   activeFace: TokenFace;
   outcome?: TBackOutcome;
+  lifecycle?: IBackLifecycle;
   back?: IBackState;
 }
 

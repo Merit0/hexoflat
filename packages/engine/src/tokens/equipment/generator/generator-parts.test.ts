@@ -29,6 +29,15 @@ describe('EA2 generator parts', () => {
     expect(counts.roll({ ...request, poolSize: 0 }, fixed(0.5))).toBe(0);
   });
 
+  it('REQ-RT-054 an exact count is refused, not cut to the pool', () => {
+    const counts = new WeightedCountRoller(new CumulativeWeightedPicker());
+    const request = { countWeights: [0, 0, 100], maxCount: 2, isExact: true };
+    expect(counts.roll({ ...request, poolSize: 2 }, fixed(0.5))).toBe(2);
+    expect(() => counts.roll({ ...request, poolSize: 1 }, fixed(0.5))).toThrow(
+      'ATTRIBUTE_COUNT_UNSATISFIABLE',
+    );
+  });
+
   it('the pool needs a group weight in the profile', () => {
     const pool = new RegistryAttributePoolFilter(new AttributeRegistry(FIXTURE_ATTRIBUTES));
     const profile = new ContentAttributeProfileProvider(ATTRIBUTE_PROFILES).profileFor(1);

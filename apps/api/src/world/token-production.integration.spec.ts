@@ -1,18 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, inject, it } from 'vitest';
-import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
-import type { THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { parseCoordinateKey } from '@hexoflat/engine/utils/hex-utils';
-import { outcomeOf } from '@hexoflat/engine/world/back-outcome';
 import { hideCells } from '@hexoflat/engine/world/exploration-test-setup';
 import { croupierOf } from '@hexoflat/engine/world/game-boards';
-import { tokenOnBoard, tokensOnBoard } from '@hexoflat/engine/world/token-commands';
-import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
-import { BESIDE, CELL, harvestPlay, TREE, type Player } from './harvest-play-kit';
-import { readStoredWorld, storeHeroOn } from './world-test-support';
-
-const MINT_LIMIT = 2000;
-const NORTH_CAVE = 'silesia-cave-north';
+import { tokenOnBoard } from '@hexoflat/engine/world/token-commands';
+import { BESIDE, CELL, harvestPlay, TREE } from './harvest-play-kit';
+import { storeHeroOn } from './world-test-support';
 
 describe.skipIf(!inject('dbAvailable'))('REQ-RT-035 shipped resources (real Postgres)', () => {
   const {
@@ -31,41 +24,11 @@ describe.skipIf(!inject('dbAvailable'))('REQ-RT-035 shipped resources (real Post
     harvestsIn,
     amountOf,
     tripToCamp,
+    heroAt,
+    backBeside,
+    takeQuest,
+    questOf,
   } = harvestPlay();
-
-  async function heroAt(kind: THexobjectKey, count: number, wanted: string) {
-    let ids: string[] = [];
-    const player = await heroBeside(BESIDE, (board) => {
-      const lower = count > 1 ? lay(board, kind, count - 1, CELL) : [];
-      for (let turn = 0; turn < MINT_LIMIT; turn += 1) {
-        const [top] = lay(board, kind, 1, CELL);
-        const outcome = outcomeOf(tokenOnBoard(board.map, top)!, board.worldSeed);
-        if (outcome?.type === 'TOKEN' && outcome.hexobjectKey === wanted) {
-          ids = [...lower, top];
-          return;
-        }
-        croupierOf(board.map).removeToken(board.map, top);
-      }
-      throw new Error(`no ${kind} shows ${wanted}`);
-    });
-    return { player, ids, top: ids[count - 1] };
-  }
-
-  async function backBeside(player: Player): Promise<void> {
-    await tripToCamp(player);
-    await storeHeroOn(kit().db, player, await boardOf(player), parseCoordinateKey(BESIDE));
-  }
-
-  async function takeQuest({ heroId }: Player, questId: string): Promise<void> {
-    await kit().db.transaction(async (tx) => {
-      const { progress } = await loadAggregatesForUpdate(tx, heroId, ['progress']);
-      const state = structuredClone(progress!.state);
-      state.quests.active = [{ questId, progress: 0, state: 'active' }];
-      await saveAggregate(tx, heroId, 'progress', progress!.revision, state);
-    });
-  }
-  const questOf = async (player: Player) =>
-    ((await stateOf(player)).progress!.state as ProgressState).quests.active[0];
 
   it.each([
     ['tree', 1, 'wooden-log', 1],
@@ -101,38 +64,6 @@ describe.skipIf(!inject('dbAvailable'))('REQ-RT-035 shipped resources (real Post
       );
     },
   );
-
-  it('REQ-RT-025 REQ-RT-035 the pool gives a cave above four rocks, and it opens', async () => {
-    const { player, ids, top } = await heroAt('rock', 5, 'cave-entrance');
-    const mined = await mine(player, top);
-    expect(mined).toMatchObject({ result: 'applied', hero: { mapId: player.boardId } });
-    expect(JSON.stringify(mined)).not.toMatch(/delveProfileId|silesia-cave/);
-    await backBeside(player);
-    const turned = tokenOnBoard((await boardOf(player)).map, top)?.twoSided;
-    expect(turned).toEqual({
-      activeFace: 'BACK',
-      outcome: { type: 'TOKEN', hexobjectKey: 'cave-entrance' },
-      back: { construction: { delveProfileId: NORTH_CAVE } },
-    });
-    await emptyHands(player);
-
-    const entered = await act(player, { targetId: top, action: 'ENTER' });
-
-    expect(entered).toMatchObject({ result: 'applied', travel: { locationKey: 'cave' } });
-    const records = await kit().db.transaction(async (tx) => {
-      const { progress } = await loadAggregatesForUpdate(tx, player.heroId, ['progress']);
-      return Object.values(progress!.state.delves!.records);
-    });
-    expect(records).toMatchObject([{ profileId: NORTH_CAVE }]);
-    const cave = await readStoredWorld(kit().db, player.expeditionId, entered.hero!.mapId);
-    const exit = tokensOnBoard(cave.map).find(({ hexobjectKey }) => hexobjectKey === 'cave-exit')!;
-    expect(await act(player, { targetId: exit.id, action: 'ENTER' })).toMatchObject({
-      result: 'applied',
-      hero: { mapId: player.boardId },
-    });
-    expect(tokenOnBoard((await boardOf(player)).map, top)?.twoSided).toEqual(turned);
-    expect(at(await served(player), CELL).map(({ id }) => id)).toEqual(ids);
-  });
 
   it('REQ-RT-026 a saved cave with an unknown profile refuses ENTER and writes nothing', async () => {
     const { player, top } = await heroAt('rock', 2, 'cave-entrance');

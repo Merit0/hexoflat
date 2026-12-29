@@ -18,6 +18,7 @@ export const BACK_POOLS: TBackPools = deepFreeze({
           type: 'TOKEN',
           hexobjectKey: HEXOBJECT_KEYS.CAVE_ENTRANCE,
           initialState: { construction: { delveProfileId: 'silesia-cave-north' } },
+          lifecycle: { consumeOn: 'SUCCESSFUL_RETURN' },
         },
       },
     ],

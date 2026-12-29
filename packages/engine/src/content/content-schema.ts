@@ -104,8 +104,13 @@ const outcomeInitialStateSchema = z.strictObject({
   construction: z.strictObject({ delveProfileId: z.string().min(1) }),
 });
 
+export const backLifecycleSchema = z.strictObject({ consumeOn: z.literal('SUCCESSFUL_RETURN') });
+
 const poolOutcomeSchema = z.discriminatedUnion('type', [
-  tokenBackSchema.extend({ initialState: outcomeInitialStateSchema.optional() }),
+  tokenBackSchema.extend({
+    initialState: outcomeInitialStateSchema.optional(),
+    lifecycle: backLifecycleSchema.optional(),
+  }),
   z.strictObject({ type: z.literal('EMPTY') }),
 ]);
 export type TPoolOutcome = z.infer<typeof poolOutcomeSchema>;

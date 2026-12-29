@@ -56,5 +56,11 @@ export function withOutcome(
   const outcome = backOutcomeOf(drawn);
   const initial = drawn.type === 'TOKEN' ? drawn.initialState : undefined;
   const back = twoSided.back ?? structuredClone(initial);
-  return { ...twoSided, outcome, ...(back ? { back } : {}) };
+  const lifecycle = drawn.type === 'TOKEN' ? drawn.lifecycle : undefined;
+  return {
+    ...twoSided,
+    outcome,
+    ...(back ? { back } : {}),
+    ...(lifecycle ? { lifecycle: { ...lifecycle } } : {}),
+  };
 }

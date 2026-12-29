@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll } from 'vitest';
+import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
 import type { ServerWorld } from '@hexoflat/engine';
 import type { TokenAction } from '@hexoflat/engine/enums/hex-action-type';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
@@ -9,13 +10,17 @@ import type { LocationKey } from '@hexoflat/engine/registry/location-key';
 import { holdTool } from '@hexoflat/engine/token-interaction/harvest-test-setup';
 import { parseCoordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { exploreCells } from '@hexoflat/engine/world/exploration-test-setup';
+import { outcomeOf } from '@hexoflat/engine/world/back-outcome';
 import { croupierOf } from '@hexoflat/engine/world/game-boards';
+import { tokenOnBoard } from '@hexoflat/engine/world/token-commands';
 import type { ClientWorldSnapshot } from '@hexoflat/engine/world/server-world';
 import { ensureExpedition } from '../expedition/expedition-store';
 import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
 import { createTestKit, type TestKit } from '../player/player-test-kit';
 import { onHeldMap, placeHeroIn, readStoredWorld, storeHeroOn } from './world-test-support';
 import { WorldService } from './world.service';
+
+const MINT_LIMIT = 2000;
 
 export const CELL = '7:4';
 export const BESIDE = '8:4';
@@ -171,11 +176,47 @@ export function harvestPlay() {
     await placeHeroIn(world, userId, heroId, 'silesia');
   }
 
+  async function heroAt(kind: THexobjectKey, count: number, wanted: string) {
+    let ids: string[] = [];
+    const player = await heroBeside(BESIDE, (board) => {
+      const lower = count > 1 ? lay(board, kind, count - 1, CELL) : [];
+      for (let turn = 0; turn < MINT_LIMIT; turn += 1) {
+        const [top] = lay(board, kind, 1, CELL);
+        const outcome = outcomeOf(tokenOnBoard(board.map, top)!, board.worldSeed);
+        if (outcome?.type === 'TOKEN' && outcome.hexobjectKey === wanted) {
+          ids = [...lower, top];
+          return;
+        }
+        croupierOf(board.map).removeToken(board.map, top);
+      }
+      throw new Error(`no ${kind} shows ${wanted}`);
+    });
+    return { player, ids, top: ids[count - 1] };
+  }
+
+  async function backBeside(player: Player): Promise<void> {
+    await tripToCamp(player);
+    await storeHeroOn(kit.db, player, await boardOf(player), parseCoordinateKey(BESIDE));
+  }
+
+  async function takeQuest({ heroId }: Player, questId: string): Promise<void> {
+    await kit.db.transaction(async (tx) => {
+      const { progress } = await loadAggregatesForUpdate(tx, heroId, ['progress']);
+      const state = structuredClone(progress!.state);
+      state.quests.active = [{ questId, progress: 0, state: 'active' }];
+      await saveAggregate(tx, heroId, 'progress', progress!.revision, state);
+    });
+  }
+  const questOf = async (player: Player) =>
+    ((await stateOf(player)).progress!.state as ProgressState).quests.active[0];
+
   return {
     kit: () => kit,
+    world: () => world,
     stateOf,
     willOf,
     boardOf,
+    giveTools,
     emptyHands,
     setWill,
     lay,
@@ -190,5 +231,9 @@ export function harvestPlay() {
     harvestsIn,
     amountOf,
     tripToCamp,
+    heroAt,
+    backBeside,
+    takeQuest,
+    questOf,
   };
 }

@@ -50,6 +50,7 @@ export interface DelveContext {
   mapId: string;
   secret: string;
   profile: DelveProfile | null;
+  originTokenId?: string;
   holdsLevel(mapId: string): boolean;
 }
 
@@ -80,7 +81,7 @@ function enter(
   { heroId, entranceId }: { heroId: string; entranceId: string },
   ctx: DelveContext,
 ): DelveOutcome {
-  const { profile, secret, dayId } = ctx;
+  const { profile, secret, dayId, originTokenId } = ctx;
   if (!profile) return refuse(heroId, 'NOT_A_DELVE', { entranceId });
   if (isDelveEntranceBlocked(entranceId, ctx.delveAccess))
     return refuse(heroId, 'DELVE_DISABLED', { entranceId });
@@ -96,7 +97,7 @@ function enter(
         reason: status === 'OPEN' ? 'LEVEL_LOST' : 'COOLDOWN',
       })
     : { delves, events: [] };
-  const opened = openDelve(freed.delves, { heroId, entranceId, secret, profile });
+  const opened = openDelve(freed.delves, { heroId, entranceId, originTokenId, secret, profile });
   return {
     ok: true,
     delves: opened.delves,

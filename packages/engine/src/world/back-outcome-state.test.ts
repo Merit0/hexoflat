@@ -191,8 +191,15 @@ describe('REQ-TS-050 the outcome over saves', () => {
     const saved = (twoSided: object) => savedWith({ ...tree, state: { twoSided } });
 
     const good = { activeFace: 'BACK', outcome: shows('cave-entrance') };
-    expect(tokenAt(opened(saved(good)), TREE)?.twoSided).toEqual(good);
-    for (const wrong of [{ activeFace: 'BACK' }, { ...good, outcome: shows('tree') }])
+    const lifecycle = { consumeOn: 'SUCCESSFUL_RETURN' };
+    for (const kept of [good, { ...good, lifecycle }])
+      expect(tokenAt(opened(saved(kept)), TREE)?.twoSided).toEqual(kept);
+    for (const wrong of [
+      { activeFace: 'BACK' },
+      { ...good, outcome: shows('tree') },
+      { activeFace: 'FRONT', lifecycle },
+      { ...good, lifecycle: { consumeOn: 'DEATH' } },
+    ])
       expect(() => opened(saved(wrong))).toThrow(SaveDocumentInvalidError);
   });
 });

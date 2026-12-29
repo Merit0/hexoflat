@@ -30,6 +30,7 @@ const entranceIdSchema = z
 export const delveRecordSchema = z
   .strictObject({
     entranceId: entranceIdSchema,
+    originTokenId: z.string().min(1).optional(),
     profileId: z.string().min(1),
     profileVersion: z.number().int().positive(),
     contentVersion: z.number().int().positive(),
@@ -136,20 +137,31 @@ function without(delves: DelvesState, entranceId: string): DelvesState {
   return { ...delves, records };
 }
 
+export function withoutClosedDelve(delves: DelvesState, entranceId: string): DelvesState {
+  return delves.records[entranceId]?.status === 'CLOSED' ? without(delves, entranceId) : delves;
+}
+
 function mapIdsOf(record: DelveRecord): string[] {
   return record.levels.filter(isBuilt).map(({ mapId }) => mapId);
 }
 
 export function openDelve(
   delves: DelvesState,
-  input: { heroId: string; entranceId: string; secret: string; profile: DelveProfile },
+  input: {
+    heroId: string;
+    entranceId: string;
+    originTokenId?: string;
+    secret: string;
+    profile: DelveProfile;
+  },
 ): DelveChange & { record: DelveRecord } {
-  const { heroId, entranceId, secret, profile } = input;
+  const { heroId, entranceId, originTokenId, secret, profile } = input;
   const openCounter = (delves.opened[entranceId] ?? 0) + 1;
   const seed = delveSeed(secret, heroId, entranceId, openCounter);
   const generation = captureDelveGeneration(profile);
   const planned: DelveRecord = {
     entranceId,
+    ...(originTokenId ? { originTokenId } : {}),
     profileId: profile.id,
     profileVersion: profile.version,
     contentVersion: CONTENT_VERSION,

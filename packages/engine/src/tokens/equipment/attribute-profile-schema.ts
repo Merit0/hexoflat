@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { attributeKeySchema } from '../token-keys';
+import { attributeKeySchema, itemTypeKeySchema } from '../token-keys';
 import {
   ATTRIBUTE_PROFILE_TIERS,
   ITEM_GROUPS,
@@ -32,10 +32,15 @@ export const profileAttributeSchema = z
   .refine((entry) => (entry.max - entry.min) % entry.step === 0, 'max is not reached by step');
 export type ProfileAttribute = z.infer<typeof profileAttributeSchema>;
 
+const countWeightsSchema = z.array(z.number().int().nonnegative());
+
+const totalOf = (weights: readonly number[]) => weights.reduce((sum, weight) => sum + weight, 0);
+
 export const attributeProfileSchema = z
   .strictObject({
     maxCount: z.number().int().nonnegative(),
-    countWeights: z.array(z.number().int().nonnegative()),
+    countWeights: countWeightsSchema,
+    countWeightsByType: z.record(itemTypeKeySchema, countWeightsSchema).optional(),
     attributes: z.record(attributeKeySchema, profileAttributeSchema),
   })
   .refine(
@@ -43,9 +48,15 @@ export const attributeProfileSchema = z
     'countWeights needs one weight for every count from 0 to maxCount',
   )
   .refine(
-    (profile) =>
-      profile.countWeights.reduce((sum, weight) => sum + weight, 0) === COUNT_WEIGHT_TOTAL,
+    (profile) => totalOf(profile.countWeights) === COUNT_WEIGHT_TOTAL,
     `countWeights must sum to ${COUNT_WEIGHT_TOTAL}`,
+  )
+  .refine(
+    ({ countWeightsByType = {}, maxCount }) =>
+      Object.values(countWeightsByType).every(
+        (weights) => weights.length <= maxCount + 1 && totalOf(weights) === COUNT_WEIGHT_TOTAL,
+      ),
+    `countWeightsByType needs weights that sum to ${COUNT_WEIGHT_TOTAL} for counts up to maxCount`,
   );
 export type AttributeProfile = z.infer<typeof attributeProfileSchema>;
 

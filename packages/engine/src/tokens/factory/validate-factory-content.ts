@@ -3,6 +3,7 @@ import {
   attributeProfilesSchema,
   type AttributeProfiles,
 } from '../equipment/attribute-profile-schema';
+import { attributeCountFailures, countedTools } from '../equipment/attribute-count-rules';
 import {
   adjectivesFor,
   baseAllowlistFailures,
@@ -41,6 +42,11 @@ export function validateFactoryContent(registries: {
     ...typeFailures(types, content),
     ...uniqueTemplateFailures({ types, attributes, uniques, uniqueProfiles }),
     ...baseAllowlistFailures(content.baseItems, types.all(), definitions, profiles),
+    ...attributeCountFailures(
+      profiles,
+      definitions,
+      countedTools(types.all(), content.baseItems, uniques.all()),
+    ),
   ];
   if (failure) throw new Error(failure);
 }

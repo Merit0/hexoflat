@@ -12,7 +12,8 @@ export type BackFaceFailureCode =
   | 'BACK_DISABLED'
   | 'BACK_PROFILE_MISSING'
   | 'BACK_PROFILE_UNKNOWN'
-  | 'BACK_STATE_UNSUPPORTED';
+  | 'BACK_STATE_UNSUPPORTED'
+  | 'BACK_LIFECYCLE_UNSUPPORTED';
 
 type TwoSides = NonNullable<TContentDefinition['twoSided']>;
 
@@ -45,14 +46,17 @@ function frontFailures(
   });
 }
 
-function initialStateFailure(
+function outcomeFailure(
   outcome: TPoolOutcome,
   content: TContentCatalogue,
 ): BackFaceFailureCode | null {
   if (outcome.type !== 'TOKEN') return null;
-  const { hexobjectKey, initialState } = outcome;
+  const { hexobjectKey, initialState, lifecycle } = outcome;
   if (!content[hexobjectKey]) return null;
-  if (!leadsToDelve(hexobjectKey, content)) return initialState ? 'BACK_STATE_UNSUPPORTED' : null;
+  if (!leadsToDelve(hexobjectKey, content)) {
+    if (initialState) return 'BACK_STATE_UNSUPPORTED';
+    return lifecycle ? 'BACK_LIFECYCLE_UNSUPPORTED' : null;
+  }
   if (!initialState) return 'BACK_PROFILE_MISSING';
   const { delveProfileId } = initialState.construction;
   return knownDelveProfile(delveProfileId) ? null : 'BACK_PROFILE_UNKNOWN';
@@ -66,7 +70,7 @@ function backPoolFailures(pools: TBackPools, content: TContentCatalogue): string
         ({ path, message }) => `BACK_POOL_INVALID: [${poolId}] ${path.join('.')}: ${message}`,
       );
     return parsed.data.entries.flatMap(({ outcome }, index) => {
-      const code = initialStateFailure(outcome, content);
+      const code = outcomeFailure(outcome, content);
       return code ? [`${code}: [${poolId}] entries.${index}`] : [];
     });
   });

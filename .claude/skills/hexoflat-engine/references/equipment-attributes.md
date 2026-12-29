@@ -49,7 +49,9 @@ Current attribute scope (user correction, 2026-11-20): weapons, shields, armor, 
 
 ## Yield (A08) is removed (RT-2, 2026-12-29)
 
-`yield`, its profiles and the stat `harvestBonus` are deleted: a harvest gives one token and no tool changes that. An owned item that still holds `yield` loads, shows no row and has no effect. Crit-chance, crit-dmg and trophy exclude tools, so `will` is the only attribute that an axe or a pickaxe can roll. `WeightedCountRoller` cuts a roll of 2 to 1 for them (5 / 15 / 25 / 40 % of tools on tiers 1–4). What a tool gets as a second attribute is a question for Oleh; `tool-attributes.test.ts` pins the current state (REQ-RT-048, REQ-RT-049).
+`yield`, its profiles and the stat `harvestBonus` are deleted: a harvest gives one token and no tool changes that. An owned item that still holds `yield` loads, shows no row and has no effect. Crit-chance, crit-dmg and trophy exclude tools, so `will` is the only attribute that an axe or a pickaxe can roll. The profile field `countWeightsByType` gives a type its own counts: 0 or 1 attribute for both tools, with zero at 55 / 40 / 25 / 10 % on tiers 1–4. These are the shares that the old cut of 2 to 1 gave, so tokens, names and prices of tools do not change. A tool never gets the third price band.
+
+`attributeCountFailures` (`tokens/equipment/attribute-count-rules.ts`) refuses `ATTRIBUTE_COUNT_UNSATISFIABLE` when an enabled type can ask for more attributes than it can roll. The factory also checks the allowlists of base tools and the authored attributes of unique tools. For a tool the generator throws and does not cut the count. A disabled type is not checked: the ring can roll only `will`, so it needs its own weights or a second attribute before it is enabled. A second tool attribute is a content change: the attribute, its profile row and the new weights (REQ-RT-048, REQ-RT-049, REQ-RT-053..055).
 
 ## Trophy (A09, 2026-11-20)
 

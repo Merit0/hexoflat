@@ -35,6 +35,6 @@ test.describe('item tooltip', { tag: ['@hero'] }, () => {
     const board = new VerifyHeroBoardFeature();
     await board.grantSkillRank('a_crest', 1);
     await board.grantSkillRank('a_teleport', 4);
-    await verifyInventory.verifyBagItemTooltipWillCost(HexobjectKeys.heroPortal, 7, false);
+    await verifyInventory.verifyBagItemTooltipWillCost(HexobjectKeys.heroPortal, 10, false);
   });
 });

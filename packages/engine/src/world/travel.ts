@@ -44,6 +44,7 @@ import {
   type TransitionSource,
   type VisitCommand,
 } from './resolve-transition';
+import { consumeOrigin, singleUseOriginOf } from './single-use-entrance';
 import { boardCellsWithTokens, behaviorOn } from './token-commands';
 
 export type { TravelOutcome, TravelRun, TravelVia } from './travel-types';
@@ -56,6 +57,7 @@ interface Route {
   arrivalSide: ExitSide | null;
   crossedAt: IHexCoordinates | null;
   resting: IHexCoordinates | null;
+  visit: VisitCommand | null;
   entered: DelveEntry;
   back: JourneyFrame | null;
   progress: ProgressState;
@@ -79,6 +81,7 @@ function crossEdge(run: TravelRun, position: IHexCoordinates): Route | TravelRef
     arrivalSide,
     crossedAt: { ...position },
     resting: restingSpot,
+    visit: null,
     entered: null,
     back: null,
     progress: structuredClone(run.progress),
@@ -100,6 +103,7 @@ export function passVisit(
     mapId: world.map.id,
     secret: world.worldSeed,
     profile: entranceProfile(token),
+    originTokenId: singleUseOriginOf(world, token.id),
     holdsLevel: (mapId) => run.loadById(mapId) !== null,
   };
   const delveCommand: DelveCommand =
@@ -190,6 +194,7 @@ function passGate(
     arrivalSide: null,
     crossedAt: null,
     resting: null,
+    visit: source.kind === 'VISIT' ? source.command : null,
     entered: delve?.entered ?? null,
     back,
     progress: delve ? { ...charge.progress, delves: delve.delves } : charge.progress,
@@ -257,8 +262,10 @@ export function travelWorld(run: TravelRun, via: TravelVia): TravelOutcome {
   const destination = destinationOf(run, route);
   if (!destination) return refuse('NO_WORLD');
   const arrival = arrivalHex(run, route, destination);
+  const consumed = route.visit ? consumeOrigin(run, destination, route.visit, route.progress) : [];
   return changeBoard(run, {
     ...route,
+    events: [...route.events, ...consumed],
     destination,
     arrival,
     leftAt: route.resting ?? position,
