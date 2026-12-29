@@ -98,7 +98,9 @@ function isCellShown(map: HexMapModel, at: IHexCoordinates, board: ProjectedBoar
 function faceViewOf(token: THexobject): Pick<ClientTokenView, 'face' | 'activeKind'> {
   if (!token.twoSided) return {};
   const { activeFace: face } = token.twoSided;
-  return face === 'BACK' ? { face, activeKind: activeBehaviorOf(token).hexobjectKey } : { face };
+  return face === 'BACK'
+    ? { face, activeKind: activeBehaviorOf(token)?.hexobjectKey ?? null }
+    : { face };
 }
 
 export function visibleTokensOf(
@@ -130,7 +132,7 @@ function withOptions(
 ): ClientTokenView[] {
   const slotTokens = slotTokensOf(tools, handItems);
   return tokens.map((token) => {
-    if (isCovered(map, token.id)) return { ...token, options: [] };
+    if (token.activeKind === null || isCovered(map, token.id)) return { ...token, options: [] };
     const kind = shownKindOf(token);
     const options = interactionOptions(kind, slotTokens);
     return {

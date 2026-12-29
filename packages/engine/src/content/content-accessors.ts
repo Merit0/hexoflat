@@ -1,14 +1,16 @@
 import {
   EHexobjectGroup,
+  type TBackOutcome,
   type THexobjectPrototype,
   type TokenFace,
 } from '../abstraction/hexobject-abstraction';
 import { EHexActionType } from '../enums/hex-action-type';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { assertNever } from '../utils/assert-never';
+import { BACK_POOLS } from './back-pools.content';
 import { CONTENT } from './content-map';
 import { DEFAULT_ITEM_TOKEN_TYPE } from './token-type-rules';
-import type { IHexobjectMeta, ObjectTag, TContentDefinition } from './content-schema';
+import type { IHexobjectMeta, ObjectTag, TBackPool, TContentDefinition } from './content-schema';
 
 const INITIAL_FACE: TokenFace = 'FRONT';
 
@@ -112,8 +114,22 @@ export function stackLimitOf(key: THexobjectKey): number {
   return CONTENT[key]?.stack?.max ?? 1;
 }
 
-export function backKindOf(key: THexobjectKey): THexobjectKey | null {
-  return CONTENT[key]?.twoSided?.back.hexobjectKey ?? null;
+type BackDeclaration = NonNullable<TContentDefinition['twoSided']>['back'];
+
+export function backOf(key: THexobjectKey): BackDeclaration | null {
+  return CONTENT[key]?.twoSided?.back ?? null;
+}
+
+export function backPoolOf(poolId: string): TBackPool {
+  if (!Object.hasOwn(BACK_POOLS, poolId)) throw new Error(`BACK_UNKNOWN_POOL: ${poolId}`);
+  return BACK_POOLS[poolId];
+}
+
+export function possibleOutcomesOf(key: THexobjectKey): readonly TBackOutcome[] {
+  const back = backOf(key);
+  if (!back) return [];
+  if (back.type === 'TOKEN') return [back];
+  return backPoolOf(back.poolId).entries.map(({ outcome }) => outcome);
 }
 
 export function getTags(key: THexobjectKey): readonly ObjectTag[] {

@@ -84,9 +84,34 @@ const tokenPlacementSchema = z.strictObject({
 
 const tokenStackSchema = z.strictObject({ max: z.number().int().positive() });
 
-const twoSidedSchema = z.strictObject({
-  back: z.strictObject({ type: z.literal('TOKEN'), hexobjectKey: hexobjectKeySchema }),
+const tokenBackSchema = z.strictObject({
+  type: z.literal('TOKEN'),
+  hexobjectKey: hexobjectKeySchema,
 });
+
+const twoSidedSchema = z.strictObject({
+  back: z.discriminatedUnion('type', [
+    tokenBackSchema,
+    z.strictObject({ type: z.literal('POOL'), poolId: z.string().min(1) }),
+  ]),
+});
+
+export const backOutcomeSchema = z.discriminatedUnion('type', [
+  tokenBackSchema,
+  z.strictObject({ type: z.literal('EMPTY') }),
+]);
+
+export const MAX_POOL_WEIGHT = 2 ** 32;
+
+export const backPoolSchema = z.strictObject({
+  entries: z
+    .array(z.strictObject({ weight: z.number().int().positive(), outcome: backOutcomeSchema }))
+    .min(1)
+    .refine((entries) => entries.reduce((sum, { weight }) => sum + weight, 0) <= MAX_POOL_WEIGHT, {
+      message: 'POOL_WEIGHT_TOO_LARGE',
+    }),
+});
+export type TBackPool = z.infer<typeof backPoolSchema>;
 
 const baseContentFields = {
   hexobjectKey: hexobjectKeySchema,

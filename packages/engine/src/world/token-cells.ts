@@ -48,7 +48,7 @@ export function freeCellNearObject(
 ): IHexCoordinates | null {
   const landmark = board.cells.find((cell) => {
     const token = visibleTokenAt(cell, board);
-    return !!token && activeBehaviorOf(token).hexobjectKey === hexobjectKey;
+    return !!token && activeBehaviorOf(token)?.hexobjectKey === hexobjectKey;
   });
   return landmark ? freeCellNear(board, landmark.coordinates, random) : null;
 }

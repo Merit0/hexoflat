@@ -52,8 +52,12 @@ export interface IBackState {
   >;
 }
 
+export type TBackOutcome =
+  { readonly type: 'TOKEN'; readonly hexobjectKey: THexobjectKey } | { readonly type: 'EMPTY' };
+
 export interface ITwoSidedState {
   activeFace: TokenFace;
+  outcome?: TBackOutcome;
   back?: IBackState;
 }
 

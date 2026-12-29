@@ -38,7 +38,9 @@ function allowedInteraction(
   if (!placed) return refuse('HIDDEN');
   if (hexDistance(heroAt, placed.cell.coordinates) !== 1) return refuse('NOT_ADJACENT');
   if (isCovered(world.map, targetId)) return refuse('TOKEN_COVERED');
-  const target = { token: activeBehaviorOf(placed.token), cell: placed.cell };
+  const behavior = activeBehaviorOf(placed.token);
+  if (!behavior) return refuse('INVALID_ACTION');
+  const target = { token: behavior, cell: placed.cell };
   const slotTokens = slotTokensOf(toolsOf(heroId), inventory.equip);
   const options = interactionOptions(target.token.hexobjectKey, slotTokens);
   if (!options.some((option) => option.toolId === toolId && option.action === action))

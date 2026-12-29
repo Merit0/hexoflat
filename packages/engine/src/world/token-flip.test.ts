@@ -431,6 +431,7 @@ it('REQ-TS-016 the flip knows no token kind, resource, tool or reward', () => {
   expect(imports).toEqual([
     '../abstraction/hexobject-abstraction',
     '../map/models/hex-map-model',
+    './back-outcome',
     './game-boards',
     './token-commands',
   ]);

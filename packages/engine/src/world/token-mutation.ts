@@ -89,6 +89,10 @@ function withChanges({ live, changed }: StateLevel, checked: Fields): Fields {
   );
 }
 
+function replacesOutcome({ twoSided: live }: THexobject, { twoSided: next }: THexobject): boolean {
+  return !!live?.outcome && JSON.stringify(live.outcome) !== JSON.stringify(next?.outcome);
+}
+
 type CheckedTokenState =
   | { readonly kind: 'ACCEPTED'; readonly state: THexobject }
   | { readonly kind: 'REFUSED'; readonly reasons: readonly string[] };
@@ -98,6 +102,7 @@ function checkedTokenState(live: THexobject, next: THexobject): CheckedTokenStat
   const prototype = getPrototype(live.hexobjectKey);
   const { own, group } = levelsOf(live, next, prototype);
   const refused = [own, group].flatMap((level) => refusedFields(level, prototype));
+  if (replacesOutcome(live, next)) refused.push('twoSided.outcome');
   if (refused.length) return { kind: 'REFUSED', reasons: refused };
 
   const checked = savedTokenSchema.safeParse(next);

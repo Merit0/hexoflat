@@ -1,79 +1,59 @@
-import { EHexCollision, EHexobjectGroup } from '../abstraction/hexobject-abstraction';
-import { availableInDimension } from '../dimensions/availability';
-import { EDimension } from '../dimensions/dimensions';
-import { EHexActionType } from '../enums/hex-action-type';
-import { TOKEN_ACTIONS, type TokenAction } from '../enums/hex-action-type';
-import { assertNever } from '../utils/assert-never';
+import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { ENABLED_TOKEN_KINDS } from '../world/enabled-token-kinds';
-import { isCollectible } from './collectible';
+import { backKindFailures, type BackKindFailureCode } from './back-face-rules';
+import { BACK_POOLS, type TBackPools } from './back-pools.content';
 import { CONTENT, type TContentCatalogue } from './content-map';
-import type { TContentDefinition } from './content-schema';
+import { backPoolSchema, type TContentDefinition } from './content-schema';
 
-export type BackFaceFailureCode =
-  | 'BACK_UNKNOWN_KIND'
-  | 'BACK_IS_ITSELF'
-  | 'BACK_IS_TWO_SIDED'
-  | 'BACK_HAS_NO_ACTION'
-  | 'BACK_ACTION_UNSUPPORTED'
-  | 'BACK_DISABLED'
-  | 'BACK_FOREIGN_DIMENSION'
-  | 'BACK_BLOCKS_OPEN_FRONT';
+export type BackFaceFailureCode = BackKindFailureCode | 'BACK_DISABLED';
 
-function canPlay(kind: TContentDefinition, action: TokenAction): boolean {
-  const { groupType, actions, enter } = kind;
-  switch (action) {
-    case EHexActionType.ENTER:
-      return (
-        groupType === EHexobjectGroup.CONSTRUCTION &&
-        (actions?.[action]?.destination ?? enter)?.type === 'WORLD'
-      );
-    case EHexActionType.TAKE:
-      return isCollectible(kind);
-    default:
-      return assertNever(action);
-  }
-}
+type TwoSides = NonNullable<TContentDefinition['twoSided']>;
 
-function blocksActors({ collision, actorStands }: TContentDefinition): boolean {
-  return collision === EHexCollision.SOLID || actorStands === false;
-}
-
-function leavesItsDimensions(back: TContentDefinition, front: TContentDefinition): boolean {
-  return Object.values(EDimension).some(
-    (dimension) => availableInDimension(front, dimension) && !availableInDimension(back, dimension),
+function possibleKindsOf({ back }: TwoSides, pools: TBackPools): THexobjectKey[] {
+  if (back.type === 'TOKEN') return [back.hexobjectKey];
+  const pool = backPoolSchema.safeParse(pools[back.poolId]);
+  const outcomes = pool.success ? pool.data.entries.map(({ outcome }) => outcome) : [];
+  const kinds = outcomes.flatMap((outcome) =>
+    outcome.type === 'TOKEN' ? [outcome.hexobjectKey] : [],
   );
+  return [...new Set(kinds)];
 }
 
-function backFaceCodes(
+function frontFailures(
   front: TContentDefinition,
   content: TContentCatalogue,
   enabled: ReadonlySet<string>,
-): BackFaceFailureCode[] {
-  if (!front.twoSided) return [];
-  const backKind = front.twoSided.back.hexobjectKey;
-  if (!Object.hasOwn(content, backKind)) return ['BACK_UNKNOWN_KIND'];
-  if (backKind === front.hexobjectKey) return ['BACK_IS_ITSELF'];
-  const back = content[backKind];
-  if (back.twoSided) return ['BACK_IS_TWO_SIDED'];
-  const offered = TOKEN_ACTIONS.filter((action) => back.actions?.[action]);
-  const rules: readonly (readonly [BackFaceFailureCode, boolean])[] = [
-    ['BACK_HAS_NO_ACTION', offered.length === 0],
-    ['BACK_ACTION_UNSUPPORTED', offered.some((action) => !canPlay(back, action))],
-    ['BACK_DISABLED', enabled.has(front.hexobjectKey) && !enabled.has(backKind)],
-    ['BACK_FOREIGN_DIMENSION', leavesItsDimensions(back, front)],
-    ['BACK_BLOCKS_OPEN_FRONT', blocksActors(back) && !blocksActors(front)],
-  ];
-  return rules.flatMap(([code, broken]) => (broken ? [code] : []));
+  pools: TBackPools,
+): string[] {
+  const { twoSided, hexobjectKey } = front;
+  if (!twoSided) return [];
+  const { back } = twoSided;
+  if (back.type === 'POOL' && !Object.hasOwn(pools, back.poolId))
+    return [`BACK_UNKNOWN_POOL: [${hexobjectKey}] names no pool "${back.poolId}"`];
+  return possibleKindsOf(twoSided, pools).flatMap((kind) => {
+    const codes: BackFaceFailureCode[] = backKindFailures(front, kind, content);
+    const isKnown = Object.hasOwn(content, kind);
+    if (isKnown && enabled.has(hexobjectKey) && !enabled.has(kind)) codes.push('BACK_DISABLED');
+    return codes.map((code) => `${code}: [${hexobjectKey}] cannot show "${kind}" on its back`);
+  });
+}
+
+function backPoolFailures(pools: TBackPools): string[] {
+  return Object.entries(pools).flatMap(([poolId, raw]) => {
+    const issues = backPoolSchema.safeParse(raw).error?.issues ?? [];
+    return issues.map(
+      ({ path, message }) => `BACK_POOL_INVALID: [${poolId}] ${path.join('.')}: ${message}`,
+    );
+  });
 }
 
 export function backFaceFailures(
   content: TContentCatalogue = CONTENT,
   enabled: ReadonlySet<string> = ENABLED_TOKEN_KINDS,
+  pools: TBackPools = BACK_POOLS,
 ): string[] {
-  return Object.values(content).flatMap((front) =>
-    backFaceCodes(front, content, enabled).map((code) => {
-      const back = front.twoSided!.back.hexobjectKey;
-      return `${code}: [${front.hexobjectKey}] cannot show "${back}" on its back`;
-    }),
-  );
+  return [
+    ...backPoolFailures(pools),
+    ...Object.values(content).flatMap((front) => frontFailures(front, content, enabled, pools)),
+  ];
 }

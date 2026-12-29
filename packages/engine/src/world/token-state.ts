@@ -7,9 +7,12 @@ import {
   type THexobjectPrototype,
 } from '../abstraction/hexobject-abstraction';
 import { containerStateSchema } from '../containers/container';
-import { backKindOf, getPrototype } from '../content/content-accessors';
+import { backKindFailures } from '../content/back-face-rules';
+import { backOf, getPrototype } from '../content/content-accessors';
 import { isContentKey, TOKEN_UNKNOWN_KEY } from '../content/content-keys';
+import { CONTENT } from '../content/content-map';
 import {
+  backOutcomeSchema,
   constructionSchema,
   creatureSchema,
   equipmentSchema,
@@ -22,6 +25,7 @@ import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-regis
 import { squadInstanceSchema } from '../squads/squad-instance';
 import { itemTokenSchema } from '../tokens/token-schema';
 import { normalizeHealthValue } from '../utils/combat/health-format';
+import { assignedOutcomeOf } from './back-outcome';
 
 const constructionState = constructionSchema
   .pick({ integrity: true, isLocked: true })
@@ -38,7 +42,11 @@ export const TOKEN_STATE = {
   token: itemTokenSchema.optional(),
   concealed: z.literal(true).optional(),
   twoSided: z
-    .strictObject({ activeFace: z.enum(TOKEN_FACES), back: backStateSchema.optional() })
+    .strictObject({
+      activeFace: z.enum(TOKEN_FACES),
+      outcome: backOutcomeSchema.optional(),
+      back: backStateSchema.optional(),
+    })
     .optional(),
 };
 
@@ -172,9 +180,23 @@ function unknownTokenFields(raw: unknown): string[] {
   return [...own, ...unknownFields(group, known).map((field) => `${groupType}.${field}`)];
 }
 
-function acceptsBackState(kind: THexobjectKey): boolean {
-  const backKind = backKindOf(kind);
-  return !!backKind && getPrototype(backKind).groupType === EHexobjectGroup.CONSTRUCTION;
+function twoSidedIssue({ hexobjectKey, twoSided }: SavedToken): string | null {
+  if (!twoSided) return null;
+  const declared = backOf(hexobjectKey);
+  if (!declared) return 'a single-sided token has no active face';
+  const { activeFace, outcome, back } = twoSided;
+  if (outcome && declared.type !== 'POOL') return 'a fixed back has no outcome';
+  if (
+    outcome?.type === 'TOKEN' &&
+    backKindFailures(CONTENT[hexobjectKey], outcome.hexobjectKey, CONTENT).length
+  )
+    return 'the outcome cannot be the back of this token kind';
+  const assigned = assignedOutcomeOf({ hexobjectKey, twoSided });
+  if (activeFace === 'BACK' && !assigned) return 'a token without an outcome shows its front';
+  const keepsState =
+    assigned?.type === 'TOKEN' &&
+    getPrototype(assigned.hexobjectKey).groupType === EHexobjectGroup.CONSTRUCTION;
+  return back && !keepsState ? 'the back of this token keeps no state' : null;
 }
 
 function kindIssue(saved: SavedToken): string | null {
@@ -182,9 +204,8 @@ function kindIssue(saved: SavedToken): string | null {
   if (prototype.groupType !== saved.groupType) return 'the group differs from the token kind';
   if (saved.token && saved.token.type !== saved.hexobjectKey)
     return 'the item token differs from the token kind';
-  if (saved.twoSided && !prototype.twoSided) return 'a single-sided token has no active face';
-  if (saved.twoSided?.back && !acceptsBackState(saved.hexobjectKey))
-    return 'the back of this token kind keeps no state';
+  const sideIssue = twoSidedIssue(saved);
+  if (sideIssue) return sideIssue;
   if (saved.groupType !== EHexobjectGroup.CREATURE || !saved.creature) return null;
   const isSquad = prototype.groupType === EHexobjectGroup.CREATURE && !!prototype.creature.squad;
   const hasSquadState = Object.keys(squadInstanceSchema.shape).some(

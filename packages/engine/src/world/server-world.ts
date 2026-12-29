@@ -107,7 +107,7 @@ const clientTokenViewSchema = z.strictObject({
   kind: z.string().min(1),
   coordinates: cellCoordinatesSchema,
   face: z.enum(TOKEN_FACES).optional(),
-  activeKind: z.string().min(1).optional(),
+  activeKind: z.string().min(1).nullable().optional(),
   options: z.array(z.strictObject({ toolId: z.string().min(1), action: z.enum(TOKEN_ACTIONS) })),
 });
 export type ClientTokenView = Readonly<z.infer<typeof clientTokenViewSchema>>;
