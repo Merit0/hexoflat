@@ -11,8 +11,10 @@ import { DELVE_ENTRY_MODEL } from '../content/boards/models/delve-entry';
 import { RecipeSchema, type BoardRecipeInput } from '../content/boards/recipe-schema';
 import { staticRecipe } from '../content/boards/recipes/static-recipe';
 import { validateBoardContent } from '../content/boards/validate-board-content';
+import { cellsInSight } from './hero-sight';
 import { NO_GEAR } from './hero-sight-test-setup';
 import { projectWorldForClient } from './client-projection';
+import { coordinateKey, hexDistance } from '../utils/hex-utils';
 import { LOCATION_KEYS, type LocationKey } from '../registry/location-key';
 import { buildServerWorld, type ServerWorld } from './server-world';
 
@@ -75,27 +77,66 @@ describe('REQ-GEN-FOG-09 an unknown fog value fails content load', () => {
 describe('REQ-BOARD-FOG-01 the fog policy sets the start of exploration', () => {
   const KNOWN_AT_START = {
     camping: [61, 61],
-    silesia: [58, 302],
-    'silesia-north': [68, 306],
-    'silesia-west': [58, 306],
-    'silesia-east': [70, 306],
-    'silesia-south': [66, 306],
-    aurora: [34, 228],
-    cave: [7, 141],
+    silesia: [0, 302],
+    'silesia-north': [0, 306],
+    'silesia-west': [0, 306],
+    'silesia-east': [0, 306],
+    'silesia-south': [0, 306],
+    aurora: [0, 228],
+    cave: [0, 141],
   };
 
-  it.each(LOCATION_KEYS)('REQ-BOARD-FOG-01 %s starts with the same known cells', (key) => {
-    const { map } = opened(catalogueBoardSource(key, `${key}-1`, 'seed'));
+  it.each(LOCATION_KEYS)(
+    'REQ-BOARD-FOG-01 %s opens with no cell known before the hero arrives, except in the camp',
+    (key) => {
+      const { map } = opened(catalogueBoardSource(key, `${key}-1`, 'seed'));
 
-    expect([exploredKeysOf(map).size, map.cells.length]).toEqual(KNOWN_AT_START[key]);
-  });
+      expect([exploredKeysOf(map).size, map.cells.length]).toEqual(KNOWN_AT_START[key]);
+    },
+  );
+
+  it.each(['silesia', 'silesia-north', 'silesia-west', 'silesia-east', 'silesia-south'] as const)(
+    'REQ-BOARD-FOG-03 %s sends its unexplored mountains as hidden cells without terrain or tokens',
+    (key) => {
+      const world = opened(catalogueBoardSource(key, `${key}-1`, 'seed'));
+      const explored = exploredKeysOf(world.map);
+      const mountains = world.map.cells
+        .filter(({ cellType }) => cellType === 'mountain')
+        .map(({ coordinates }) => coordinates)
+        .filter((at) => !explored.has(coordinateKey(at)));
+      const client = projectWorldForClient(world, 'PLAYER');
+      const cellAt = new Map(client.cells.map((cell) => [coordinateKey(cell.coordinates), cell]));
+
+      expect(mountains.length).toBeGreaterThan(20);
+      for (const coordinates of mountains)
+        expect(cellAt.get(coordinateKey(coordinates))).toEqual({ kind: 'hidden', coordinates });
+      expect(client.tokens.every((t) => explored.has(coordinateKey(t.coordinates)))).toBe(true);
+    },
+  );
+
+  it.each(LOCATION_KEYS.filter((key) => key !== 'camping'))(
+    'REQ-BOARD-FOG-04 %s shows only the cells in the hero sight on the first arrival',
+    (key) => {
+      const { map, returnHex } = opened(catalogueBoardSource(key, `${key}-1`, 'seed'));
+      const far = [...map.cells]
+        .filter(({ cellType }) => cellType === 'ground')
+        .sort(
+          (a, b) => hexDistance(returnHex!, b.coordinates) - hexDistance(returnHex!, a.coordinates),
+        )[0].coordinates;
+
+      teleportHero({ map }, far);
+
+      expect(exploredKeysOf(map)).toEqual(
+        new Set(cellsInSight(map, far, NO_GEAR).map(coordinateKey)),
+      );
+    },
+  );
 
   it('REQ-BOARD-FOG-01 the types refuse a world without a fog policy', () => {
     // @ts-expect-error REQ-BOARD-FOG-01
     const input: Parameters<typeof buildServerWorld>[0] = {
       locationKey: 'cave',
       worldSeed: SEED,
-      sight: NO_GEAR,
       background: FOG_NONE_RECIPE.background,
     };
 

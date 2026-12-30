@@ -183,7 +183,7 @@ function loadStaticWorld(
   game.tokens.adopt(created.map);
   const { recipe, fogPolicy } = definition;
   const { map, background, descriptor } = buildServerWorld(
-    { locationKey, worldSeed, sight: { equip: {} }, background: recipe.background, fogPolicy },
+    { locationKey, worldSeed, background: recipe.background, fogPolicy },
     created,
   );
   const onMissingCell = drawingChanged ? drop : refuseMissingCell;

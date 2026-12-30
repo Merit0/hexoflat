@@ -28,7 +28,6 @@ import { findEntryHex } from './hero-placement';
 import { boardOwnerOf, type BoardOwner } from './board-owner';
 import { requireArrival } from './board-arrival';
 import { explorerOf } from './game-boards';
-import { cellsInSight, type HeroSight } from './hero-sight';
 import { BOARD_WORLD_FORMAT, documentFormatOf } from './world-document-format';
 
 export interface ServerWorld {
@@ -200,13 +199,12 @@ export function buildServerWorld(
   input: {
     locationKey: LocationKey;
     worldSeed: string;
-    sight: HeroSight;
     background: string;
     fogPolicy: TFogPolicy;
   },
   created: CreatedBoard,
 ): ServerWorld {
-  const { locationKey, worldSeed, sight, background, fogPolicy } = input;
+  const { locationKey, worldSeed, background, fogPolicy } = input;
   const { map, generation } = created;
   const boardGeneration = generation && {
     ...generation,
@@ -220,7 +218,6 @@ export function buildServerWorld(
     'BOARD_ENTRY',
     { locationKey, map },
   );
-  explorer.reveal(cellsInSight(map, entry, sight), 'arrival');
 
   return {
     locationKey,

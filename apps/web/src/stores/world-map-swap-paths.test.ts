@@ -115,7 +115,7 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
     expect(storeState()).toMatchInlineSnapshot(`
       {
         "cache": {
-          "revealed": 58,
+          "revealed": 7,
           "sameHero": true,
           "sameMap": true,
         },
@@ -132,7 +132,7 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
           "locationKey": "silesia",
           "mapIsCurrent": true,
         },
-        "revealed": 58,
+        "revealed": 7,
         "tiles": 302,
       }
     `);
@@ -166,7 +166,7 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
     expect(storeState()).toMatchInlineSnapshot(`
       {
         "cache": {
-          "revealed": 58,
+          "revealed": 7,
           "sameHero": true,
           "sameMap": true,
         },
@@ -183,7 +183,7 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
           "locationKey": "silesia",
           "mapIsCurrent": true,
         },
-        "revealed": 58,
+        "revealed": 7,
         "tiles": 302,
       }
     `);
@@ -200,7 +200,7 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
     expect(storeState()).toMatchInlineSnapshot(`
       {
         "cache": {
-          "revealed": 70,
+          "revealed": 10,
           "sameHero": true,
           "sameMap": true,
         },
@@ -217,7 +217,7 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
           "locationKey": "silesia-north",
           "mapIsCurrent": true,
         },
-        "revealed": 70,
+        "revealed": 10,
         "tiles": 306,
       }
     `);
@@ -251,7 +251,7 @@ describe('REQ-1: returns, pushed maps, dev boards and logout end in the same sto
     expect(storeState()).toMatchInlineSnapshot(`
       {
         "cache": {
-          "revealed": 60,
+          "revealed": 10,
           "sameHero": true,
           "sameMap": true,
         },
@@ -268,7 +268,7 @@ describe('REQ-1: returns, pushed maps, dev boards and logout end in the same sto
           "locationKey": "silesia",
           "mapIsCurrent": true,
         },
-        "revealed": 60,
+        "revealed": 10,
         "tiles": 302,
       }
     `);

@@ -6,7 +6,6 @@ import { coordinateKey, getHexNeighbors, hexDistance } from '@hexoflat/engine/ut
 import { projectWorldForClient } from '@hexoflat/engine/world/client-projection';
 import { FOG_NONE_RECIPE } from '@hexoflat/engine/world/fog-none-test-setup';
 import { runBoardPipeline } from '@hexoflat/engine/board-setup/pipeline/run-board-pipeline';
-import { NO_GEAR } from '@hexoflat/engine/world/hero-sight-test-setup';
 import {
   buildServerWorld,
   type ClientWorldSnapshot,
@@ -193,7 +192,6 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
       {
         locationKey,
         worldSeed,
-        sight: NO_GEAR,
         background: FOG_NONE_RECIPE.background,
         fogPolicy: 'ALL_REVEALED',
       },

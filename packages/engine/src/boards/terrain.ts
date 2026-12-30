@@ -19,10 +19,9 @@ export const TERRAIN = {
   mountain: {
     symbol: '^',
     passable: false,
-    alwaysVisible: true,
+    alwaysVisible: false,
     fill: 'mountain',
-    tableRule:
-      'A standing mountain tile: no figure may enter it, and it is visible from the start of play.',
+    tableRule: 'A standing mountain tile: no figure may enter it.',
   },
   water: {
     symbol: '=',

@@ -87,7 +87,7 @@ function openInto(source: BoardSource, ctx: OpenBoardContext, game: GameBoards):
       const { locationKey, mapId, worldSeed } = source;
       const { recipe, fogPolicy, create } = MapRegistry.get(locationKey);
       return buildServerWorld(
-        { locationKey, worldSeed, sight, background: recipe.background, fogPolicy },
+        { locationKey, worldSeed, background: recipe.background, fogPolicy },
         registered(game, create({ boardId: mapId, seed: worldSeed })),
       );
     }
@@ -97,7 +97,6 @@ function openInto(source: BoardSource, ctx: OpenBoardContext, game: GameBoards):
         {
           locationKey,
           worldSeed,
-          sight,
           background: recipe.background,
           fogPolicy: fogPolicyOf(recipe.fog),
         },

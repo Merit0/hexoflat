@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CELL_TYPE, CELL_TYPE_IDS } from './cell-type';
-import { TERRAIN, isTerrainPassable, terrainFromSymbol } from './terrain';
+import { TERRAIN, isTerrainAlwaysVisible, isTerrainPassable, terrainFromSymbol } from './terrain';
 
 describe('TERRAIN registry', () => {
   it('TERRAIN every drawable id has a unique symbol', () => {
@@ -20,6 +20,10 @@ describe('TERRAIN registry', () => {
     expect(isTerrainPassable(DEFAULT_CELL_TYPE)).toBe(true);
     expect(isTerrainPassable('mountain')).toBe(false);
     expect(isTerrainPassable('water')).toBe(false);
+  });
+
+  it('REQ-BOARD-FOG-03 no terrain is visible before the hero explores it', () => {
+    expect(CELL_TYPE_IDS.filter(isTerrainAlwaysVisible)).toEqual([]);
   });
 
   it('TERRAIN:snow, TERRAIN:moss, TERRAIN:crystal and TERRAIN:marble are open coloured floor', () => {

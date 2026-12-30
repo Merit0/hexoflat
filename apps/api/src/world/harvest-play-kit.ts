@@ -12,6 +12,7 @@ import { parseCoordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { exploreCells } from '@hexoflat/engine/world/exploration-test-setup';
 import { outcomeOf } from '@hexoflat/engine/world/back-outcome';
 import { croupierOf } from '@hexoflat/engine/world/game-boards';
+import { teleportHero } from '@hexoflat/engine/world/hero-presence-test-setup';
 import { tokenOnBoard } from '@hexoflat/engine/world/token-commands';
 import type { ClientWorldSnapshot } from '@hexoflat/engine/world/server-world';
 import { ensureExpedition } from '../expedition/expedition-store';
@@ -120,6 +121,7 @@ export function harvestPlay() {
     const { boardId } = (await world.snapshot(userId, heroId)) as ClientWorldSnapshot;
     const tools = await giveTools(heroId);
     const board = await readStoredWorld(kit.db, expeditionId, boardId);
+    teleportHero(board, parseCoordinateKey(at));
     play(board);
     if (location === 'silesia')
       exploreCells(board.map, parseCoordinateKey(TREE), parseCoordinateKey(CELL));

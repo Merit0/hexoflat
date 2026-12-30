@@ -1,6 +1,5 @@
 import { NO_GEAR } from '../world/hero-sight-test-setup';
 import { createServerWorld } from '../world/hero-presence-test-setup';
-import { isExplored } from '../world/exploration-test-setup';
 import { describe, expect, it } from 'vitest';
 import { CONTENT } from './content-map';
 import { getPrototype } from './content-accessors';
@@ -28,7 +27,7 @@ describe('mountain (a rock wall you can mine through)', () => {
   });
 
   it.skip.each(['silesia', 'silesia-north'] as const)(
-    '%s: interior mountains are mineable objects, border mountains stay terrain, and all are in view from the start @needs-tokens:drawn',
+    '%s: interior mountains are mineable objects, border mountains stay terrain @needs-tokens:drawn',
     (key) => {
       const { map } = createServerWorld(key, key, '', 'hero', NO_GEAR, testGame());
       const mineable = map.cells.filter(
@@ -38,12 +37,8 @@ describe('mountain (a rock wall you can mine through)', () => {
 
       expect(mineable.length).toBeGreaterThan(20);
       expect(border.length).toBeGreaterThan(20);
-      expect(mineable.every((t) => isExplored(map, t.coordinates) && t.cellType === 'ground')).toBe(
-        true,
-      );
-      expect(
-        border.every((t) => isExplored(map, t.coordinates) && tokenIdOn(map, t) === null),
-      ).toBe(true);
+      expect(mineable.every((t) => t.cellType === 'ground')).toBe(true);
+      expect(border.every((t) => tokenIdOn(map, t) === null)).toBe(true);
     },
   );
 });

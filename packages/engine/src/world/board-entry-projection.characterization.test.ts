@@ -35,7 +35,6 @@ function levelWorld(kind: DelveLevelKind): ServerWorld {
     {
       locationKey: 'cave',
       worldSeed: SEED,
-      sight: NO_GEAR,
       background: recipe.background,
       fogPolicy: 'FOG',
     },
