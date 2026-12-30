@@ -20,6 +20,20 @@ export const LegendOverridesSchema = z.strictObject({
 });
 export type LegendOverrides = z.infer<typeof LegendOverridesSchema>;
 
+export function refineInstances(
+  keys: readonly (string | undefined)[],
+  instances: number,
+  ctx: z.RefinementCtx,
+): void {
+  for (const key of keys) {
+    if (!isContentKey(key)) continue;
+    const max = stackLimitOf(key);
+    if (instances <= max) continue;
+    const message = `${instances} instances of "${key}" exceed its stack of ${max}`;
+    ctx.addIssue({ code: 'custom', path: ['instances'], message });
+  }
+}
+
 export const LegendEntrySchema = z
   .strictObject({
     hexobjectKey: hexobjectKeySchema,
@@ -28,13 +42,7 @@ export const LegendEntrySchema = z
     instances: z.number().int().positive().optional(),
   })
   .superRefine(({ hexobjectKey, replacement, instances = 1 }, ctx) => {
-    for (const key of [hexobjectKey, replacement]) {
-      if (!isContentKey(key)) continue;
-      const max = stackLimitOf(key);
-      if (instances <= max) continue;
-      const message = `${instances} instances of "${key}" exceed its stack of ${max}`;
-      ctx.addIssue({ code: 'custom', path: ['instances'], message });
-    }
+    refineInstances([hexobjectKey, replacement], instances, ctx);
   });
 export type LegendEntry = z.input<typeof LegendEntrySchema>;
 

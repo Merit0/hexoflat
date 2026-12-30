@@ -1,4 +1,5 @@
 import type { THexobject } from '../abstraction/hexobject-abstraction';
+import { delveBoundarySchema } from '../content/delves/delve-profile-schema';
 import type { ProgressState } from '../aggregates/progress-state';
 import { portalOptions, toolUsesOf } from '../hero-portal/options';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
@@ -54,11 +55,16 @@ export function projectEngagementForClient(engagement: Engagement | null): Clien
 function projectDescriptorForClient(descriptor: BoardDescriptor | null) {
   if (descriptor?.kind !== 'RECIPE') return structuredClone(descriptor);
   const { kind, recipeId, version, attempt, params } = descriptor;
+  const { tier } = params;
+  const boundary = delveBoundarySchema.safeParse(params.boundary).data;
   return {
     kind,
     recipeId,
     version,
-    params: params.tier === undefined ? {} : { tier: params.tier },
+    params: {
+      ...(tier === undefined ? {} : { tier }),
+      ...(boundary ? { boundaryKind: boundary.hexobjectKey } : {}),
+    },
     attempt,
   };
 }

@@ -10,7 +10,7 @@ const FIELD = 'returnHex';
 
 const RETURN_READS: Record<string, string> = {
   'world/hero-presence.ts returnHexOf': 'where to return: the one accessor',
-  'world/open-board.ts openBoard': 'where to return: the arrival cell of an opened board',
+  'world/open-board.ts withHeroPresent': 'where to return: the arrival cell of an opened board',
   'world/token-layout.ts withTokensLaidOut': 'where to return: moved off a drawn token',
   'world/travel.ts arrivalHex': 'where to return: a held delve level and the arrival fallback',
   'world/board-world-document.ts writeBoardWorld': 'where to return: written to the document',
@@ -22,7 +22,7 @@ const RETURN_READS: Record<string, string> = {
 const HERO_MOVES = [
   'world/change-board.ts changeBoard',
   'world/hero-presence.ts putHero',
-  'world/open-board.ts openBoard',
+  'world/open-board.ts withHeroPresent',
   'world/world-commands.ts actPlayer',
   'world/world-commands.ts arriveAt',
 ];

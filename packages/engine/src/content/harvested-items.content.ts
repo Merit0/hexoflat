@@ -47,11 +47,17 @@ export const HARVESTED_ITEM_CONTENT = {
     1,
     '/hex-assets/hex-resources/log-token.png',
   ),
-  [HEXOBJECT_KEYS.STONE]: harvestedItem(
-    HEXOBJECT_KEYS.STONE,
-    'content.stone',
-    1,
-    '/hex-assets/hex-constructs/rock-token-hex.png',
-  ),
-  [HEXOBJECT_KEYS.DIAMOND]: harvestedItem(HEXOBJECT_KEYS.DIAMOND, 'content.diamond', 0.1),
+  [HEXOBJECT_KEYS.STONE]: {
+    ...harvestedItem(
+      HEXOBJECT_KEYS.STONE,
+      'content.stone',
+      1,
+      '/hex-assets/hex-constructs/rock-token-hex.png',
+    ),
+    sharedWith: [EDimension.UNDERWORLD],
+  },
+  [HEXOBJECT_KEYS.DIAMOND]: {
+    ...harvestedItem(HEXOBJECT_KEYS.DIAMOND, 'content.diamond', 0.1),
+    sharedWith: [EDimension.UNDERWORLD],
+  },
 } satisfies TContentEntries;

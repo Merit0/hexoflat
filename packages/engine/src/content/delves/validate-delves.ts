@@ -1,4 +1,6 @@
-import { isContentKey } from '../content-keys';
+import { EHexobjectGroup } from '../../abstraction/hexobject-abstraction';
+import { availableInDimension } from '../../dimensions/availability';
+import { contentKey, isContentKey } from '../content-keys';
 import { CONTENT, type TContentCatalogue } from '../content-map';
 import { isSquadKey } from '../squad-keys';
 import { STATIC_DRAWINGS, type LegendEntry, type StaticBoardDrawing } from '../boards';
@@ -13,6 +15,15 @@ function squadProblems(profile: DelveProfile, squad: string): string[] {
   return [`squad "${squad}" belongs to ${dimension}, not to ${profile.dimension}`];
 }
 
+function boundaryProblems({ boundary, dimension }: DelveProfile): string[] {
+  if (!boundary) return [];
+  const { hexobjectKey } = boundary;
+  const kind = CONTENT[contentKey(hexobjectKey)];
+  if (kind.groupType !== EHexobjectGroup.RESOURCE) return [`"${hexobjectKey}" is not a resource`];
+  if (availableInDimension(kind, dimension)) return [];
+  return [`boundary "${hexobjectKey}" belongs to ${kind.dimension}, not to ${dimension}`];
+}
+
 export function delveProfileProblems(raw: unknown): string[] {
   const parsed = DelveProfileSchema.safeParse(raw);
   if (!parsed.success) return [parsed.error.message];
@@ -24,6 +35,7 @@ export function delveProfileProblems(raw: unknown): string[] {
     ...profile.allowForeign
       .filter((squad: string) => !isSquadKey(squad))
       .map((squad) => `"${squad}" in allowForeign is not a squad`),
+    ...boundaryProblems(profile),
     ...delveRecipeProblems(profile),
   ];
 }

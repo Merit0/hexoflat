@@ -114,7 +114,7 @@ function writeScheme({ world }: TravelRun, at: IHexCoordinates, scheme: string):
 
 function connectedCells(map: HexMapModel): number {
   const cells = cellIndexOf(map);
-  const [first] = map.cells;
+  const first = map.cells.find(terrainPassable)!;
   const seen = new Map([[coordinateKey(first.coordinates), first]]);
   for (const cell of seen.values())
     for (const next of neighbourCells(cells, cell.coordinates).filter(terrainPassable))
@@ -128,13 +128,13 @@ function smallCaves(): HexMapModel[] {
 }
 
 describe('REQ-CAVE-009 the small cave is one room', () => {
-  it('REQ-CAVE-009 500 seeds give 37 walkable cells that are all connected', () => {
+  it('REQ-CAVE-009 500 seeds give 19 floor cells and a doorway that are all connected', () => {
     const maps = smallCaves();
 
     const walkable = maps.map(({ cells }) => cells.filter(terrainPassable).length);
 
-    expect(new Set(walkable)).toEqual(new Set([37]));
-    expect(new Set(maps.map(connectedCells))).toEqual(new Set([37]));
+    expect(new Set(walkable)).toEqual(new Set([20]));
+    expect(new Set(maps.map(connectedCells))).toEqual(new Set([20]));
   });
 
   it('REQ-CAVE-009 500 seeds stay inside the 18x17 frame', () => {
@@ -151,12 +151,15 @@ describe('REQ-CAVE-009 the small cave is one room', () => {
 });
 
 describe('REQ-CAVE-010 the cave holds the exit and the hero', () => {
-  it('REQ-CAVE-010 the board has exactly two tokens', () => {
+  it('REQ-CAVE-010 REQ-DB-006 the board has the exit, the hero and the boulders of its border', () => {
     const { destination } = arrived(enter(besideEntrance(SILESIA), SILESIA.at));
 
     const kinds = tokensOnBoard(destination.map).map(({ hexobjectKey }) => hexobjectKey);
+    const others = kinds.filter((kind) => kind !== HEXOBJECT_KEYS.BOULDER);
+    const walls = destination.map.cells.filter((cell) => !terrainPassable(cell));
 
-    expect(kinds.sort()).toEqual([HEXOBJECT_KEYS.CAVE_EXIT, HEXOBJECT_KEYS.HERO]);
+    expect(others.sort()).toEqual([HEXOBJECT_KEYS.CAVE_EXIT, HEXOBJECT_KEYS.HERO]);
+    expect(kinds).toHaveLength(others.length + 5 * walls.length);
   });
 
   it('REQ-CAVE-010 the hero stands beside the exit', () => {

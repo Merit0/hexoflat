@@ -8,6 +8,7 @@ export const DELVE_CONSTRUCTION_CONTENT = {
   [HEXOBJECT_KEYS.CAVE_ENTRANCE]: {
     hexobjectKey: HEXOBJECT_KEYS.CAVE_ENTRANCE,
     dimension: EDimension.EARTH,
+    sharedWith: [EDimension.UNDERWORLD],
     tags: ['portal'],
     groupType: EHexobjectGroup.CONSTRUCTION,
     isInteractable: true,

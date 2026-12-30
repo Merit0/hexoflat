@@ -1053,7 +1053,9 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
 
       const placement = await readServerDocument(kit.db, player.expeditionId, 'srv-placement');
 
-      expect(snapshot.tokens.map(({ kind }) => kind).sort()).toEqual(['cave-exit', 'hero']);
+      const kinds = snapshot.tokens.map(({ kind }) => kind);
+      expect(kinds.filter((kind) => kind !== 'boulder').sort()).toEqual(['cave-exit', 'hero']);
+      expect(kinds.filter((kind) => kind === 'boulder').length % 5).toBe(0);
       expect(snapshot.tokens.map(({ id }) => id)).toContain(player.heroId);
       expect(placement!.split(`"${player.heroId}"`)).toHaveLength(2);
       expect(hexDistance(entered.hero!.coordinates!, exitIn(snapshot).coordinates)).toBe(1);

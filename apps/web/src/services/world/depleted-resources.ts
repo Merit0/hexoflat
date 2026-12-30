@@ -10,29 +10,38 @@ import type { BoardSnapshot } from '@/services/world/board-snapshot';
 
 export type DepletedResources = ReadonlyMap<string, THexobjectKey>;
 
-type Board = Pick<BoardSnapshot, 'locationKey' | 'cells' | 'tokens'>;
+type Board = Pick<BoardSnapshot, 'locationKey' | 'cells' | 'tokens' | 'descriptor'>;
 type RevealedCell = Extract<BoardSnapshot['cells'][number], { kind: 'revealed' }>;
 
-function resourceOfWall(
-  locationKey: Board['locationKey'],
+function wallKeyOf(
+  { locationKey, descriptor }: Pick<Board, 'locationKey' | 'descriptor'>,
   { cellType }: RevealedCell,
-): THexobjectKey | null {
+): string | undefined {
   const { symbol } = TERRAIN[cellType];
-  if (symbol === null || isTerrainPassable(cellType)) return null;
-  const entry = MapRegistry.get(locationKey).staticDrawing?.legend[symbol];
-  if (!entry) return null;
-  const kind = contentKey(entry.hexobjectKey);
+  if (symbol === null || isTerrainPassable(cellType)) return undefined;
+  if (descriptor?.kind === 'RECIPE') return descriptor.params.boundaryKind;
+  return MapRegistry.get(locationKey).staticDrawing?.legend[symbol]?.hexobjectKey;
+}
+
+function resourceOfWall(
+  board: Pick<Board, 'locationKey' | 'descriptor'>,
+  cell: RevealedCell,
+): THexobjectKey | null {
+  const key = wallKeyOf(board, cell);
+  if (!key) return null;
+  const kind = contentKey(key);
   const isLaid = DRAWN_TOKEN_KINDS.has(kind);
   return isLaid && getPrototype(kind).groupType === EHexobjectGroup.RESOURCE ? kind : null;
 }
 
-export function depletedResourcesOf({ locationKey, cells, tokens }: Board): DepletedResources {
+export function depletedResourcesOf(board: Board): DepletedResources {
+  const { cells, tokens } = board;
   const occupied = new Set(tokens.map(({ coordinates }) => coordinateKey(coordinates)));
   const depleted = new Map<string, THexobjectKey>();
   for (const cell of cells) {
     const key = coordinateKey(cell.coordinates);
     if (cell.kind !== 'revealed' || occupied.has(key)) continue;
-    const kind = resourceOfWall(locationKey, cell);
+    const kind = resourceOfWall(board, cell);
     if (kind) depleted.set(key, kind);
   }
   return depleted;

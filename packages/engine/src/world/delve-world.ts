@@ -13,8 +13,10 @@ import type { DomainEvent } from '../commands/types';
 import { gameDayAt } from '../game-day/game-day';
 import { returnHexOf } from './hero-presence';
 import type { HeroSight } from './hero-sight';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type { ServerWorld } from './server-world';
-import { openBoard, type BoardSource } from './open-board';
+import { layDelveBoundary } from './delve-boundary';
+import { openGeneratedBoard, type RecipeSource } from './open-board';
 import { croupierOf, type GameBoards } from './game-boards';
 import { requireArrival } from './board-arrival';
 import { freeCellNear } from './cell-entry';
@@ -30,7 +32,7 @@ export class CaveExitRefusedError extends Error {
   }
 }
 
-export function delveLevelSource(record: DelveRecord): BoardSource {
+export function delveLevelSource(record: DelveRecord): RecipeSource {
   const level = currentLevelOf(record);
   const { recipe, params } = delveLevelBoardOf(record, level.kind);
   return {
@@ -44,18 +46,16 @@ export function delveLevelSource(record: DelveRecord): BoardSource {
   };
 }
 
-function withExitLaid(world: ServerWorld): ServerWorld {
+function layExit(world: ServerWorld, doorway: IHexCoordinates | undefined): IHexCoordinates {
   const { map } = world;
-  const at = requireArrival(returnHexOf(world), 'BOARD_ENTRY', world);
+  const at = doorway ?? requireArrival(returnHexOf(world), 'BOARD_ENTRY', world);
   const { entryObject } = locationRow(DELVE_LOCATION);
   if (!entryObject) throw new CaveExitRefusedError(map.id);
   const placement = croupierOf(map).placeNewToken(map, at, (id) =>
     HexObjectFactory.create(id, entryObject),
   );
   if (placement.kind === 'REFUSED') throw new CaveExitRefusedError(map.id);
-  const beside = freeCellNear(boardCellsWithTokens(map), at);
-  world.returnHex = requireArrival(beside, 'BOARD_ENTRY', world);
-  return world;
+  return at;
 }
 
 export function createDelveWorld(
@@ -64,7 +64,20 @@ export function createDelveWorld(
   sight: HeroSight,
   game: GameBoards,
 ): ServerWorld {
-  return withExitLaid(openBoard(delveLevelSource(record), { heroId, sight, game }));
+  const { world, map, border, doorway } = openGeneratedBoard(delveLevelSource(record), {
+    heroId,
+    sight,
+    game,
+  });
+  const exit = layExit(world, doorway);
+  const { boundary } = delveLevelBoardOf(record, currentLevelOf(record).kind).params;
+  if (boundary) layDelveBoundary(map, border, boundary);
+  world.returnHex = requireArrival(
+    freeCellNear(boardCellsWithTokens(map), exit),
+    'BOARD_ENTRY',
+    world,
+  );
+  return world;
 }
 
 export function closeDelveAt(

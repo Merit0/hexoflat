@@ -212,7 +212,8 @@ describe('REQ-TS-028 the physical kind decides who may stand', () => {
 });
 
 describe('REQ-TS-026 a content check of the back', () => {
-  const { tree, boulder, coins } = CONTENT;
+  const { tree, coins } = CONTENT;
+  const boulder = { ...CONTENT.boulder, sharedWith: undefined };
   const cave = CONTENT['cave-entrance'];
   const back = (hexobjectKey: string) => ({
     back: { type: 'TOKEN' as const, hexobjectKey: hexobjectKey as THexobjectKey },

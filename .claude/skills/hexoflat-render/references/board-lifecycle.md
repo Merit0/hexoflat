@@ -25,7 +25,7 @@
 - `services/world/token-stack.ts` is the one client definition of a stack: one cell, one `kind` (not the shown kind) and a content `stack.max` above 1. The board uses `coveredTokenIds`, the hover card uses `stackOf`.
 - `coveredTokenIds` names a token when the token above it has the same face and shown kind; the token layer sets `visible = false` on it. The token below a turned or lifting top stays visible.
 - `boardTokenCardOf` shows the stack size (`×5`) beside the title of a `FRONT`, and "Boulders beneath: n" on a `BACK`.
-- `services/world/depleted-resources.ts` finds a harvested mountain: a revealed impassable cell with no token, whose terrain symbol lays a resource in the legend of the static drawing of its board. The tiles layer draws the art of that kind as a part of the tile (`relief`), never as a token.
+- `services/world/depleted-resources.ts` finds a harvested mountain: a revealed impassable cell with no token, whose terrain symbol lays a resource in the legend of the static drawing of its board. A generated board has no legend: its kind is `descriptor.params.boundaryKind`. The tiles layer draws the art of that kind as a part of the tile (`relief`) at 55% brightness (`DEPLETED_TINT`), never as a token.
 - During a walk playback the depleted cells come from the source snapshot, because the tokens of a revealed cell arrive only at the end.
 
 Block sides (2026-11-21): battle-tool-key identifies native shield tools through engine itemShieldBase; battle-overlay-model uses shieldCapacity for guarded foe decoys. BattleItem has no shieldCapacity field (T8-1). No layer/camera/geometry changes.

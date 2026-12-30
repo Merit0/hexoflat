@@ -23,6 +23,7 @@ export interface BoardPlan {
   readonly links: RegionLink[];
   readonly trace: BoardTrace;
   drawnRows?: string[][];
+  doorway?: IHexCoordinates;
 }
 
 export interface CellPieceContext {

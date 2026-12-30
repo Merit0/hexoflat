@@ -29,6 +29,7 @@ export const RESOURCE_CONTENT = {
   [HEXOBJECT_KEYS.BOULDER]: {
     hexobjectKey: HEXOBJECT_KEYS.BOULDER,
     dimension: EDimension.EARTH,
+    sharedWith: [EDimension.UNDERWORLD],
     tags: ['resource'],
     groupType: EHexobjectGroup.RESOURCE,
     isInteractable: true,

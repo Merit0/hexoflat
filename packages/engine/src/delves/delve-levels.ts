@@ -57,7 +57,7 @@ export function planDelveLevels(
 
 export interface DelveLevelBoard {
   recipe: BoardRecipeInput;
-  params: Record<string, unknown>;
+  params: Record<string, unknown> & Pick<DelveProfile, 'boundary'>;
 }
 
 function bossTier(tier: TMapTier): TMapTier {
@@ -80,17 +80,18 @@ export function delveLevelBoard(
   kind: DelveLevelKind,
   models: Readonly<Record<string, BoardRecipeInput>> = BOARD_MODELS,
 ): DelveLevelBoard {
-  const { tier } = profile;
+  const { tier, boundary } = profile;
+  const shared = { tier, ...(boundary ? { boundary } : {}) };
   const recipe = models[delveLevelRecipeId(profile, kind)];
   switch (kind) {
     case 'entry':
     case 'cave':
-      return { recipe, params: { tier } };
+      return { recipe, params: shared };
     case 'boss':
       return {
         recipe,
         params: {
-          tier,
+          ...shared,
           boss: profile.boss.squad,
           bossTier: bossTier(tier),
         },

@@ -41,6 +41,7 @@ export interface TilesLayer {
 }
 
 const { w, h } = HEX_WORLD_SIZE;
+const DEPLETED_TINT = 0x8c8c8c;
 
 function bindTexture(sprite: Sprite, path: string): () => void {
   const update = () => {
@@ -64,6 +65,7 @@ function setRelief(node: CellNode, kind: THexobjectKey | undefined): void {
   const { spritePath, groupType } = getPrototype(kind);
   const art = createHexToken(spritePath, groupType);
   art.layout(w, h);
+  art.root.tint = DEPLETED_TINT;
   art.body.position.set(w / 2, h / 2);
   node.root.addChild(art.root);
   node.relief = { kind, art };

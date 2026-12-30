@@ -39,7 +39,7 @@ type FixtureSources = Parameters<typeof contentWithTwoSides>[0] & {
 export function contentWithPools<T extends FixtureSources>(original: T): T {
   const content = contentWithTwoSides(original);
   const sides = content as T & Record<string, object>;
-  const boulder = { ...content.boulder, stack: { max: 5 } };
+  const boulder = { ...content.boulder, sharedWith: undefined, stack: { max: 5 } };
   return {
     ...content,
     boulder: { ...boulder, twoSided: pool('rubble') },

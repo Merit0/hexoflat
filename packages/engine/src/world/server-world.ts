@@ -118,7 +118,10 @@ export function shownKindOf({ kind, activeKind }: Pick<ClientTokenView, 'kind' |
 const clientBoardDescriptorSchema = z.discriminatedUnion('kind', [
   staticBoardDescriptorSchema,
   recipeBoardDescriptorSchema.omit({ seed: true }).extend({
-    params: z.strictObject({ tier: mapTierSchema.optional() }),
+    params: z.strictObject({
+      tier: mapTierSchema.optional(),
+      boundaryKind: z.string().min(1).optional(),
+    }),
   }),
 ]);
 

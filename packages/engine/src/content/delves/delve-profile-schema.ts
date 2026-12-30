@@ -3,6 +3,7 @@ import { locationDimensionSchema } from '../../dimensions/dimensions';
 import { KNOWLEDGE_RULES } from '../../knowledge/math';
 import { mapTierSchema } from '../../tokens/token-keys';
 import { hexobjectKeySchema } from '../content-schema';
+import { refineInstances } from '../boards/schemas';
 import { delveSquadPlacementSchema, squadSpotSchema } from '../boards/squad-placement-schema';
 
 export const MAX_DELVE_WILL = KNOWLEDGE_RULES.maxCapacity;
@@ -22,6 +23,16 @@ function ordered([min, max]: [number, number]): boolean {
   return min <= max;
 }
 
+export const delveBoundarySchema = z
+  .strictObject({
+    hexobjectKey: hexobjectKeySchema,
+    instances: z.number().int().positive(),
+  })
+  .superRefine(({ hexobjectKey, instances }, ctx) =>
+    refineInstances([hexobjectKey], instances, ctx),
+  );
+export type DelveBoundary = z.infer<typeof delveBoundarySchema>;
+
 export const DelveProfileSchema = z.strictObject({
   id: idSchema,
   version: z.number().int().min(1),
@@ -33,6 +44,7 @@ export const DelveProfileSchema = z.strictObject({
   entryRecipe: idSchema,
   caveRecipe: idSchema,
   bossRecipe: idSchema,
+  boundary: delveBoundarySchema.optional(),
   squadSpacing: z.number().int().min(1),
   squads: z
     .array(delveSquadPlacementSchema.extend({ bossSpot: squadSpotSchema.optional() }))

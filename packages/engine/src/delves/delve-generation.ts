@@ -5,11 +5,12 @@ import {
 } from '../board-setup/pipeline/run-board-pipeline';
 import { RecipeSchema } from '../content/boards/recipe-schema';
 import type { DelveProfile } from '../content/delves';
+import { delveBoundarySchema } from '../content/delves/delve-profile-schema';
 import { DELVE_LEVEL_KINDS, delveLevelBoard } from './delve-levels';
 
 const generationBoardSchema = z.strictObject({
   recipe: RecipeSchema,
-  params: z.record(z.string(), z.json()),
+  params: z.object({ boundary: delveBoundarySchema.optional() }).catchall(z.json()),
 });
 
 export const delveGenerationSchema = z

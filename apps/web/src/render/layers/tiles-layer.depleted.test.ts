@@ -22,7 +22,7 @@ const mountain: ClientCellView = {
 };
 const DEPLETED: DepletedResources = new Map([['7:0', 'boulder']]);
 
-it('REQ-RT-113 a depleted mountain shows the boulder art once and releases it', () => {
+it('REQ-RT-113 REQ-DB-023 a depleted mountain shows the boulder art at 55% brightness once and releases it', () => {
   const layer = createTilesLayer({ worldContainer: new Container(), onCellClick: vi.fn() });
   const [plain, relief] = [2, 3];
   const childrenOfTile = () => layer.container.children[0].children;
@@ -33,6 +33,7 @@ it('REQ-RT-113 a depleted mountain shows the boulder art once and releases it', 
   const art = childrenOfTile()[2];
   layer.syncCells([mountain], 'mist', DEPLETED);
   expect(childrenOfTile()).toHaveLength(relief);
+  expect(childrenOfTile().map(({ tint }) => tint)).toEqual([0xffffff, 0xffffff, 0x8c8c8c]);
   expect(childrenOfTile()[2]).toBe(art);
   expect(vi.mocked(onTextureReady).mock.calls.filter(([path]) => path === ART)).toHaveLength(1);
 
