@@ -1,9 +1,6 @@
 import type { LegendEntry, StaticBoardDrawing } from '../content/boards/schemas';
 import { parseBoardRows } from '../boards/board-rows';
-import { EXIT_SYMBOL, VOID_SYMBOL, WALL_SYMBOL } from '../boards/board-symbols';
-import { TERRAIN_SYMBOLS } from '../boards/terrain';
-
-const STRUCTURAL_SYMBOLS = new Set([...TERRAIN_SYMBOLS, WALL_SYMBOL, VOID_SYMBOL, EXIT_SYMBOL]);
+import { terrainFromSymbol } from '../boards/terrain';
 
 function constNameFor(id: string): string {
   return `${id.toUpperCase().replace(/[^A-Z0-9]+/g, '_')}_BOARD`;
@@ -30,19 +27,10 @@ function serializeLegendLine(letter: string, entry: LegendEntry): string {
     parts.push(`overrides: ${serializeJsValue(entry.overrides)}`);
   }
   if (entry.instances !== undefined) parts.push(`instances: ${entry.instances}`);
-  const line = `    ${letter}: { ${parts.join(', ')} },`;
+  const key = terrainFromSymbol(letter) === null ? letter : `'${letter}'`;
+  const line = `    ${key}: { ${parts.join(', ')} },`;
   if (line.length <= MAX_LINE_WIDTH) return line;
-  return [`    ${letter}: {`, ...parts.map((part) => `      ${part},`), '    },'].join('\n');
-}
-
-function usedLegendLetters(grid: string[][]): Set<string> {
-  const used = new Set<string>();
-  for (const row of grid) {
-    for (const symbol of row) {
-      if (!STRUCTURAL_SYMBOLS.has(symbol)) used.add(symbol);
-    }
-  }
-  return used;
+  return [`    ${key}: {`, ...parts.map((part) => `      ${part},`), '    },'].join('\n');
 }
 
 function columnHeaderComment(width: number): string {
@@ -52,7 +40,7 @@ function columnHeaderComment(width: number): string {
 
 export function serializeStaticBoardDrawing(drawing: StaticBoardDrawing): string {
   const grid = parseBoardRows(drawing.rows);
-  const used = usedLegendLetters(grid);
+  const used = new Set(grid.flat());
   const legendLetters = Object.keys(drawing.legend)
     .filter((letter) => used.has(letter))
     .sort();

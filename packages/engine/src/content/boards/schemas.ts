@@ -6,6 +6,7 @@ import { hexobjectKeySchema } from '../content-schema';
 import { TransitionOverridesSchema } from '../transition-contract';
 import { BOARD_COLUMNS, BOARD_ROWS } from '../../boards/board-size';
 import { parseBoardRow } from '../../boards/board-rows';
+import { terrainFromSymbol } from '../../boards/terrain';
 
 const LEGEND_LETTER = /^[A-Z0-9]$/;
 
@@ -44,7 +45,10 @@ const rowsSchema = z
     message: `a row has more than ${BOARD_COLUMNS} cells`,
   });
 
-const legendSchema = z.record(z.string().regex(LEGEND_LETTER), LegendEntrySchema);
+const legendSymbolSchema = z
+  .string()
+  .refine((symbol) => LEGEND_LETTER.test(symbol) || terrainFromSymbol(symbol) !== null);
+const legendSchema = z.record(legendSymbolSchema, LegendEntrySchema);
 
 export const StaticBoardDrawingSchema = z.object({
   id: z.string().min(1),
