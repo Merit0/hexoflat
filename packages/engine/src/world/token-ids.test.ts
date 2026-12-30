@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STATIC_DRAWINGS } from '../content/boards';
+import type { StaticBoardDrawing } from '../content/boards/schemas';
 import { parseBoardRows } from '../boards/board-rows';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { parseCoordinateKey } from '../utils/hex-utils';
@@ -115,11 +116,15 @@ describe('identity: one drawn cell gives many stable ids', () => {
 });
 
 describe('layout: a drawing names the instances of a cell', () => {
-  it.each(STATIC_DRAWINGS)('REQ-TF-056 every token of $id keeps the id of its cell', (drawing) => {
+  it.each(STATIC_DRAWINGS)('REQ-TF-056 every token of $id keeps the id of its cell', (shipped) => {
+    const drawing: StaticBoardDrawing = shipped;
     const cells = parseBoardRows(drawing.rows).flatMap((symbols, row) =>
       symbols.flatMap((symbol, column) => {
         const entry = drawing.legend[symbol];
-        return entry && entry.hexobjectKey !== 'hero' ? [`wood:${column}:${row}`] : [];
+        if (!entry || entry.hexobjectKey === 'hero') return [];
+        return Array.from({ length: entry.instances ?? 1 }, (_, slot) =>
+          slot ? `wood:${column}:${row}#${slot}` : `wood:${column}:${row}`,
+        );
       }),
     );
 

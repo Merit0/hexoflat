@@ -3,17 +3,18 @@ import { runOf } from '../chests/chest-test-setup';
 import type { LegendEntry } from '../content/boards/schemas';
 import { EHexActionType } from '../enums/hex-action-type';
 import { besideCell, enter, take, travelRun } from '../token-interaction/back-face-test-setup';
-import {
-  after,
-  applied,
-  BESIDE,
-  expectRefused,
-} from '../token-interaction/harvest-play-test-setup';
+import { applied, BESIDE, expectRefused } from '../token-interaction/harvest-play-test-setup';
 import { harvest, servedTo, toolRun } from '../token-interaction/harvest-test-setup';
-import { bareHanded, seedShowing } from '../token-interaction/production-harvest-test-setup';
+import { seedShowing } from '../token-interaction/production-harvest-test-setup';
 import { arrived, consumedIn, goHome, goInside } from '../token-interaction/secret-cave-test-setup';
 import { hexDistance, parseCoordinateKey } from '../utils/hex-utils';
-import { outcomeOf } from './back-outcome';
+import {
+  besideAgain,
+  collectTop,
+  mineTop,
+  walkOnto,
+  withItemsOnly,
+} from './boulder-stack-test-setup';
 import { projectWorldForClient } from './client-projection';
 import {
   FAR_FREE,
@@ -26,15 +27,13 @@ import {
   tokenAt,
   TREE,
 } from './drawn-token-test-setup';
-import { exploreBoard, exploreCells } from './exploration-test-setup';
+import { exploreCells } from './exploration-test-setup';
 import { heroCellOf } from './hero-presence';
 import { teleportHero } from './hero-presence-test-setup';
 import { drawnAsBefore, redraw } from './redraw-test-setup';
 import type { ServerWorld } from './server-world';
 import { accessibleTokenOf, boardCellsWithTokens, tokenOnBoard } from './token-commands';
 import { walledInExits } from './walled-in-gates';
-import { walkWorld } from './world-walk';
-import { PLAIN_WALK } from './world-walk-test-setup';
 
 vi.mock('../registry/location-key', async (importOriginal) =>
   (await import('./redrawn-location-test-setup')).withRedrawnSilesia(importOriginal),
@@ -44,55 +43,23 @@ afterEach(drawnAsBefore);
 
 const { MINE } = EHexActionType;
 const FIVE: LegendEntry = { hexobjectKey: 'boulder', instances: 5 };
-const SEED_LIMIT = 2000;
+const SPOT = { cell: FREE, beside: BESIDE };
 const TERRAINS = [
   ['&', 'stone'],
   ['^', 'mountain'],
 ] as const;
 
 const drawTerrain = (symbol: string, entry?: LegendEntry) =>
-  redraw({ [FREE]: symbol }, entry ? { [symbol]: entry } : {});
+  redraw({ [FREE]: symbol }, { [symbol]: entry ?? null });
 const cellTypeAt = ({ map }: ServerWorld, cell = FREE) =>
   map.tileAt(parseCoordinateKey(cell))?.cellType;
-
-function walkOnto(world: ServerWorld) {
-  exploreBoard(world.map);
-  teleportHero(world, parseCoordinateKey(BESIDE));
-  return walkWorld(runOf(world), parseCoordinateKey(FREE), PLAIN_WALK);
-}
 
 function besideStack(symbol: string): ServerWorld {
   drawTerrain(symbol, FIVE);
   return besideCell(FREE, BESIDE);
 }
 
-function besideItems(symbol: string): ServerWorld {
-  const world = besideStack(symbol);
-  const tokens = idsAt(world, FREE).map((id) => tokenOnBoard(world.map, id)!);
-  const worldSeed = Array.from({ length: SEED_LIMIT }, (_, turn) => `items-${turn}`).find((seed) =>
-    tokens.every((token) => {
-      const outcome = outcomeOf(token, seed);
-      return outcome?.type === 'TOKEN' && outcome.hexobjectKey !== 'cave-entrance';
-    }),
-  );
-  if (!worldSeed) throw new Error('no seed gives five items');
-  return { ...world, worldSeed };
-}
-
-function mineTop(world: ServerWorld) {
-  const top = idsAt(world, FREE).at(-1)!;
-  const { run, pickaxe } = toolRun(world);
-  return { top, mined: after(run, applied(harvest(run, pickaxe, top, MINE))) };
-}
-
-function collectTop(world: ServerWorld): void {
-  const { top, mined } = mineTop(world);
-  applied(take(bareHanded(mined), top));
-}
-
-function reloadedBeside(world: ServerWorld): ServerWorld {
-  return { ...besideCell(FREE, BESIDE, reload(world)), worldSeed: world.worldSeed };
-}
+const besideItems = (symbol: string) => withItemsOnly(besideStack(symbol), FREE);
 
 describe.each(TERRAINS)('REQ-RT-090 the drawing lays tokens on %s (%s)', (symbol, terrain) => {
   it('REQ-RT-090 the entry lays five boulders with their own ids on the terrain', () => {
@@ -124,10 +91,10 @@ describe.each(TERRAINS)('REQ-RT-090 the drawing lays tokens on %s (%s)', (symbol
   });
 
   it('REQ-RT-091 the stack closes the cell, and an empty cell follows its terrain', () => {
-    expect(walkOnto(besideStack(symbol))).toMatchObject({ ok: false, code: 'NO_ROUTE' });
+    expect(walkOnto(besideStack(symbol), SPOT)).toMatchObject({ ok: false, code: 'NO_ROUTE' });
     drawnAsBefore();
     drawTerrain(symbol);
-    expect(walkOnto(silesia()).ok).toBe(terrain === 'stone');
+    expect(walkOnto(silesia(), SPOT).ok).toBe(terrain === 'stone');
   });
 
   it('REQ-RT-092 MINE works beside the stack and only on its top', () => {
@@ -139,17 +106,17 @@ describe.each(TERRAINS)('REQ-RT-090 the drawing lays tokens on %s (%s)', (symbol
     teleportHero(world, parseCoordinateKey(FAR_FREE));
     expectRefused(run, () => harvest(run, pickaxe, top, MINE), 'NOT_ADJACENT');
     teleportHero(world, parseCoordinateKey(BESIDE));
-    expect(mineTop(world).top).toBe(top);
+    expect(mineTop(world, FREE).top).toBe(top);
     expect(tokenOnBoard(world.map, top)?.twoSided).toMatchObject({ activeFace: 'BACK' });
   });
 
   it('REQ-RT-092 a part of the harvest survives a load', () => {
     const world = besideItems(symbol);
-    collectTop(world);
-    const { top } = mineTop(world);
+    collectTop(world, FREE);
+    const { top } = mineTop(world, FREE);
     const turned = structuredClone(tokenOnBoard(world.map, top));
 
-    const loaded = reloadedBeside(reload(world));
+    const loaded = besideAgain(reload(world), world, SPOT);
 
     expect(idsAt(loaded, FREE)).toEqual(slots(0, 1, 2, 3));
     expect(tokenOnBoard(loaded.map, top)).toEqual(turned);
@@ -163,13 +130,13 @@ describe.each(TERRAINS)('REQ-RT-090 the drawing lays tokens on %s (%s)', (symbol
     let world = besideItems(symbol);
     for (let left = 5; left > 0; left -= 1) {
       expect(idsAt(world, FREE)).toHaveLength(left);
-      collectTop(world);
-      world = reloadedBeside(world);
+      collectTop(world, FREE);
+      world = besideAgain(reload(world), world, SPOT);
     }
 
     expect(idsAt(world, FREE)).toEqual([]);
     expect(cellTypeAt(world)).toBe(terrain);
-    const walk = walkOnto(world);
+    const walk = walkOnto(world, SPOT);
     if (terrain === 'stone') expect(walk).toMatchObject({ ok: true });
     else expect(walk).toMatchObject({ ok: false, code: 'NO_ROUTE' });
     expect(heroCellOf(world)).toEqual(parseCoordinateKey(terrain === 'stone' ? FREE : BESIDE));
@@ -179,7 +146,7 @@ describe.each(TERRAINS)('REQ-RT-090 the drawing lays tokens on %s (%s)', (symbol
     const board = besideStack(symbol);
     const top = idsAt(board, FREE).at(-1)!;
     const world = { ...board, worldSeed: seedShowing(board, top, 'cave-entrance') };
-    const { mined } = mineTop(world);
+    const { mined } = mineTop(world, FREE);
     expect(enter(travelRun(world), slots(0)[0])).toMatchObject({
       ok: false,
       code: 'TOKEN_COVERED',

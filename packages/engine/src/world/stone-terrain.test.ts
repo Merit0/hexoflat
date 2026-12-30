@@ -104,10 +104,10 @@ describe('REQ-RT-081 stone is a terrain that a drawing names with &', () => {
     expect(restored.tileAt(parseCoordinateKey(STONE))?.cellType).toBe('stone');
   });
 
-  it('REQ-RT-081 no shipped drawing holds stone or uses & as a letter', () => {
+  it('REQ-RT-081 only silesia draws stone, and only silesia gives & a placement', () => {
     for (const { id, rows, legend } of STATIC_DRAWINGS) {
-      expect(rows.join(''), id).not.toContain('&');
-      expect(Object.keys(legend), id).not.toContain('&');
+      expect(rows.join('').includes('&'), id).toBe(id === 'silesia');
+      expect('&' in legend, id).toBe(id === 'silesia');
     }
   });
 });

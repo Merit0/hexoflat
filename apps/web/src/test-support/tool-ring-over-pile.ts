@@ -4,7 +4,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import type { THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { holdTool } from '@hexoflat/engine/token-interaction/harvest-test-setup';
-import { parseCoordinateKey } from '@hexoflat/engine/utils/hex-utils';
+import { coordinateKey, parseCoordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { exploreCells } from '@hexoflat/engine/world/exploration-test-setup';
 import { croupierOf } from '@hexoflat/engine/world/game-boards';
 import { productionGame } from '@hexoflat/engine/world/game-boards-test-setup';
@@ -87,7 +87,11 @@ export function toolRingOverPile() {
     await nextTick();
     return {
       toolId,
-      laid: () => world.snapshot!.tokens.filter((token) => token.kind === kind),
+      laid: () =>
+        world.snapshot!.tokens.filter(
+          ({ kind: laidKind, coordinates }) =>
+            laidKind === kind && coordinateKey(coordinates) === SPOTS[location].cell,
+        ),
       button: host.querySelector<HTMLElement>('[data-testid="tool-action-button"]'),
     };
   }

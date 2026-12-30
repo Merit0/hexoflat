@@ -78,9 +78,17 @@ describe('REQ-RT-086 a terrain symbol can be a legend key', () => {
     ).toThrow(/6 instances of .*boulder.* exceed its stack of 5/);
   });
 
-  it('REQ-RT-086 no shipped drawing has a terrain symbol in its legend', () => {
-    for (const { id, legend } of STATIC_DRAWINGS)
-      for (const symbol of Object.keys(legend)) expect(symbol, id).toMatch(/^[A-Z0-9]$/);
+  it('REQ-RT-086 only silesia has terrain symbols in its shipped legend', () => {
+    const placed = STATIC_DRAWINGS.flatMap(({ id, legend }: StaticBoardDrawing) =>
+      Object.entries(legend)
+        .filter(([symbol]) => !/^[A-Z0-9]$/.test(symbol))
+        .map(([symbol, entry]) => [id, symbol, entry]),
+    );
+
+    expect(placed).toEqual([
+      ['silesia', '&', boulders(5)],
+      ['silesia', '^', boulders(5)],
+    ]);
   });
 });
 

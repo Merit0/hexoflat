@@ -92,11 +92,22 @@ describe('REQ-TF-067 a drawing declares the instances of a cell', () => {
     expect(validateStaticBoardForSave(withBoulders({ instances: 6 }))).toMatchObject({ ok: false });
   });
 
-  it.each(STATIC_DRAWINGS)('REQ-TF-067 the shipped drawing $id has no stack', (drawing) => {
-    const { legend } = StaticBoardDrawingSchema.parse(drawing);
+  it.each(STATIC_DRAWINGS)(
+    'REQ-TF-067 the shipped drawing $id has only known stacks',
+    (drawing) => {
+      const { id, legend } = StaticBoardDrawingSchema.parse(drawing);
+      const stacks = Object.entries(legend).filter(([, { instances }]) => instances !== undefined);
 
-    expect(Object.values(legend).every(({ instances }) => instances === undefined)).toBe(true);
-  });
+      expect(stacks.map(([symbol, { instances }]) => [symbol, instances])).toEqual(
+        id === 'silesia'
+          ? [
+              ['&', 5],
+              ['^', 5],
+            ]
+          : [],
+      );
+    },
+  );
 });
 
 describe('REQ-TF-067 the board editor keeps the instances', () => {

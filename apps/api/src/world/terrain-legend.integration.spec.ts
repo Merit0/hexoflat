@@ -1,31 +1,10 @@
-import { describe, expect, inject, it, vi } from 'vitest';
+import { describe, expect, inject, it } from 'vitest';
 import type { ServerWorld } from '@hexoflat/engine';
-import type * as Catalogue from '@hexoflat/engine/content/boards/board-catalogue';
 import { parseCoordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { outcomeOf } from '@hexoflat/engine/world/back-outcome';
 import { exploreCells } from '@hexoflat/engine/world/exploration-test-setup';
 import { tokenOnBoard } from '@hexoflat/engine/world/token-commands';
-import { BESIDE, harvestPlay, type Player } from './harvest-play-kit';
-
-vi.mock('@hexoflat/engine/content/boards/board-catalogue', async (importOriginal) => {
-  const original = await importOriginal<typeof Catalogue>();
-  const { staticRecipe } = await import('@hexoflat/engine/content/boards/recipes/static-recipe');
-  const { StaticBoardDrawingSchema } = await import('@hexoflat/engine/content/boards/schemas');
-  const { formatBoardRow, parseBoardRows } = await import('@hexoflat/engine/boards/board-rows');
-  const { SILESIA_BOARD } = await import('@hexoflat/engine/content/boards/static/silesia');
-  const { silesia } = original.BOARD_CATALOGUE;
-  const grid = parseBoardRows(SILESIA_BOARD.rows);
-  grid[4][7] = '&';
-  grid[4][9] = '^';
-  const boulders = { hexobjectKey: 'boulder', instances: 5 };
-  const drawing = StaticBoardDrawingSchema.parse({
-    ...SILESIA_BOARD,
-    legend: { ...SILESIA_BOARD.legend, '&': boulders, '^': boulders },
-    rows: grid.map(formatBoardRow),
-  });
-  const drawn = { ...silesia, drawing, recipe: staticRecipe(drawing) };
-  return { ...original, BOARD_CATALOGUE: { ...original.BOARD_CATALOGUE, silesia: drawn } };
-});
+import { harvestPlay, type Player } from './harvest-play-kit';
 
 const PLAYER_LIMIT = 30;
 const STACK_SIZE = 5;
@@ -46,10 +25,10 @@ describe.skipIf(!inject('dbAvailable'))(
         return outcome?.type === 'TOKEN' && outcome.hexobjectKey !== 'cave-entrance';
       });
 
-    async function besideItems(cell: string): Promise<Player> {
+    async function besideItems(cell: string, beside: string): Promise<Player> {
       for (let turn = 0; turn < PLAYER_LIMIT; turn += 1) {
         let found = false;
-        const player = await play.heroBeside(BESIDE, (board) => {
+        const player = await play.heroBeside(beside, (board) => {
           exploreCells(board.map, parseCoordinateKey(cell));
           found = holdsItemsOnly(board, cell);
         });
@@ -59,12 +38,12 @@ describe.skipIf(!inject('dbAvailable'))(
     }
 
     it.each([
-      ['7:4', '9:4', 'stone'],
-      ['9:4', '7:4', 'mountain'],
+      ['16:4', '15:4', '7:0', 'stone'],
+      ['7:0', '7:1', '16:4', 'mountain'],
     ])(
       'REQ-RT-092 the stack on %s is harvested to the end and stays away',
-      async (cell, other, terrain) => {
-        const player = await besideItems(cell);
+      async (cell, beside, other, terrain) => {
+        const player = await besideItems(cell, beside);
         const ids = slots(player.boardId, cell);
         const shown = async (at: string) =>
           play.at(await play.served(player), at).map(({ id }) => id);

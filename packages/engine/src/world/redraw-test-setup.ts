@@ -12,7 +12,7 @@ const realGet = MapRegistry.get.bind(MapRegistry);
 
 export function redraw(
   edits: Record<string, string>,
-  legend: Record<string, LegendEntry> = {},
+  legend: Record<string, LegendEntry | null> = {},
 ): void {
   const real = realGet('silesia');
   const grid = parseBoardRows(real.staticDrawing!.rows);
@@ -22,7 +22,11 @@ export function redraw(
   }
   const drawing: StaticBoardDrawing = {
     ...real.staticDrawing!,
-    legend: { ...real.staticDrawing!.legend, ...legend },
+    legend: Object.fromEntries(
+      Object.entries({ ...real.staticDrawing!.legend, ...legend }).flatMap(([symbol, entry]) =>
+        entry ? [[symbol, entry]] : [],
+      ),
+    ),
     rows: grid.map(formatBoardRow),
   };
   const recipe = staticRecipe(drawing, { fog: real.recipe.fog });
