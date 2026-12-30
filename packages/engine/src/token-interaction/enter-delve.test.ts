@@ -32,7 +32,7 @@ const SEEDS = Array.from({ length: 500 }, (_, index) => `small-cave-${index}`);
 const SILESIA = {
   board: 'silesia',
   at: { columnIndex: 10, rowIndex: 3 },
-  beside: { columnIndex: 9, rowIndex: 3 },
+  beside: { columnIndex: 11, rowIndex: 3 },
   scheme: 'silesia-cave-north',
 } as const;
 const ENTRANCES = [
@@ -46,7 +46,7 @@ const ENTRANCES = [
   {
     board: 'silesia-south',
     at: { columnIndex: 11, rowIndex: 3 },
-    beside: { columnIndex: 12, rowIndex: 2 },
+    beside: { columnIndex: 12, rowIndex: 4 },
     scheme: 'silesia-cave-south',
   },
 ] as const;

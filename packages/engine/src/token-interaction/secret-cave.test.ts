@@ -139,7 +139,7 @@ describe('REQ-RT-058 a successful return', () => {
 
 describe('REQ-RT-061 a standalone entrance', () => {
   it('REQ-RT-061 the drawn cave has no origin, stays and opens again', () => {
-    const world = besideCell(CAVE, '9:3');
+    const world = besideCell(CAVE, '11:3');
     const before = structuredClone(tokenAt(world, CAVE));
     const { inside, run } = goInside(world, idAt(CAVE), travelRun(world).progress);
     const [record] = Object.values(inside.progress.delves!.records);
@@ -149,7 +149,7 @@ describe('REQ-RT-061 a standalone entrance', () => {
 
     expect(consumedIn(home)).toEqual([]);
     expect(tokenAt(world, CAVE)).toEqual(before);
-    teleportHero(world, parseCoordinateKey('9:3'));
+    teleportHero(world, parseCoordinateKey('11:3'));
     expect(enter(travelRun(world, { progress: home.progress }), idAt(CAVE))).toMatchObject({
       ok: true,
     });

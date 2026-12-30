@@ -59,6 +59,26 @@ describe('REQ-TF-066 REQ-TF-067 a token definition declares its stack', () => {
   });
 });
 
+const SHIPPED_STACKS: Record<string, [string, number][]> = {
+  silesia: [
+    ['&', 5],
+    ['^', 5],
+  ],
+  'silesia-north': [
+    ['&', 3],
+    ['^', 5],
+  ],
+  'silesia-south': [
+    ['&', 2],
+    ['^', 5],
+  ],
+  'silesia-west': [['^', 5]],
+  'silesia-east': [
+    ['&', 2],
+    ['^', 5],
+  ],
+};
+
 describe('REQ-TF-067 a drawing declares the instances of a cell', () => {
   it.each(BAD_COUNTS)('REQ-TF-067 %s instances are refused', (instances) => {
     expect(accepts({ hexobjectKey: 'boulder', instances })).toBe(false);
@@ -99,12 +119,7 @@ describe('REQ-TF-067 a drawing declares the instances of a cell', () => {
       const stacks = Object.entries(legend).filter(([, { instances }]) => instances !== undefined);
 
       expect(stacks.map(([symbol, { instances }]) => [symbol, instances])).toEqual(
-        id === 'silesia'
-          ? [
-              ['&', 5],
-              ['^', 5],
-            ]
-          : [],
+        SHIPPED_STACKS[id] ?? [],
       );
     },
   );

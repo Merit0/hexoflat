@@ -164,7 +164,7 @@ describe.skipIf(!inject('dbAvailable'))('REQ-RT-057 the secret cave (real Postgr
   });
 
   it('REQ-RT-061 the drawn cave stays after a return', async () => {
-    const player = await play.heroBeside('9:3', ({ map }) =>
+    const player = await play.heroBeside('11:3', ({ map }) =>
       exploreCells(map, parseCoordinateKey(DRAWN_CAVE)),
     );
     const id = `${player.boardId}:${DRAWN_CAVE}`;

@@ -1,13 +1,9 @@
-import { NO_GEAR } from '../world/hero-sight-test-setup';
-import { createServerWorld } from '../world/hero-presence-test-setup';
 import { describe, expect, it } from 'vitest';
 import { CONTENT } from './content-map';
 import { getPrototype } from './content-accessors';
 import { EHexActionType } from '../enums/hex-action-type';
 import { EHexCollision } from '../abstraction/hexobject-abstraction';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { tokenIdOn, tokenOn } from '../world/token-commands';
-import { testGame } from '../world/game-boards-test-setup';
 
 describe('mountain (a rock wall you can mine through)', () => {
   const mountain = CONTENT[HEXOBJECT_KEYS.MOUNTAIN];
@@ -25,20 +21,4 @@ describe('mountain (a rock wall you can mine through)', () => {
     expect(proto.tileBackground).toBe('/hex-assets/board-hexes/stone-hex.png');
     expect(getPrototype(HEXOBJECT_KEYS.BOULDER).alwaysVisible).toBeUndefined();
   });
-
-  it.skip.each(['silesia', 'silesia-north'] as const)(
-    '%s: interior mountains are mineable objects, border mountains stay terrain @needs-tokens:drawn',
-    (key) => {
-      const { map } = createServerWorld(key, key, '', 'hero', NO_GEAR, testGame());
-      const mineable = map.cells.filter(
-        (t) => tokenOn(map, t)?.hexobjectKey === HEXOBJECT_KEYS.MOUNTAIN,
-      );
-      const border = map.cells.filter((t) => t.cellType === 'mountain');
-
-      expect(mineable.length).toBeGreaterThan(20);
-      expect(border.length).toBeGreaterThan(20);
-      expect(mineable.every((t) => t.cellType === 'ground')).toBe(true);
-      expect(border.every((t) => tokenIdOn(map, t) === null)).toBe(true);
-    },
-  );
 });

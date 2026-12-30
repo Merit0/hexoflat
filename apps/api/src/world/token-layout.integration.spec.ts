@@ -70,7 +70,7 @@ const PORTALS = [
     board: 'silesia',
     kind: 'camping-entrance',
     at: { columnIndex: 9, rowIndex: 5 },
-    beside: { columnIndex: 8, rowIndex: 5 },
+    beside: { columnIndex: 9, rowIndex: 6 },
   },
 ] as const;
 
@@ -79,7 +79,7 @@ const CAVES = [
     board: 'silesia',
     kind: 'cave-entrance',
     at: { columnIndex: 10, rowIndex: 3 },
-    beside: { columnIndex: 9, rowIndex: 3 },
+    beside: { columnIndex: 11, rowIndex: 3 },
   },
   {
     board: 'silesia-north',
@@ -91,7 +91,7 @@ const CAVES = [
     board: 'silesia-south',
     kind: 'cave-entrance',
     at: { columnIndex: 11, rowIndex: 3 },
-    beside: { columnIndex: 12, rowIndex: 2 },
+    beside: { columnIndex: 12, rowIndex: 4 },
   },
 ] as const;
 type Entrance = (typeof PORTALS)[number] | (typeof CAVES)[number];
@@ -952,8 +952,8 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
   });
 
   describe('REQ-CAVE-006 a step returns the tokens that it reveals', () => {
-    const FAR = { columnIndex: 7, rowIndex: 3 };
-    const NEAR = { columnIndex: 8, rowIndex: 3 };
+    const FAR = { columnIndex: 13, rowIndex: 4 };
+    const NEAR = { columnIndex: 12, rowIndex: 3 };
     const [{ beside: BESIDE }] = CAVES;
     const heroAt = (beside: Hex) =>
       heroBeside({ board: 'silesia', beside } as Pick<Entrance, 'board' | 'beside'>);

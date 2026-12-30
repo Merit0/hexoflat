@@ -30,8 +30,8 @@ vi.mock('@hexoflat/engine/world/enabled-token-kinds', async (importOriginal) => 
 });
 
 const TREE = '5:5';
-const FREE = '7:4';
-const BESIDE_GATE = '8:5';
+const FREE = '4:4';
+const BESIDE_GATE = '9:6';
 const SILESIA_GATE = '9:5';
 const CAMP_GATE = '7:4';
 const DRAWN = 'srv-drawn-tokens';

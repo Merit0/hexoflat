@@ -60,7 +60,7 @@ vi.mock('../registry/location-key', async (importOriginal) => {
 
 afterEach(drawnAsBefore);
 
-const BESIDE = '8:4';
+const BESIDE = '3:4';
 const BESIDE_TREE = '4:5';
 const flip = ({ map, worldSeed }: ServerWorld, id: string) => flipToken(map, id, worldSeed);
 

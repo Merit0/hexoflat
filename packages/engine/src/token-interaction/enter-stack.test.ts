@@ -33,8 +33,8 @@ vi.mock('../content/content-map', async (importOriginal) => {
 
 const HERO = 'hero-1';
 const HAND = `${HERO}:hand:weapon`;
-const AT = parseCoordinateKey('7:4');
-const BESIDE = parseCoordinateKey('8:4');
+const AT = parseCoordinateKey('4:4');
+const BESIDE = parseCoordinateKey('3:4');
 const TO_CAMP = 'gate-to-camp';
 const TO_HEAVEN = 'gate-to-heaven';
 const KIND = contentKey('stacked-gate');
@@ -96,7 +96,7 @@ describe('REQ-TF-074 a covered token takes no interaction', () => {
 
   it('REQ-TF-074 a top boulder has no action and a covered boulder is refused as covered', () => {
     const boulder = (id: string) => HexObjectFactory.create(id, 'boulder');
-    const at = parseCoordinateKey('8:3');
+    const at = parseCoordinateKey('3:3');
     for (const id of ['low', 'high'])
       croupierOf(silesia.map).placeToken(silesia.map, at, boulder(id));
     exploreCells(silesia.map, at);
@@ -167,7 +167,7 @@ describe('REQ-TF-079 the snapshot of a stack', () => {
   });
 
   it('REQ-TF-079 a hidden token under the stack stays private', () => {
-    const at = parseCoordinateKey('8:3');
+    const at = parseCoordinateKey('3:3');
     const { map } = silesia;
     const hidden = { ...HexObjectFactory.create('secret', KIND), concealed: true as const };
     croupierOf(map).placeToken(map, at, hidden);

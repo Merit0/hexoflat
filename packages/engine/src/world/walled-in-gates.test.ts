@@ -23,7 +23,7 @@ function drawing(id: string, rows: string[]): StaticBoardDrawing {
 const WALLED_EXIT = drawing('walled-exit', ['~ > ^ ~', ' ^ ^ ^ ~']);
 const WALLED_SOUTH: StaticBoardDrawing = {
   ...SILESIA_SOUTH_BOARD,
-  rows: SILESIA_SOUTH_BOARD.rows.map((row) => row.replace('K K . . A', 'K K ^ ^ A')),
+  rows: SILESIA_SOUTH_BOARD.rows.map((row) => row.replace('= . . . . A', '= . . ^ ^ A')),
 };
 const WALLED_SOUTH_REFUSAL =
   'EXIT_WALLED_IN: static drawing "silesia-south": exit N at 8:0 has no cell to stand on beside it';

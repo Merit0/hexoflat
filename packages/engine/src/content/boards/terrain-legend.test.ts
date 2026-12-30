@@ -78,7 +78,7 @@ describe('REQ-RT-086 a terrain symbol can be a legend key', () => {
     ).toThrow(/6 instances of .*boulder.* exceed its stack of 5/);
   });
 
-  it('REQ-RT-086 only silesia has terrain symbols in its shipped legend', () => {
+  it('REQ-RT-086 only the silesia boards have terrain symbols in their shipped legends', () => {
     const placed = STATIC_DRAWINGS.flatMap(({ id, legend }: StaticBoardDrawing) =>
       Object.entries(legend)
         .filter(([symbol]) => !/^[A-Z0-9]$/.test(symbol))
@@ -88,6 +88,13 @@ describe('REQ-RT-086 a terrain symbol can be a legend key', () => {
     expect(placed).toEqual([
       ['silesia', '&', boulders(5)],
       ['silesia', '^', boulders(5)],
+      ['silesia-north', '&', boulders(3)],
+      ['silesia-north', '^', boulders(5)],
+      ['silesia-west', '^', boulders(5)],
+      ['silesia-east', '&', boulders(2)],
+      ['silesia-east', '^', boulders(5)],
+      ['silesia-south', '&', boulders(2)],
+      ['silesia-south', '^', boulders(5)],
     ]);
   });
 });

@@ -5,7 +5,7 @@ import type { ServerWorld } from '../world/server-world';
 import type { WorldOutcome, WorldRun } from '../world/world-commands';
 import { besideCell, stateOf } from './back-face-test-setup';
 
-export const BESIDE = '8:4';
+export const BESIDE = '3:4';
 
 export function pile(kind: THexobjectKey, count = 1): { world: ServerWorld; ids: string[] } {
   const world = besideCell(FREE, BESIDE);

@@ -116,3 +116,5 @@ A wrong choice after the hints persists the failed route until its final step pl
 ## Camp fog
 
 Camp fog is declared by `CAMPING_BOARD.fog: 'NONE'`. Static drawing hashes describe the layout, so moving fog policy into the drawing preserves saved camp state (REQ-BOARD-014).
+
+- **Shipped Silesia landscapes (LAND-03).** Edge: `^` with five boulders, no `K`. `&` counts differ per board. After a change of a drawing, update `RESOURCES` in `content/boards/laid-tokens.test.ts` and `REGION` in `world/silesia-landscape.test.ts`. Shared fixture cells of `silesia`: free 4:4 with the hero at 3:4 (`drawn-token-test-setup.ts`, `harvest-play-kit.ts`), gate 9:5 from 9:6, cave 10:3 from 11:3.

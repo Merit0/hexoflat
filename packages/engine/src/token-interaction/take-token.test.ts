@@ -37,7 +37,7 @@ vi.mock('../world/enabled-token-kinds', async (importOriginal) => {
   return kindsWithItems(await importOriginal<typeof EnabledTokenKinds>());
 });
 
-const BESIDE = '8:4';
+const BESIDE = '3:4';
 const [FIRST] = played(1);
 
 let world: ServerWorld;

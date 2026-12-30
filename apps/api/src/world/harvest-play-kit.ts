@@ -23,8 +23,8 @@ import { WorldService } from './world.service';
 
 const MINT_LIMIT = 2000;
 
-export const CELL = '7:4';
-export const BESIDE = '8:4';
+export const CELL = '4:4';
+export const BESIDE = '3:4';
 export const FIELD: Spot = { location: 'silesia', cell: CELL, beside: BESIDE };
 export const TREE = '5:5';
 

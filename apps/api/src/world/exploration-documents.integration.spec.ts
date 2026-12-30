@@ -123,17 +123,17 @@ describe.skipIf(!dbAvailable)('exploration of a game (real Postgres)', () => {
   });
 
   it.each([
-    [1, ['8:4 9:4 10:4', '9:5 10:5', '10:6 11:6', '9:7 10:7', '8:8 9:8 10:8']],
+    [1, ['8:6 9:6 10:6', '9:7 10:7', '10:8 11:8', '9:9 10:9', '8:10 9:10 10:10']],
     [
       2,
       [
-        '7:3 8:3 9:3 10:3',
-        '7:4 8:4 9:4 10:4 11:4',
-        '6:5 9:5 10:5 11:5',
-        '6:6 10:6 11:6 12:6',
+        '7:5 8:5 9:5 10:5',
+        '7:6 8:6 9:6 10:6 11:6',
         '6:7 9:7 10:7 11:7',
-        '7:8 8:8 9:8 10:8 11:8',
-        '7:9 8:9 9:9 10:9',
+        '6:8 10:8 11:8 12:8',
+        '6:9 9:9 10:9 11:9',
+        '7:10 8:10 9:10 10:10 11:10',
+        '7:11 8:11 9:11 10:11',
       ],
     ],
   ])('REQ-EXPLORE-09 a step with sight +%i opens its cells and saves them', async (bonus, rows) => {
@@ -141,14 +141,14 @@ describe.skipIf(!dbAvailable)('exploration of a game (real Postgres)', () => {
     const player = await heroIn('silesia');
     const { userId, heroId, expeditionId, mapId } = player;
     const held = await readStoredWorld(kit.db, expeditionId, mapId);
-    await storeHeroOn(kit.db, player, held, { columnIndex: 8, rowIndex: 6 });
+    await storeHeroOn(kit.db, player, held, { columnIndex: 8, rowIndex: 8 });
     const { revision } = (await kit.service.snapshot(userId, heroId)).aggregates.inventory!;
     const inventory = { ...fogInventory(bonus), heroId };
     const equip = envelope(heroId, 'DEV_SET_INVENTORY', { inventory }, revision);
     await kit.service.execute(userId, equip);
     const before = await exploredOn(expeditionId, mapId);
 
-    const walked = await walkTo(player, { columnIndex: 9, rowIndex: 6 });
+    const walked = await walkTo(player, { columnIndex: 9, rowIndex: 8 });
 
     const revealed = walked.revealed.map(({ coordinates }) => coordinateKey(coordinates));
     expect(new Set(revealed)).toEqual(new Set(opened));

@@ -59,7 +59,7 @@ const TEST_PORTALS = ['test-portal', 'paid-portal', 'keyed-portal'];
 const HANDS = [`${HERO}:hand:weapon`, `${HERO}:hand:shield`] as const;
 const CAMP_PORTAL = { columnIndex: 7, rowIndex: 4 };
 const SILESIA_PORTAL = { columnIndex: 9, rowIndex: 5 };
-const BESIDE_SILESIA_PORTAL = { columnIndex: 8, rowIndex: 5 };
+const BESIDE_SILESIA_PORTAL = { columnIndex: 9, rowIndex: 6 };
 const CAVE_ENTRANCE = { columnIndex: 10, rowIndex: 3 };
 
 let game: GameBoards;

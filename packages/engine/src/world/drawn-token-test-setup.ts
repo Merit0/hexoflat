@@ -22,7 +22,7 @@ export const OTHER_TREE = '5:6';
 export const BOULDER = '10:2';
 export const CAVE = '10:3';
 export const PORTAL = '9:5';
-export const FREE = '7:4';
+export const FREE = '4:4';
 export const FAR_FREE = '4:8';
 export const idAt = (cell: string) => `${BOARD}:${cell}`;
 export function silesia(choice: DrawnTokenChoice = 'DRAWN'): ServerWorld {

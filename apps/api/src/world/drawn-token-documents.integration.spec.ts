@@ -28,7 +28,7 @@ const KEY = 'srv-drawn-tokens';
 const TREE = '5:5';
 const BOULDER = '10:2';
 const BESIDE_TREE = '4:5';
-const BESIDE_GATE = '8:5';
+const BESIDE_GATE = '9:6';
 const SILESIA_GATE = '9:5';
 const CAMP_GATE = '7:4';
 

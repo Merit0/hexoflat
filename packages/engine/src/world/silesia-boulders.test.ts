@@ -1,6 +1,4 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { parseBoardRows } from '../boards/board-rows';
-import { SILESIA_BOARD } from '../content/boards/static/silesia';
 import { EHexActionType } from '../enums/hex-action-type';
 import { getReachableTileDistances } from '../hero-movement/reachable-range-service';
 import {
@@ -65,25 +63,6 @@ const STONES =
   '11:1 12:1 13:1 14:1 15:1 16:1 14:2 15:2 16:2 15:3 16:3 16:4 16:5 16:13 16:14 14:15 15:15 16:15'.split(
     ' ',
   );
-const ROWS_BEFORE_THE_STACKS = [
-  '~ = = = ^ ^ ^ ^ > ^ ^ ^ ^ ^ ^ ^ ^ ~',
-  ' = = = = K K K . . K K ^ ^ ^ ^ ^ ^ ^',
-  '= = = . . K . . . . R K K = ^ ^ ^ ^',
-  ' = = = . . . . . . . V . K = = ^ ^ ^',
-  '= = . . . . . . . . . . R K K K ^ ^',
-  ' = = = . . A . . . C . . . . A K ^ ^',
-  '= = = = . A A . . . . . . A A K K ^',
-  ' > . . . . . A . . . . . . . A A . >',
-  '> . . . . . . . . . . . R . . . . >',
-  ' > . . . . A A A . . A A A . . A . >',
-  '= . . . A A A A . A A K A A . A K ^',
-  ' = = = . A A A A . . A K K A . A K ^',
-  '= = = . . A A . . . A A A . . A K ^',
-  ' = = = = . A A . . . . A A A . A ^ ^',
-  '= = = = . . A A . A . A A A A A ^ ^',
-  ' = = = = = . . . . A A A A A ^ ^ ^ ^',
-  '~ = = = = = ^ ^ > ^ ^ ^ ^ ^ ^ ^ ^ ~',
-];
 const SPOTS = [
   { terrain: 'stone', cell: '16:4', beside: '15:4' },
   { terrain: 'mountain', cell: '7:0', beside: '7:1' },
@@ -118,20 +97,7 @@ function resourcesInReach({ map }: ServerWorld): string[] {
 }
 
 describe('REQ-RT-094 the shipped silesia lays five boulders on each mountain and stone', () => {
-  it('REQ-RT-094 only the inner mountains became stone, and each other symbol stays', () => {
-    const now = parseBoardRows(SILESIA_BOARD.rows);
-    const changed = parseBoardRows(ROWS_BEFORE_THE_STACKS).flatMap((symbols, rowIndex) =>
-      symbols.flatMap((symbol, columnIndex) =>
-        symbol === now[rowIndex][columnIndex]
-          ? []
-          : [`${columnIndex}:${rowIndex} ${symbol}${now[rowIndex][columnIndex]}`],
-      ),
-    );
-
-    expect(changed).toEqual(STONES.map((cell) => `${cell} ^&`));
-  });
-
-  it('REQ-RT-094 the 34 mountains lie on the edge and the 18 stones lie inside', () => {
+  it('REQ-RT-094 the 54 mountains lie on the edge and the 18 stones lie inside', () => {
     const world = silesia();
     const isEdge = (cell: string) => {
       const { columnIndex, rowIndex } = parseCoordinateKey(cell);
@@ -140,19 +106,19 @@ describe('REQ-RT-094 the shipped silesia lays five boulders on each mountain and
 
     expect(cellsOf(world, 'stone')).toEqual(STONES);
     expect(cellsOf(world, 'stone').some(isEdge)).toBe(false);
-    expect(cellsOf(world, 'mountain')).toHaveLength(34);
+    expect(cellsOf(world, 'mountain')).toHaveLength(54);
     expect(cellsOf(world, 'mountain').every(isEdge)).toBe(true);
   });
 
-  it('REQ-RT-094 the board holds 263 boulders and 57 trees, each with its own id', () => {
+  it('REQ-RT-094 the board holds 363 boulders and 80 trees, each with its own id', () => {
     const world = silesia();
     const [boulders, trees] = ['boulder', 'tree'].map((kind) => ofKind(world, kind));
 
     for (const cell of stackCells(world)) expect(kindsOn(world, cell), cell).toEqual(STACK);
     for (const cell of SINGLE_BOULDERS) expect(kindsOn(world, cell), cell).toEqual(['boulder']);
-    expect(boulders).toHaveLength(263);
-    expect(trees).toHaveLength(57);
-    expect(new Set([...boulders, ...trees].map(({ id }) => id)).size).toBe(320);
+    expect(boulders).toHaveLength(363);
+    expect(trees).toHaveLength(80);
+    expect(new Set([...boulders, ...trees].map(({ id }) => id)).size).toBe(443);
     expect(ofKind(world, 'mountain')).toEqual([]);
   });
 
@@ -186,7 +152,7 @@ describe('REQ-RT-094 the shipped silesia lays five boulders on each mountain and
 });
 
 describe('REQ-RT-095 the hero can harvest every stack of silesia', () => {
-  it('REQ-RT-095 20 stacks are in reach at once and the harvest opens the other 32', () => {
+  it('REQ-RT-095 39 stacks are in reach at once and the harvest opens the other 33', () => {
     const world = silesia();
     exploreBoard(world.map);
     const stacks = new Set(stackCells(world));
@@ -198,7 +164,7 @@ describe('REQ-RT-095 the hero can harvest every stack of silesia', () => {
         croupierOf(world.map).removeToken(world.map, id);
     }
 
-    expect(waves).toEqual([20, 15, 13, 4]);
+    expect(waves).toEqual([39, 16, 13, 4]);
     expect(ofKind(world, 'boulder')).toEqual([]);
   });
 });

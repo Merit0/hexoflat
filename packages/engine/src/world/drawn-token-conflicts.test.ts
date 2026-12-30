@@ -132,8 +132,8 @@ describe('REQ-TF-084 changed and moved drawn tokens are saved progress', () => {
     expect(idsAt(again, FREE)).toEqual([idAt(TREE)]);
     expect(tokenAt(again, TREE)).toMatchObject({ quantity: 2 });
     expect(storedBoardOf(again).drawnChanges).toEqual([
-      ...saved.drawnChanges,
       deferral(FREE, 'boulder'),
+      ...saved.drawnChanges,
     ]);
   });
 
@@ -159,8 +159,8 @@ describe('REQ-TF-084 changed and moved drawn tokens are saved progress', () => {
     expect(tokenAt(again, TREE)).toMatchObject({ quantity: 2 });
     expect(tokenAt(again, OTHER_TREE)).toBeNull();
     expect(storedBoardOf(again).drawnChanges).toEqual([
-      ...saved.drawnChanges,
       deferral(FREE, 'tree'),
+      ...saved.drawnChanges,
     ]);
   });
 

@@ -26,7 +26,7 @@ function setup() {
     createServerWorldWithoutHero('silesia', 'origin', 'seed', heroId, NO_GEAR, game),
     'DRAWN',
   );
-  const at = { columnIndex: 8, rowIndex: 5 };
+  const at = { columnIndex: 9, rowIndex: 6 };
   teleportHero(world, at);
   const cell = freeNeighbour(world, at);
   const inventory = emptyInventoryState(heroId);
@@ -144,7 +144,7 @@ describe('return portal placement and options', () => {
     const first = open();
     if (!first.ok) throw new Error(first.code);
     const { origin, camp: endpoint } = first.progress.heroPortal!;
-    teleportHero(world, { columnIndex: 9, rowIndex: 3 });
+    teleportHero(world, { columnIndex: 11, rowIndex: 3 });
     const trip = interact(
       { ...run, ...first },
       { toolId: hand, targetId: 'origin:10:3', action: EHexActionType.ENTER },

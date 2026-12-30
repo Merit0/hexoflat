@@ -26,7 +26,6 @@ import { NO_GEAR } from './hero-sight-test-setup';
 import { productionGame, testGame } from './game-boards-test-setup';
 import { boardCellsWithTokens, tokensOnBoard } from './token-commands';
 import { createServerWorld, takeHeroAway, teleportHero } from './hero-presence-test-setup';
-import { DRAWN_TOKEN_KINDS } from './enabled-token-kinds';
 import { stacksToSave, withTokensLaidOut, type DrawnTokenChoice } from './token-layout';
 
 const HERO = 'hero-s3';
@@ -251,8 +250,6 @@ describe('STATIC-BOARD:state tokens created during play (M6)', () => {
 const TREE = { columnIndex: 5, rowIndex: 5 };
 const BOULDER = { columnIndex: 10, rowIndex: 2 };
 const TREE_AMONG_TREES = { columnIndex: 6, rowIndex: 10 };
-const MOUNTAIN = { columnIndex: 5, rowIndex: 2 };
-const drawnKinds = DRAWN_TOKEN_KINDS as Set<string>;
 
 function savedAt(at: IHexCoordinates): SavedBoard {
   const world = silesia();
@@ -347,10 +344,6 @@ describe('REQ-TF a saved hero whose cell the drawn tokens now block', () => {
 });
 
 describe('REQ-TF-005 a saved hero on a legal cell', () => {
-  afterEach(() => {
-    drawnKinds.delete('mountain');
-  });
-
   it('REQ-TF-005 a hero on a legal cell keeps it and reveals nothing more', () => {
     const saved = savedAt(BESIDE_TREE);
 
@@ -361,16 +354,19 @@ describe('REQ-TF-005 a saved hero on a legal cell', () => {
   });
 
   it('REQ-TF-005 a hero shares a cell with a drawn token that lets actors stand', () => {
-    drawnKinds.add('mountain');
     const create = HexObjectFactory.create.bind(HexObjectFactory);
     vi.spyOn(HexObjectFactory, 'create').mockImplementation((id, key, overrides) =>
-      create(id, key === HEXOBJECT_KEYS.MOUNTAIN ? HEXOBJECT_KEYS.GRAVE : key, overrides),
+      create(
+        id,
+        id === `silesia-map:${coordinateKey(BOULDER)}` ? HEXOBJECT_KEYS.GRAVE : key,
+        overrides,
+      ),
     );
 
-    const world = reopened(savedAt(MOUNTAIN));
+    const world = reopened(savedAt(BOULDER));
 
-    expect(heroCellOf(world)).toEqual(MOUNTAIN);
-    expect(stackOn(world, MOUNTAIN).map(({ kind }) => kind)).toEqual(['hero', 'grave']);
+    expect(heroCellOf(world)).toEqual(BOULDER);
+    expect(stackOn(world, BOULDER).map(({ kind }) => kind)).toEqual(['hero', 'grave']);
   });
 
   it('REQ-TF-005 a hero keeps a cell with a saved token that lets actors stand', () => {

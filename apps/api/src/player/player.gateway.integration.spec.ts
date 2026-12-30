@@ -29,6 +29,7 @@ import { createTestKit, envelope, type TestKit } from './player-test-kit';
 
 const dbAvailable = inject('dbAvailable');
 
+const CAMP_TREES = 23;
 const campPortalOn = (boardId: string) => ({
   id: `${boardId}:7:4`,
   kind: 'homeland-gate',
@@ -212,7 +213,7 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
     const map = clientWorldSnapshotSchema.parse(body);
     expect(typeof serverNowMs).toBe('number');
     expect(map.locationKey).toBe('camping');
-    expect(map.tokens).toHaveLength(3);
+    expect(map.tokens).toHaveLength(3 + CAMP_TREES);
     expect(map.tokens).toEqual(
       expect.arrayContaining([
         {
@@ -299,7 +300,7 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
       const camp = clientWorldSnapshotSchema.parse(body);
       expect(typeof serverNowMs).toBe('number');
       expect(camp).toMatchObject({ locationKey: 'camping', boardId: mapId });
-      expect(camp.tokens).toHaveLength(3);
+      expect(camp.tokens).toHaveLength(3 + CAMP_TREES);
       expect(camp.tokens).toEqual(
         expect.arrayContaining([
           expect.objectContaining(campPortalOn(mapId)),

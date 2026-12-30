@@ -56,7 +56,7 @@ import {
   testGame,
 } from '@hexoflat/engine/world/game-boards-test-setup';
 import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
-import { croupierOf } from '@hexoflat/engine/world/game-boards';
+import { croupierOf, GameBoards } from '@hexoflat/engine/world/game-boards';
 import {
   exploreBoard,
   exploreCells,
@@ -734,7 +734,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const entered = await arrive(userId, heroId, 'silesia');
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
     const held = await readStoredWorld(kit.db, expeditionId, entered.hero!.mapId);
-    await storeHeroOn(kit.db, { heroId, expeditionId }, held, { columnIndex: 8, rowIndex: 5 });
+    await storeHeroOn(kit.db, { heroId, expeditionId }, held, { columnIndex: 9, rowIndex: 6 });
     const payload = {
       expectedMapId: entered.hero!.mapId,
       toolId: `${heroId}:hand:weapon`,
@@ -857,6 +857,8 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const held = await readStoredWorld(kit.db, expeditionId, entered.hero!.mapId);
     const target = { columnIndex: 0, rowIndex: 8 };
     exploreBoard(held.map);
+    for (const { id } of GameBoards.ofBoard(held.map).tokens.stackAt(held.map, target))
+      croupierOf(held.map).removeToken(held.map, id);
     await storeHeroOn(kit.db, { heroId, expeditionId }, held, { columnIndex: 1, rowIndex: 8 });
     using connector = withLoadedTestCell(held.map.id, target, {
       cellType: 'ground',

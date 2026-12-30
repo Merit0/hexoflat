@@ -27,6 +27,7 @@ const START = '1:0';
 const STONE = '2:0';
 const BEHIND = '3:0';
 const MOUNTAIN = '4:0';
+const STONE_BOARDS = ['silesia', 'silesia-north', 'silesia-south', 'silesia-east'];
 const CORRIDOR: StaticBoardDrawing = {
   id: 'stone-probe',
   dimension: EDimension.EARTH,
@@ -104,10 +105,11 @@ describe('REQ-RT-081 stone is a terrain that a drawing names with &', () => {
     expect(restored.tileAt(parseCoordinateKey(STONE))?.cellType).toBe('stone');
   });
 
-  it('REQ-RT-081 only silesia draws stone, and only silesia gives & a placement', () => {
+  it('REQ-RT-081 each board that draws stone gives & a placement', () => {
     for (const { id, rows, legend } of STATIC_DRAWINGS) {
-      expect(rows.join('').includes('&'), id).toBe(id === 'silesia');
-      expect('&' in legend, id).toBe(id === 'silesia');
+      const drawsStone = STONE_BOARDS.includes(id);
+      expect(rows.join('').includes('&'), id).toBe(drawsStone);
+      expect('&' in legend, id).toBe(drawsStone);
     }
   });
 });

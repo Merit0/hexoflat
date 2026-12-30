@@ -32,7 +32,7 @@ vi.mock('@hexoflat/engine/content/boards/board-catalogue', async (importOriginal
   const { SILESIA_BOARD } = await import('@hexoflat/engine/content/boards/static/silesia');
   const { silesia } = original.BOARD_CATALOGUE;
   const grid = parseBoardRows(SILESIA_BOARD.rows);
-  grid[4][7] = '9';
+  grid[4][4] = '9';
   grid[8][8] = 'A';
   const drawing = StaticBoardDrawingSchema.parse({
     ...SILESIA_BOARD,
@@ -43,11 +43,11 @@ vi.mock('@hexoflat/engine/content/boards/board-catalogue', async (importOriginal
   return { ...original, BOARD_CATALOGUE: { ...original.BOARD_CATALOGUE, silesia: redrawn } };
 });
 
-const NEW_BOULDERS = '7:4';
+const NEW_BOULDERS = '4:4';
 const NEW_TREE = '8:8';
 const OLD_TREE = '5:5';
 const OLD_BOULDER = '10:2';
-const BESIDE_GATE = '8:5';
+const BESIDE_GATE = '9:6';
 const SILESIA_GATE = '9:5';
 const CAMP_GATE = '7:4';
 const CHANGES = 'srv-drawn-tokens';

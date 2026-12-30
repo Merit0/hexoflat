@@ -160,7 +160,7 @@ describe('REQ-TS-024 a cave entrance on the back of a tree', () => {
 
 describe('REQ-TS-021 TF-F07 the price and the effect come from the shown side', () => {
   const gateBeside = (): ServerWorld => {
-    const world = besideCell(FREE, '8:4');
+    const world = besideCell(FREE, '3:4');
     put(world, FREE, TWO_WAY_GATE);
     writeScheme(world, GATE, SCHEME);
     return world;
@@ -200,7 +200,7 @@ describe('REQ-TS-021 TF-F07 the price and the effect come from the shown side', 
   });
 
   it('REQ-TS-021 an action of the other side is refused after a flip', () => {
-    const world = besideCell(FREE, '8:4');
+    const world = besideCell(FREE, '3:4');
     put(world, FREE, 'boulder');
     const run = travelRun(world);
 
@@ -225,7 +225,7 @@ describe('REQ-TS-021 TF-F07 the price and the effect come from the shown side', 
 });
 
 it('REQ-TS-032 a drawn cave entrance beside two-sided kinds keeps its view and its entry', () => {
-  const world = besideCell(CAVE, '9:3');
+  const world = besideCell(CAVE, '11:3');
   expect(viewOf(world, idAt(CAVE))).toEqual({
     id: idAt(CAVE),
     kind: 'cave-entrance',

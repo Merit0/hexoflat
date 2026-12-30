@@ -48,7 +48,7 @@ vi.mock('@hexoflat/engine/content/boards/board-catalogue', async (importOriginal
   const { SILESIA_BOARD } = await import('@hexoflat/engine/content/boards/static/silesia');
   const { silesia } = original.BOARD_CATALOGUE;
   const grid = parseBoardRows(SILESIA_BOARD.rows);
-  grid[4][7] = '9';
+  grid[4][4] = '9';
   const drawing = StaticBoardDrawingSchema.parse({
     ...SILESIA_BOARD,
     legend: { ...SILESIA_BOARD.legend, 9: { hexobjectKey: 'test-coin-boulder', instances: 5 } },
@@ -58,8 +58,8 @@ vi.mock('@hexoflat/engine/content/boards/board-catalogue', async (importOriginal
   return { ...original, BOARD_CATALOGUE: { ...original.BOARD_CATALOGUE, silesia: stacked } };
 });
 
-const STACK = '7:4';
-const BESIDE_STACK = '8:4';
+const STACK = '4:4';
+const BESIDE_STACK = '3:4';
 const TREE = '5:5';
 const BESIDE_TREE = '4:5';
 const FREE = '4:8';

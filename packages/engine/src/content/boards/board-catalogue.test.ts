@@ -33,7 +33,7 @@ const FAR_EAST_BOARD: StaticBoardDrawing = {
 
 function withEastExit(drawing: StaticBoardDrawing): StaticBoardDrawing {
   const rows = drawing.rows.map((row, index) =>
-    EAST_EXIT_ROWS.includes(index) ? row.replace(/K \^$/, '. >') : row,
+    EAST_EXIT_ROWS.includes(index) ? row.replace(/\S \^$/, '. >') : row,
   );
   return { ...drawing, rows };
 }

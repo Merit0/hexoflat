@@ -23,7 +23,7 @@ import type { ToolRing } from '@/tool-ring/tool-ring';
 
 const HERO = 'hero-1';
 const SPOTS = {
-  silesia: { cell: '7:4', beside: '8:4' },
+  silesia: { cell: '4:4', beside: '3:4' },
   camping: { cell: '7:6', beside: '7:5' },
 };
 

@@ -283,7 +283,7 @@ it('REQ-GATE-019 a crossing without a walk installs the new board and its route'
 
 describe('REQ-CAVE-005 the closed dungeon has its own message', () => {
   const ENTRANCE = { columnIndex: 10, rowIndex: 3 };
-  const BESIDE_ENTRANCE = { columnIndex: 9, rowIndex: 3 };
+  const BESIDE_ENTRANCE = { columnIndex: 11, rowIndex: 3 };
 
   const startLocale = i18n.global.locale.value;
 

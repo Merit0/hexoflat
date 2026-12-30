@@ -46,11 +46,11 @@ describe('REQ-BOARD-013 boards that touch share one edge line', () => {
 
   it('REQ-BOARD-013 flags a cell that differs, open ground on the line and an exit walled in', () => {
     const centre = drawing('silesia');
-    const differs = withRow('silesia-north', 16, '^ ^ ^ ^ ^ ^ ^ ^ > ^ ^ ^ ^ ^ ^ ^ ^ ^');
-    expect(lintSeam(centre, differs, 'N').join('\n')).toMatch(/cell 1:0 is "=" here, "\^" there/);
+    const differs = withRow('silesia-north', 16, '^ = ^ ^ ^ ^ ^ ^ > ^ ^ ^ ^ ^ ^ ^ ^ ^');
+    expect(lintSeam(centre, differs, 'N').join('\n')).toMatch(/cell 1:0 is "\^" here, "=" there/);
 
-    const open = withRow('silesia', 0, '~ = = = ^ ^ ^ . > ^ ^ ^ ^ ^ ^ ^ ^ ~');
-    const openThere = withRow('silesia-north', 16, '^ = = = ^ ^ ^ . > ^ ^ ^ ^ ^ ^ ^ ^ ^');
+    const open = withRow('silesia', 0, '~ ^ ^ ^ ^ ^ ^ . > ^ ^ ^ ^ ^ ^ ^ ^ ~');
+    const openThere = withRow('silesia-north', 16, '^ ^ ^ ^ ^ ^ ^ . > ^ ^ ^ ^ ^ ^ ^ ^ ^');
     expect(lintSeam(open, openThere, 'N').join('\n')).toMatch(/cell 7:0 is open ground/);
 
     const walled = withRow('silesia-north', 15, ' ^ = = = K K K K K K K K K K K K K ^');

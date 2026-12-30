@@ -77,12 +77,12 @@ const BOARDS: readonly { board: LocationKey; drawn: string[]; replaced: string[]
 ];
 
 const RESOURCES: readonly { board: LocationKey; tree: number; boulder: number }[] = [
-  { board: 'camping', tree: 0, boulder: 0 },
-  { board: 'silesia', tree: 57, boulder: 263 },
-  { board: 'silesia-north', tree: 4, boulder: 3 },
-  { board: 'silesia-west', tree: 22, boulder: 4 },
-  { board: 'silesia-east', tree: 8, boulder: 6 },
-  { board: 'silesia-south', tree: 23, boulder: 5 },
+  { board: 'camping', tree: 23, boulder: 0 },
+  { board: 'silesia', tree: 80, boulder: 363 },
+  { board: 'silesia-north', tree: 22, boulder: 556 },
+  { board: 'silesia-west', tree: 38, boulder: 319 },
+  { board: 'silesia-east', tree: 32, boulder: 429 },
+  { board: 'silesia-south', tree: 106, boulder: 340 },
   { board: 'aurora', tree: 0, boulder: 0 },
 ];
 

@@ -27,8 +27,8 @@ vi.mock('@hexoflat/engine/world/enabled-token-kinds', async (importOriginal) => 
   return kindsWithItems(await importOriginal<typeof EnabledTokenKinds>());
 });
 
-const FREE = '7:4';
-const BESIDE_FREE = '8:4';
+const FREE = '4:4';
+const BESIDE_FREE = '3:4';
 const TREE = '5:5';
 const BESIDE_TREE = '4:5';
 
