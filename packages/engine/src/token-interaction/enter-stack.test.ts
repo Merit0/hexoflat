@@ -52,7 +52,7 @@ function stackGate(id: string, transitionBoard: string): void {
 }
 
 beforeEach(() => {
-  game = testGameOfKinds('hero', 'rock', ...HARVESTED_ITEM_KINDS, ...PORTAL_KINDS, KIND);
+  game = testGameOfKinds('hero', 'boulder', ...HARVESTED_ITEM_KINDS, ...PORTAL_KINDS, KIND);
   camp = opened('camping');
   silesia = opened('silesia');
   teleportHero(silesia, BESIDE);
@@ -94,10 +94,11 @@ describe('REQ-TF-074 a covered token takes no interaction', () => {
     expect(game.tokenEvents.drain()).toEqual([]);
   });
 
-  it('REQ-TF-074 a top rock has no action and a covered rock is refused as covered', () => {
-    const rock = (id: string) => HexObjectFactory.create(id, 'rock');
+  it('REQ-TF-074 a top boulder has no action and a covered boulder is refused as covered', () => {
+    const boulder = (id: string) => HexObjectFactory.create(id, 'boulder');
     const at = parseCoordinateKey('8:3');
-    for (const id of ['low', 'high']) croupierOf(silesia.map).placeToken(silesia.map, at, rock(id));
+    for (const id of ['low', 'high'])
+      croupierOf(silesia.map).placeToken(silesia.map, at, boulder(id));
     exploreCells(silesia.map, at);
 
     expect(['low', 'high'].map((id) => codeOf(enter(travelRun(), id)))).toEqual([

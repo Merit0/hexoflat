@@ -17,7 +17,7 @@ const LOOT = HEXOBJECT_KEYS.DELVE_KEY;
 const TOOL = HEXOBJECT_KEYS.HAND;
 const SAW = contentKey('saw');
 const GRAVE = HEXOBJECT_KEYS.GRAVE;
-const SOLID = HEXOBJECT_KEYS.ROCK;
+const SOLID = HEXOBJECT_KEYS.BOULDER;
 
 const holding = (key: THexobjectKey) => HexObjectFactory.create(`b:2:2:${key}`, key);
 

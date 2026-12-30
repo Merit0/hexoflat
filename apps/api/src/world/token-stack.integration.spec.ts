@@ -29,7 +29,7 @@ vi.mock('@hexoflat/engine/content/boards/board-catalogue', async (importOriginal
   grid[5][5] = '9';
   const drawing = StaticBoardDrawingSchema.parse({
     ...SILESIA_BOARD,
-    legend: { ...SILESIA_BOARD.legend, 9: { hexobjectKey: 'rock', instances: 5 } },
+    legend: { ...SILESIA_BOARD.legend, 9: { hexobjectKey: 'boulder', instances: 5 } },
     rows: grid.map(formatBoardRow),
   });
   const stacked = { ...silesia, drawing, recipe: staticRecipe(drawing) };
@@ -42,7 +42,7 @@ const BESIDE = '4:5';
 type Player = { userId: string; heroId: string; expeditionId: string; boardId: string };
 
 describe.skipIf(!inject('dbAvailable'))(
-  'REQ-TF-077 a visible stack of rocks (real Postgres)',
+  'REQ-TF-077 a visible stack of boulders (real Postgres)',
   () => {
     let kit: TestKit;
     let world: WorldService;
@@ -107,17 +107,17 @@ describe.skipIf(!inject('dbAvailable'))(
     }
 
     function mine(player: Player, { map }: ServerWorld, index: number): void {
-      const rock = tokenOnBoard(map, slot(player, index))!;
-      croupierOf(map).changeTokenState(map, rock.id, { ...rock, quantity: 7 });
+      const boulder = tokenOnBoard(map, slot(player, index))!;
+      croupierOf(map).changeTokenState(map, boulder.id, { ...boulder, quantity: 7 });
     }
 
-    it('REQ-TF-077 REQ-TF-079 the server sends five open rocks of one hex', async () => {
+    it('REQ-TF-077 REQ-TF-079 the server sends five open boulders of one hex', async () => {
       const player = await heroBesideStack();
 
       const sent = await servedStack(player);
 
       expect(sent.map(({ id }) => id)).toEqual(slots(player, 0, 1, 2, 3, 4));
-      expect(sent.every(({ kind }) => kind === 'rock')).toBe(true);
+      expect(sent.every(({ kind }) => kind === 'boulder')).toBe(true);
     });
 
     it('REQ-TF-077 a partly used stack comes back with its ids, state, order and top', async () => {
@@ -143,13 +143,13 @@ describe.skipIf(!inject('dbAvailable'))(
       );
     });
 
-    it('REQ-TF-078 a played rock stays on top of the drawn ones', async () => {
+    it('REQ-TF-078 a played boulder stays on top of the drawn ones', async () => {
       const player = await heroBesideStack();
       await played(player, (board) => {
         take(player, board, 4);
         const { map } = board;
         const placed = croupierOf(map).placeNewToken(map, parseCoordinateKey(STACK), (id) =>
-          HexObjectFactory.create(id, 'rock'),
+          HexObjectFactory.create(id, 'boulder'),
         );
         expect(placed.kind).toBe('PLACED');
       });
@@ -161,7 +161,7 @@ describe.skipIf(!inject('dbAvailable'))(
       expect(ids[4]).toMatch(/^play:t\d+$/);
     });
 
-    it('REQ-TF-074 a command for a covered, a removed and the top rock changes nothing', async () => {
+    it('REQ-TF-074 a command for a covered, a removed and the top boulder changes nothing', async () => {
       const player = await heroBesideStack();
       await played(player, (board) => take(player, board, 4));
       const before = await servedStack(player);

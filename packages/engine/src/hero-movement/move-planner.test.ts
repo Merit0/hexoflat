@@ -38,7 +38,7 @@ describe('isEnterableTile', () => {
   it('rejects a tile occupied by something solid', () => {
     const map = buildRevealedMap();
     const target = { columnIndex: 1, rowIndex: 1 };
-    placeAt(map, target, HEXOBJECT_KEYS.ROCK);
+    placeAt(map, target, HEXOBJECT_KEYS.BOULDER);
 
     expect(isEnterableTile(map, target)).toBe(false);
   });

@@ -120,21 +120,25 @@ describe('REQ-TF-012 REQ-TF-020 the state of a token survives a save and a load'
 
   it('REQ-TF-020 tokens of one kind keep their own state, id and place in the stack', () => {
     const at = { columnIndex: 1, rowIndex: 1 };
-    const rock = (id: string, quantity: number, hidden: boolean) =>
+    const boulder = (id: string, quantity: number, hidden: boolean) =>
       restored({
-        ...edited({ kind: 'rock', field: 'quantity' }, quantity),
+        ...edited({ kind: 'boulder', field: 'quantity' }, quantity),
         id,
         ...(hidden ? { concealed: true } : {}),
       });
     const map = testBoard({ width: 3, height: 3 }, productionGame());
-    const saved = [rock('play:t1', 3, true), rock('play:t2', 5, true), rock('play:t3', 8, false)];
+    const saved = [
+      boulder('play:t1', 3, true),
+      boulder('play:t2', 5, true),
+      boulder('play:t3', 8, false),
+    ];
 
     restoreStacks(map, [{ at, tokens: saved.map(reloaded) }], refuseMissingCell);
-    croupierOf(map).changeTokenState(map, 'play:t2', rock('play:t2', 1, true));
+    croupierOf(map).changeTokenState(map, 'play:t2', boulder('play:t2', 1, true));
 
     const stack = GameBoards.ofBoard(map).tokens.stackAt(map, at);
     expect(stack.map(plain)).toEqual(
-      [saved[0], rock('play:t2', 1, true), saved[2]].map((token) => plain(token)),
+      [saved[0], boulder('play:t2', 1, true), saved[2]].map((token) => plain(token)),
     );
   });
 
@@ -159,10 +163,10 @@ describe('REQ-TF-012 REQ-TF-020 the state of a token survives a save and a load'
 });
 
 describe('REQ-TF-013 content properties are not saved state', () => {
-  it('REQ-TF-013 a saved rock holds only the fields that the save requires', () => {
-    expect(savedTokenOf(HexObjectFactory.create('play:t1', 'rock'))).toEqual({
+  it('REQ-TF-013 a saved boulder holds only the fields that the save requires', () => {
+    expect(savedTokenOf(HexObjectFactory.create('play:t1', 'boulder'))).toEqual({
       id: 'play:t1',
-      hexobjectKey: 'rock',
+      hexobjectKey: 'boulder',
       groupType: 'resource',
       isInteractable: true,
       collision: 'solid',
@@ -172,7 +176,7 @@ describe('REQ-TF-013 content properties are not saved state', () => {
 
   it('REQ-TF-013 REQ-TF-019 copies of content properties are read and never applied', () => {
     const old = {
-      ...plain(HexObjectFactory.create('play:t1', 'rock')),
+      ...plain(HexObjectFactory.create('play:t1', 'boulder')),
       isInteractable: false,
       collision: 'none',
       spritePath: '/old.png',
@@ -183,7 +187,7 @@ describe('REQ-TF-013 content properties are not saved state', () => {
     const token = restored(old);
 
     expect(plain(token)).toEqual({
-      ...plain(HexObjectFactory.create('play:t1', 'rock')),
+      ...plain(HexObjectFactory.create('play:t1', 'boulder')),
       quantity: 4,
     });
   });
@@ -201,39 +205,39 @@ describe('REQ-TF-013 content properties are not saved state', () => {
 });
 
 describe('REQ-TF-017 a damaged state is refused', () => {
-  const rock = plain(HexObjectFactory.create('play:t1', 'rock'));
+  const boulder = plain(HexObjectFactory.create('play:t1', 'boulder'));
   const gate = plain(HexObjectFactory.create('play:t1', 'cave-exit'));
   const construction = gate.construction as object;
   const item = testItemToken('hero-1', 'item-1', 'axe')!;
 
   it.each([
-    { damage: 'an unknown field', saved: { ...rock, reverse: { outcome: 'cave' } } },
-    { damage: 'a field named constructor', saved: { ...rock, constructor: 'x' } },
+    { damage: 'an unknown field', saved: { ...boulder, reverse: { outcome: 'cave' } } },
+    { damage: 'a field named constructor', saved: { ...boulder, constructor: 'x' } },
     {
       damage: 'an unknown group field',
       saved: { ...gate, construction: { ...construction, wear: 1 } },
     },
-    { damage: 'a content field that a token never has', saved: { ...rock, title: 'Rock' } },
+    { damage: 'a content field that a token never has', saved: { ...boulder, title: 'Boulder' } },
     {
       damage: 'an id inside the state',
       saved: { ...gate, construction: { ...construction, id: 'x' } },
     },
-    { damage: 'state of another group', saved: { ...rock, creature: { hp: 3 } } },
-    { damage: 'another group', saved: { ...rock, groupType: 'loot' } },
-    { damage: 'an unknown kind', saved: { ...rock, hexobjectKey: 'no-such-kind' } },
-    { damage: 'an empty id', saved: { ...rock, id: '' } },
-    { damage: 'no id', saved: { ...rock, id: undefined } },
+    { damage: 'state of another group', saved: { ...boulder, creature: { hp: 3 } } },
+    { damage: 'another group', saved: { ...boulder, groupType: 'loot' } },
+    { damage: 'an unknown kind', saved: { ...boulder, hexobjectKey: 'no-such-kind' } },
+    { damage: 'an empty id', saved: { ...boulder, id: '' } },
+    { damage: 'no id', saved: { ...boulder, id: undefined } },
     { damage: 'a group state that is no object', saved: { ...gate, construction: 'gone' } },
-    { damage: 'a fractional quantity', saved: { ...rock, quantity: 1.5 } },
-    { damage: 'an item token of another kind', saved: { ...rock, token: item } },
+    { damage: 'a fractional quantity', saved: { ...boulder, quantity: 1.5 } },
+    { damage: 'an item token of another kind', saved: { ...boulder, token: item } },
     {
       damage: 'a container with an unknown field',
-      saved: { ...rock, container: { ...chest, x: 1 } },
+      saved: { ...boulder, container: { ...chest, x: 1 } },
     },
     {
       damage: 'a drop with an unknown field',
       saved: {
-        ...rock,
+        ...boulder,
         container: { ...chest, contents: [[{ ...chest.contents[0][0], cursed: true }]] },
       },
     },
@@ -256,7 +260,7 @@ describe('REQ-TF-017 a damaged state is refused', () => {
   });
 
   it('REQ-TF-012 a token with a field outside the schema is not saved in silence', () => {
-    const token = Object.assign(HexObjectFactory.create('play:t1', 'rock'), { reverse: 'cave' });
+    const token = Object.assign(HexObjectFactory.create('play:t1', 'boulder'), { reverse: 'cave' });
 
     expect(() => savedTokenOf(token)).toThrow(/reverse/);
   });

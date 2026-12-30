@@ -141,12 +141,12 @@ describe('REQ-HERO-01 a redrawn static board opened again carries the hero', () 
 });
 
 describe('REQ-SAVE-30 saved token stacks return to a static board through the croupier', () => {
-  const rock = (id: string) => HexObjectFactory.create(id, HEXOBJECT_KEYS.ROCK);
+  const boulder = (id: string) => HexObjectFactory.create(id, HEXOBJECT_KEYS.BOULDER);
   const NOWHERE = { columnIndex: 0, rowIndex: 40 };
 
   it('REQ-SAVE-30 a stack keeps its order from the bottom token to the top one', () => {
-    const lower = Object.assign(rock('lower'), { concealed: true as const });
-    const stacks: SavedStack[] = [{ at: SOUTH_EXIT, tokens: [lower, rock('upper')] }];
+    const lower = Object.assign(boulder('lower'), { concealed: true as const });
+    const stacks: SavedStack[] = [{ at: SOUTH_EXIT, tokens: [lower, boulder('upper')] }];
     const game = testGame();
 
     const loaded = load(savedBoardOf(silesia()), { stacks, game });
@@ -158,7 +158,7 @@ describe('REQ-SAVE-30 saved token stacks return to a static board through the cr
   });
 
   it('REQ-SAVE-30 a stack on a cell the unchanged drawing lacks is a damaged save', () => {
-    const stacks: SavedStack[] = [{ at: NOWHERE, tokens: [rock('lost')] }];
+    const stacks: SavedStack[] = [{ at: NOWHERE, tokens: [boulder('lost')] }];
 
     expect(() => load(savedBoardOf(silesia()), { stacks })).toThrow(SaveDocumentInvalidError);
   });
@@ -174,7 +174,7 @@ describe('REQ-SAVE-30 saved token stacks return to a static board through the cr
     redrawSilesia([{ at: SOUTH_EXIT, symbol: '^' }]);
     const warnings: string[] = [];
 
-    load(stored, { stacks: [{ at: NOWHERE, tokens: [rock('lost')] }], warnings });
+    load(stored, { stacks: [{ at: NOWHERE, tokens: [boulder('lost')] }], warnings });
 
     expect(warnings).toEqual([
       'World silesia-map (silesia) dropped tokens of cell 0:40: not drawn',
@@ -182,7 +182,7 @@ describe('REQ-SAVE-30 saved token stacks return to a static board through the cr
   });
 
   it('REQ-SAVE-30 a token of a disabled kind is a damaged save, never a silent loss', () => {
-    const stacks: SavedStack[] = [{ at: BESIDE_TREE, tokens: [rock('rock')] }];
+    const stacks: SavedStack[] = [{ at: BESIDE_TREE, tokens: [boulder('boulder')] }];
 
     expect(() => load(savedBoardOf(silesia()), { stacks, game: productionGame() })).toThrow(
       SaveDocumentInvalidError,
@@ -194,7 +194,7 @@ describe('REQ-SAVE-30 saved token stacks return to a static board through the cr
     redrawSilesia([{ at: SOUTH_EXIT, symbol: '^' }]);
 
     const loaded = load(stored, {
-      stacks: [{ at: BESIDE_TREE, tokens: [rock('rock')] }],
+      stacks: [{ at: BESIDE_TREE, tokens: [boulder('boulder')] }],
     });
 
     expect(hexDistance(heroCellOf(loaded)!, BESIDE_TREE)).toBe(1);
@@ -249,7 +249,7 @@ describe('STATIC-BOARD:state tokens created during play (M6)', () => {
 });
 
 const TREE = { columnIndex: 5, rowIndex: 5 };
-const ROCK = { columnIndex: 10, rowIndex: 2 };
+const BOULDER = { columnIndex: 10, rowIndex: 2 };
 const TREE_AMONG_TREES = { columnIndex: 6, rowIndex: 10 };
 const MOUNTAIN = { columnIndex: 5, rowIndex: 2 };
 const drawnKinds = DRAWN_TOKEN_KINDS as Set<string>;
@@ -291,17 +291,17 @@ function openCellsBesidesHero(world: ServerWorld): IHexCoordinates[] {
     .map(({ coordinates }) => coordinates);
 }
 
-const savedRock = (at: IHexCoordinates): SavedStack => ({
+const savedBoulder = (at: IHexCoordinates): SavedStack => ({
   at,
-  tokens: [HexObjectFactory.create(`rock-${coordinateKey(at)}`, HEXOBJECT_KEYS.ROCK)],
+  tokens: [HexObjectFactory.create(`boulder-${coordinateKey(at)}`, HEXOBJECT_KEYS.BOULDER)],
 });
 
 describe('REQ-TF a saved hero whose cell the drawn tokens now block', () => {
   it.each([
     { kind: 'tree', at: TREE, choice: 'DRAWN' },
     { kind: 'tree', at: TREE, choice: 'REPLACEMENT' },
-    { kind: 'rock', at: ROCK, choice: 'DRAWN' },
-    { kind: 'rock', at: ROCK, choice: 'REPLACEMENT' },
+    { kind: 'boulder', at: BOULDER, choice: 'DRAWN' },
+    { kind: 'boulder', at: BOULDER, choice: 'REPLACEMENT' },
   ] as const)(
     'REQ-TF-001 REQ-TF-002 with $choice the $kind keeps its cell and the hero stands beside it',
     ({ kind, at, choice }) => {
@@ -414,13 +414,13 @@ describe('REQ-TF a restore that moves the hero stays safe', () => {
   });
 
   it('REQ-TF-008 without an open cell the save is refused', () => {
-    const stacks = openCellsBesidesHero(reopened(savedWithout(BESIDE_TREE))).map(savedRock);
+    const stacks = openCellsBesidesHero(reopened(savedWithout(BESIDE_TREE))).map(savedBoulder);
 
     expect(() => reopened(savedAt(TREE), { stacks })).toThrow(SaveDocumentInvalidError);
   });
 
   it('REQ-TF-008 the hero passes over cells that saved tokens block', () => {
-    const stacks = [savedRock({ columnIndex: 5, rowIndex: 4 })];
+    const stacks = [savedBoulder({ columnIndex: 5, rowIndex: 4 })];
 
     const world = reopened(savedAt(TREE), { stacks });
 
@@ -430,8 +430,8 @@ describe('REQ-TF a restore that moves the hero stays safe', () => {
   it.each([
     { cell: 'an ordinary cell', at: BESIDE_TREE },
     { cell: 'the cell of a drawn tree', at: TREE },
-  ])('REQ-TF-009 a hero saved with a rock on $cell is a damaged save', ({ at }) => {
-    expect(() => reopened(savedAt(at), { stacks: [savedRock(at)] })).toThrow(
+  ])('REQ-TF-009 a hero saved with a boulder on $cell is a damaged save', ({ at }) => {
+    expect(() => reopened(savedAt(at), { stacks: [savedBoulder(at)] })).toThrow(
       SaveDocumentInvalidError,
     );
   });

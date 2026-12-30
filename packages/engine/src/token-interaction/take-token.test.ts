@@ -12,7 +12,7 @@ import {
   played,
   put,
   reload,
-  ROCK,
+  BOULDER,
   tokenAt,
 } from '../world/drawn-token-test-setup';
 import type * as EnabledTokenKinds from '../world/enabled-token-kinds';
@@ -22,7 +22,7 @@ import { teleportHero } from '../world/hero-presence-test-setup';
 import type { ServerWorld } from '../world/server-world';
 import { accessibleTokenOf } from '../world/token-commands';
 import { flipToken } from '../world/token-flip';
-import { EGG, FEATHER, BOULDER } from '../world/two-sided-test-setup';
+import { EGG, FEATHER, CAIRN } from '../world/two-sided-test-setup';
 import type { WorldOutcome, WorldRun } from '../world/world-commands';
 import { runOf } from '../chests/chest-test-setup';
 import { actionsOf, besideCell, HAND, stateOf, take, viewOf } from './back-face-test-setup';
@@ -66,7 +66,7 @@ const fullBag = (): InventoryState => {
 };
 
 describe('REQ-TS-023 a collectible back is taken by the hand', () => {
-  it.each(['rock', EGG])('REQ-TS-023 REQ-TS-033 the whole life of a %s', (kind) => {
+  it.each(['boulder', EGG])('REQ-TS-023 REQ-TS-033 the whole life of a %s', (kind) => {
     put(world, FREE, kind as THexobjectKey);
     expect(actionsOf(world, FIRST)).toEqual([]);
     expect(codeOf(take(runOf(world), FIRST))).toBe('INVALID_ACTION');
@@ -100,7 +100,7 @@ describe('REQ-TS-023 a collectible back is taken by the hand', () => {
     const alone = { actions: actionsOf(world, FIRST), outcome: taken(take(runOf(world), FIRST)) };
 
     world = besideCell(FREE, BESIDE);
-    turned('rock');
+    turned('boulder');
     const back = { actions: actionsOf(world, FIRST), outcome: taken(take(runOf(world), FIRST)) };
 
     expect(back.actions).toEqual(alone.actions);
@@ -143,7 +143,7 @@ describe('REQ-TS-023 a collectible back is taken by the hand', () => {
   });
 
   it('REQ-TS-025 the quantity of the physical token is no reward of its back', () => {
-    const id = turned('rock');
+    const id = turned('boulder');
     const token = accessibleTokenOf(world.map, id)!;
     croupierOf(world.map).changeTokenState(world.map, id, { ...token, quantity: 7 });
 
@@ -152,13 +152,13 @@ describe('REQ-TS-023 a collectible back is taken by the hand', () => {
 });
 
 describe('REQ-TS-027 a back in a stack of five', () => {
-  it('REQ-TS-027 only the turned top is taken and the next rock opens on its front', () => {
-    const top = turned('rock', 5);
-    const rocks = played(1, 2, 3, 4, 5);
-    const lower = () => rocks.slice(0, 4).map((id) => structuredClone(viewOf(world, id)));
-    expect(idsAt(world, FREE)).toEqual(rocks);
+  it('REQ-TS-027 only the turned top is taken and the next boulder opens on its front', () => {
+    const top = turned('boulder', 5);
+    const boulders = played(1, 2, 3, 4, 5);
+    const lower = () => boulders.slice(0, 4).map((id) => structuredClone(viewOf(world, id)));
+    expect(idsAt(world, FREE)).toEqual(boulders);
     const before = stateOf(runOf(world));
-    expect(rocks.slice(0, 4).map((id) => codeOf(take(runOf(world), id)))).toEqual(
+    expect(boulders.slice(0, 4).map((id) => codeOf(take(runOf(world), id)))).toEqual(
       Array(4).fill('TOKEN_COVERED'),
     );
     expect(stateOf(runOf(world))).toEqual(before);
@@ -166,17 +166,21 @@ describe('REQ-TS-027 a back in a stack of five', () => {
 
     taken(take(runOf(world), top));
 
-    expect(idsAt(world, FREE)).toEqual(rocks.slice(0, 4));
+    expect(idsAt(world, FREE)).toEqual(boulders.slice(0, 4));
     expect(lower()).toEqual(covered);
-    expect(accessibleTokenOf(world.map, rocks[0])?.id).toBe(rocks[3]);
-    expect(viewOf(world, rocks[3])).toMatchObject({ kind: 'rock', face: 'FRONT', options: [] });
-    expect(codeOf(take(runOf(world), rocks[3]))).toBe('INVALID_ACTION');
+    expect(accessibleTokenOf(world.map, boulders[0])?.id).toBe(boulders[3]);
+    expect(viewOf(world, boulders[3])).toMatchObject({
+      kind: 'boulder',
+      face: 'FRONT',
+      options: [],
+    });
+    expect(codeOf(take(runOf(world), boulders[3]))).toBe('INVALID_ACTION');
   });
 
   it('REQ-TS-021 a covered back is refused too', () => {
-    put(world, FREE, 'rock');
+    put(world, FREE, 'boulder');
     flipToken(world.map, FIRST);
-    put(world, FREE, 'rock');
+    put(world, FREE, 'boulder');
 
     expect(viewOf(world, FIRST)).toMatchObject({ activeKind: 'coins', options: [] });
     expect(codeOf(take(runOf(world), FIRST))).toBe('TOKEN_COVERED');
@@ -190,10 +194,10 @@ describe('REQ-TS-031 a refused collection changes nothing', () => {
   };
   const light = () => ({ inventory: { ...emptyInventoryState(HERO), capacityKg: 0.0001 } });
   const CASES: [string, THexobjectKey, () => Partial<WorldRun>][] = [
-    ['OVERWEIGHT', 'rock', light],
-    ['BAG_FULL', 'rock', () => ({ inventory: fullBag() })],
-    ['INSUFFICIENT_WILL', 'rock', poor],
-    ['NOT_AN_ITEM', BOULDER, () => ({})],
+    ['OVERWEIGHT', 'boulder', light],
+    ['BAG_FULL', 'boulder', () => ({ inventory: fullBag() })],
+    ['INSUFFICIENT_WILL', 'boulder', poor],
+    ['NOT_AN_ITEM', CAIRN, () => ({})],
   ];
 
   it.each(CASES)('REQ-TS-031 %s keeps the stack, the bag and the Will', (code, kind, part) => {
@@ -211,7 +215,7 @@ describe('REQ-TS-031 a refused collection changes nothing', () => {
   });
 
   it('REQ-TS-021 distance, fog, a hidden token and a wrong tool are refused', () => {
-    const top = turned('rock');
+    const top = turned('boulder');
     const sword = mintItem(emptyInventoryState(HERO), 'sword', 1);
     const inventory = emptyInventoryState(HERO);
     const armed = { ...inventory, equip: { ...inventory.equip, weapon: sword } };
@@ -240,7 +244,7 @@ describe('REQ-TS-031 a refused collection changes nothing', () => {
 
 describe('REQ-TS-030 a collectible back over saves', () => {
   it('REQ-TS-030 a waiting back of a played stack is taken after two loads and stays away', () => {
-    const top = turned('rock', 5);
+    const top = turned('boulder', 5);
 
     world = reload(reload(world));
     exploreCells(world.map, parseCoordinateKey(FREE));
@@ -253,17 +257,17 @@ describe('REQ-TS-030 a collectible back over saves', () => {
     expect(codeOf(take(runOf(later), top))).not.toBe('OK');
   });
 
-  it('REQ-TS-030 a drawn rock is taken after a load and is not drawn again', () => {
+  it('REQ-TS-030 a drawn boulder is taken after a load and is not drawn again', () => {
     world = reload(world);
-    flipToken(world.map, idAt(ROCK));
+    flipToken(world.map, idAt(BOULDER));
     world = reload(world);
-    const at = parseCoordinateKey(ROCK);
+    const at = parseCoordinateKey(BOULDER);
     exploreCells(world.map, at);
     teleportHero(world, parseCoordinateKey('9:2'));
 
-    taken(take(runOf(world), idAt(ROCK)));
+    taken(take(runOf(world), idAt(BOULDER)));
 
-    expect(tokenAt(reload(reload(world)), ROCK)).toBeNull();
+    expect(tokenAt(reload(reload(world)), BOULDER)).toBeNull();
   });
 });
 

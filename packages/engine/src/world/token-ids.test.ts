@@ -15,7 +15,7 @@ const FIVE = ['silesia:5:5', 'silesia:5:5#1', 'silesia:5:5#2', 'silesia:5:5#3', 
 const idsOf = (drawing: AuthoredDrawing, board = 'wood') =>
   layoutOfDrawing(drawing, board, 'DRAWN').map(({ token }) => token.id);
 
-const stackOf = (instances: number | undefined, hexobjectKey = 'rock', rows = ['. S']) => ({
+const stackOf = (instances: number | undefined, hexobjectKey = 'boulder', rows = ['. S']) => ({
   rows,
   legend: { S: { hexobjectKey, instances }, T: { hexobjectKey: 'tree' } },
 });
@@ -90,7 +90,7 @@ describe('identity: one drawn cell gives many stable ids', () => {
   it('REQ-TF-060 a played token never has the id of a drawn token', () => {
     const map = testBoard({ id: 'play', width: 7, height: 7 });
     const placed = croupierOf(map).placeNewToken(map, AT, (id) =>
-      HexObjectFactory.create(id, 'rock'),
+      HexObjectFactory.create(id, 'boulder'),
     );
     if (placed.kind === 'REFUSED') throw new Error('REFUSED');
 
@@ -105,7 +105,7 @@ describe('identity: one drawn cell gives many stable ids', () => {
       croupierOf(map).placeToken(
         map,
         parseCoordinateKey(cell),
-        HexObjectFactory.create(id, 'rock'),
+        HexObjectFactory.create(id, 'boulder'),
       );
 
     expect(place('5:5')).toEqual({ kind: 'PLACED' });
@@ -126,7 +126,7 @@ describe('layout: a drawing names the instances of a cell', () => {
     expect(idsOf(drawing)).toEqual(cells);
   });
 
-  it.each(['rock', 'camping-entrance'])(
+  it.each(['boulder', 'camping-entrance'])(
     'REQ-TF-055 REQ-TF-063 five %s tokens of one cell are separate instances',
     (kind) => {
       const layout = layoutOfDrawing(stackOf(5, kind), 'wood', 'DRAWN');
@@ -151,7 +151,7 @@ describe('layout: a drawing names the instances of a cell', () => {
   });
 
   it('REQ-TF-058 equal stacks on other cells and other boards share no id', () => {
-    const drawing = stackOf(5, 'rock', ['S S', 'S']);
+    const drawing = stackOf(5, 'boulder', ['S S', 'S']);
     const ids = [...idsOf(drawing), ...idsOf(drawing, 'camp')];
 
     expect(new Set(ids).size).toBe(30);
@@ -160,7 +160,7 @@ describe('layout: a drawing names the instances of a cell', () => {
   it('REQ-TF-059 tokens drawn elsewhere change no id of the stack', () => {
     const before = idsOf(stackOf(5));
 
-    const after = idsOf(stackOf(5, 'rock', ['T S T', 'T T']));
+    const after = idsOf(stackOf(5, 'boulder', ['T S T', 'T T']));
 
     expect(after.filter((id) => id.startsWith('wood:1:0'))).toEqual(before);
   });

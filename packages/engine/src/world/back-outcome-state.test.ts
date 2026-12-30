@@ -6,7 +6,7 @@ import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { parseCoordinateKey } from '../utils/hex-utils';
 import { activeBehaviorOf } from './active-behavior';
 import { outcomeOf } from './back-outcome';
-import { COIN_ROCK, EMPTY, HOLLOW_ROCK, shows } from './back-pool-test-setup';
+import { COIN_BOULDER, EMPTY, HOLLOW_BOULDER, shows } from './back-pool-test-setup';
 import { projectWorldSnapshot } from './client-projection';
 import { projectTokenEvents, visibleTokenSpots } from './client-token-events';
 import {
@@ -24,7 +24,7 @@ import {
 } from './drawn-token-test-setup';
 import type * as EnabledTokenKinds from './enabled-token-kinds';
 import { croupierOf, GameBoards } from './game-boards';
-import { drawnAsBefore, drawRocks } from './redraw-test-setup';
+import { drawnAsBefore, drawBoulders } from './redraw-test-setup';
 import { SaveDocumentInvalidError } from './save-document-error';
 import { storedBoardOf } from './saved-board-test-setup';
 import { clientWorldSnapshotSchema, shownKindOf, type ServerWorld } from './server-world';
@@ -65,25 +65,33 @@ vi.mock('../registry/location-key', async (importOriginal) => {
 
 afterEach(drawnAsBefore);
 
-const ROCK = 'rock' as THexobjectKey;
+const BOULDER = 'boulder' as THexobjectKey;
 const [FIRST] = played(1);
 const stored = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
 describe('REQ-TS-042 the stored outcome', () => {
   const cave = { construction: { delveProfileId: 'silesia-cave-north' } };
 
   it.each<[string, string, object]>([
-    ['a back without an outcome', 'rock', { activeFace: 'BACK' }],
-    ['no outcome value', 'rock', { activeFace: 'BACK', outcome: null }],
-    ['a kind without the type', 'rock', { activeFace: 'BACK', outcome: { hexobjectKey: 'coins' } }],
-    ['an unknown kind', 'rock', { activeFace: 'BACK', outcome: shows('nobody') }],
-    ['the token itself', 'rock', { activeFace: 'BACK', outcome: shows('rock') }],
-    ['a two-sided kind', 'rock', { activeFace: 'BACK', outcome: shows('tree') }],
-    ['a kind without an action', 'rock', { activeFace: 'BACK', outcome: shows('fireplace') }],
-    ['an empty outcome with a kind', 'rock', { activeFace: 'BACK', outcome: { ...EMPTY, x: 1 } }],
+    ['a back without an outcome', 'boulder', { activeFace: 'BACK' }],
+    ['no outcome value', 'boulder', { activeFace: 'BACK', outcome: null }],
+    [
+      'a kind without the type',
+      'boulder',
+      { activeFace: 'BACK', outcome: { hexobjectKey: 'coins' } },
+    ],
+    ['an unknown kind', 'boulder', { activeFace: 'BACK', outcome: shows('nobody') }],
+    ['the token itself', 'boulder', { activeFace: 'BACK', outcome: shows('boulder') }],
+    ['a two-sided kind', 'boulder', { activeFace: 'BACK', outcome: shows('tree') }],
+    ['a kind without an action', 'boulder', { activeFace: 'BACK', outcome: shows('fireplace') }],
+    [
+      'an empty outcome with a kind',
+      'boulder',
+      { activeFace: 'BACK', outcome: { ...EMPTY, x: 1 } },
+    ],
     ['an outcome of a fixed back', TWO_WAY_GATE, { activeFace: 'BACK', outcome: EMPTY }],
     ['an outcome of a one-sided kind', 'cave-entrance', { activeFace: 'FRONT', outcome: EMPTY }],
-    ['a state of an empty back', 'rock', { activeFace: 'BACK', outcome: EMPTY, back: cave }],
-    ['a state of an item', 'rock', { activeFace: 'BACK', outcome: shows('coins'), back: cave }],
+    ['a state of an empty back', 'boulder', { activeFace: 'BACK', outcome: EMPTY, back: cave }],
+    ['a state of an item', 'boulder', { activeFace: 'BACK', outcome: shows('coins'), back: cave }],
     ['a state without an outcome', 'tree', { activeFace: 'FRONT', back: cave }],
   ])('REQ-TS-042 %s is refused at the change, at the entry and at the load', (_, kind, sides) => {
     const world = withStack(kind as THexobjectKey);
@@ -102,7 +110,7 @@ describe('REQ-TS-042 the stored outcome', () => {
   });
 
   it('REQ-TS-040 an assigned outcome is never replaced or cleared', () => {
-    const world = withStack(ROCK);
+    const world = withStack(BOULDER);
     const { map } = world;
     writeOutcome(world, FIRST, EMPTY);
     const held = tokenOnBoard(map, FIRST)!;
@@ -118,7 +126,7 @@ describe('REQ-TS-042 the stored outcome', () => {
   });
 
   it('REQ-TS-042 the save names the outcome and holds no definition or pool', () => {
-    const world = withStack(COIN_ROCK);
+    const world = withStack(COIN_BOULDER);
     flip(world, FIRST);
 
     const saved = stored(savedTokenOf(tokenOnBoard(world.map, FIRST)!)) as Record<string, unknown>;
@@ -129,7 +137,7 @@ describe('REQ-TS-042 the stored outcome', () => {
   });
 
   it('REQ-TS-040 REQ-TS-042 a kept outcome that left the pool still loads', () => {
-    const world = withStack(HOLLOW_ROCK);
+    const world = withStack(HOLLOW_BOULDER);
     writeOutcome(world, FIRST, shows('sword'), 'BACK');
 
     const back = reload(world);
@@ -139,8 +147,8 @@ describe('REQ-TS-042 the stored outcome', () => {
 });
 
 describe('REQ-TS-050 the outcome over saves', () => {
-  it('REQ-TS-040 a drawn rock goes back, front, save, back with one outcome', () => {
-    drawRocks(5);
+  it('REQ-TS-040 a drawn boulder goes back, front, save, back with one outcome', () => {
+    drawBoulders(5);
     const world = silesia();
     const [top] = slots(4);
     const outcome = outcomeIn(world, top);
@@ -157,7 +165,7 @@ describe('REQ-TS-050 the outcome over saves', () => {
       {
         change: 'CHANGED',
         id: top,
-        hexobjectKey: 'rock',
+        hexobjectKey: 'boulder',
         state: { twoSided: front },
       },
     ]);
@@ -166,7 +174,7 @@ describe('REQ-TS-050 the outcome over saves', () => {
   });
 
   it('REQ-TS-037 an assigned empty back survives loads and is not drawn again', () => {
-    const world = withStack(ROCK);
+    const world = withStack(BOULDER);
     writeOutcome(world, FIRST, EMPTY, 'BACK');
 
     const loaded = reload(reload(world));
@@ -176,14 +184,14 @@ describe('REQ-TS-050 the outcome over saves', () => {
   });
 
   it('REQ-TS-050 an untouched stack leaves no record and keeps its outcomes', () => {
-    drawRocks(5);
+    drawBoulders(5);
     const world = silesia();
-    const rocks = slots(0, 1, 2, 3, 4);
+    const boulders = slots(0, 1, 2, 3, 4);
 
     const loaded = reload(world);
 
     expect(storedBoardOf(loaded).drawnChanges).toEqual([]);
-    expect(outcomesIn(loaded, rocks)).toEqual(outcomesIn(world, rocks));
+    expect(outcomesIn(loaded, boulders)).toEqual(outcomesIn(world, boulders));
   });
 
   it('REQ-TS-042 a drawn token with a wrong outcome is a damaged save', () => {
@@ -205,8 +213,8 @@ describe('REQ-TS-050 the outcome over saves', () => {
 });
 
 describe('REQ-TS-037 an empty back', () => {
-  it('REQ-TS-037 it has no behavior and no action, and the rock stays', () => {
-    const world = withStack(HOLLOW_ROCK, 2);
+  it('REQ-TS-037 it has no behavior and no action, and the boulder stays', () => {
+    const world = withStack(HOLLOW_BOULDER, 2);
     const [, top] = played(1, 2);
     flip(world, top);
 
@@ -218,13 +226,13 @@ describe('REQ-TS-037 an empty back', () => {
     );
     expect(tokens.find(({ id }) => id === top)).toEqual({
       id: top,
-      kind: HOLLOW_ROCK,
+      kind: HOLLOW_BOULDER,
       coordinates: parseCoordinateKey(FREE),
       face: 'BACK',
       activeKind: null,
       options: [],
     });
-    expect(shownKindOf({ kind: HOLLOW_ROCK, activeKind: null })).toBe(HOLLOW_ROCK);
+    expect(shownKindOf({ kind: HOLLOW_BOULDER, activeKind: null })).toBe(HOLLOW_BOULDER);
   });
 });
 
@@ -233,7 +241,7 @@ describe('REQ-TS-045 the client never learns a hidden outcome', () => {
 
   it('REQ-TS-045 a front sends the same bytes with any outcome and without one', () => {
     const views = [null, EMPTY, shows('coins'), shows('cave-entrance')].map((outcome) => {
-      const world = withStack(ROCK);
+      const world = withStack(BOULDER);
       if (outcome) writeOutcome(world, FIRST, outcome);
       return sent(world);
     });
@@ -243,7 +251,7 @@ describe('REQ-TS-045 the client never learns a hidden outcome', () => {
   });
 
   it('REQ-TS-045 a token that turned back to its front hides its outcome again', () => {
-    const world = withStack(COIN_ROCK);
+    const world = withStack(COIN_BOULDER);
     const before = sent(world);
     flip(world, FIRST);
     expect(sent(world)).toContain('"activeKind":"coins"');
@@ -254,7 +262,7 @@ describe('REQ-TS-045 the client never learns a hidden outcome', () => {
   });
 
   it('REQ-TS-045 the event of a flip names no outcome', () => {
-    const world = withStack(COIN_ROCK);
+    const world = withStack(COIN_BOULDER);
     const { map } = world;
     const { tokenEvents } = GameBoards.ofBoard(map);
     const spots = new Map([[map.id, visibleTokenSpots(map, 'FOGGED')]]);
@@ -272,7 +280,7 @@ describe('REQ-TS-045 the client never learns a hidden outcome', () => {
   });
 
   it('REQ-TS-045 the snapshot never carries the seed of the draw', () => {
-    const world = { ...withStack(ROCK), worldSeed: 'the-private-seed' };
+    const world = { ...withStack(BOULDER), worldSeed: 'the-private-seed' };
     expect(sent(world)).not.toContain('the-private-seed');
   });
 });

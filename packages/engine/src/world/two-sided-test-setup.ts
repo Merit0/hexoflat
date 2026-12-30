@@ -2,7 +2,7 @@ import type { THexobjectKey } from '../registry/hexobjects-registry';
 
 interface FixtureSources {
   readonly tree: object;
-  readonly rock: object;
+  readonly boulder: object;
   readonly coins: object;
   readonly sword: object;
   readonly 'camping-entrance': object;
@@ -10,7 +10,7 @@ interface FixtureSources {
 
 export const EGG = 'test-mystery-egg' as THexobjectKey;
 export const PILE = 'test-one-sided-pile' as THexobjectKey;
-export const BOULDER = 'test-boulder' as THexobjectKey;
+export const CAIRN = 'test-cairn' as THexobjectKey;
 export const FEATHER = 'test-feather' as THexobjectKey;
 export const TWO_WAY_GATE = 'test-two-way-gate' as THexobjectKey;
 
@@ -26,7 +26,7 @@ export function contentWithTwoSides<T extends FixtureSources>(content: T): T {
   return {
     ...contentWithEgg(content),
     tree: { ...content.tree, twoSided: back('cave-entrance') },
-    rock: { ...content.rock, twoSided: back('coins') },
+    boulder: { ...content.boulder, twoSided: back('coins') },
     coins: { ...content.coins, actions: take(1) },
     sword: { ...content.sword, actions: take(0) },
     [PILE]: { ...content.coins, hexobjectKey: PILE, stack: { max: 3 } },
@@ -37,7 +37,7 @@ export function contentWithTwoSides<T extends FixtureSources>(content: T): T {
       actorStands: true,
       actions: take(2),
     },
-    [BOULDER]: { ...content.rock, hexobjectKey: BOULDER, twoSided: back(FEATHER) },
+    [CAIRN]: { ...content.boulder, hexobjectKey: CAIRN, twoSided: back(FEATHER) },
     [TWO_WAY_GATE]: {
       ...content['camping-entrance'],
       hexobjectKey: TWO_WAY_GATE,
@@ -50,6 +50,6 @@ export function contentWithTwoSides<T extends FixtureSources>(content: T): T {
 export function kindsWithItems<T extends { ENABLED_TOKEN_KINDS: ReadonlySet<THexobjectKey> }>(
   kinds: T,
 ): T {
-  const items: readonly THexobjectKey[] = ['coins', 'sword', EGG, FEATHER, BOULDER, TWO_WAY_GATE];
+  const items: readonly THexobjectKey[] = ['coins', 'sword', EGG, FEATHER, CAIRN, TWO_WAY_GATE];
   return { ...kinds, ENABLED_TOKEN_KINDS: new Set([...kinds.ENABLED_TOKEN_KINDS, ...items]) };
 }

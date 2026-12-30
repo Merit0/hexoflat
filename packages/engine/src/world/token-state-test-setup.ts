@@ -30,10 +30,10 @@ export interface StateCase {
 }
 
 const BASE_CASES: readonly StateCase[] = [
-  { kind: 'rock', field: 'quantity', value: 3 },
+  { kind: 'boulder', field: 'quantity', value: 3 },
   { kind: 'grave', field: 'container', value: chest },
   { kind: 'axe', field: 'token', value: testItemToken('hero-1', 'item-1', 'axe') },
-  { kind: 'rock', field: 'concealed', value: true },
+  { kind: 'boulder', field: 'concealed', value: true },
   { kind: EGG, field: 'twoSided', value: { activeFace: 'BACK' } },
 ];
 

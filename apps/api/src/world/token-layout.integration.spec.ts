@@ -44,7 +44,7 @@ vi.mock('@hexoflat/engine/world/enabled-token-kinds', () => {
     ENABLED_TOKEN_KINDS: new Set([
       'hero',
       'tree',
-      'rock',
+      'boulder',
       'wooden-log',
       'stone',
       'diamond',
@@ -871,7 +871,7 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
     ]);
   });
 
-  it.each(CAVES)('REQ-CAVE-001 with OFF $board serves a rock for the entrance', async (cave) => {
+  it.each(CAVES)('REQ-CAVE-001 with OFF $board serves a boulder for the entrance', async (cave) => {
     const player = await heroBeside(cave);
 
     await switchPortals(player, 'OFF');
@@ -879,7 +879,7 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
     expect(await servedAt(player, cave)).toEqual([
       {
         id: `${player.boardId}:${cave.at.columnIndex}:${cave.at.rowIndex}`,
-        kind: 'rock',
+        kind: 'boulder',
         coordinates: cave.at,
         face: 'FRONT',
         options: [],

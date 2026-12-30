@@ -8,7 +8,7 @@ A battle creature kind names its token type in `BATTLE_CREATURES[kind].token` (T
 
 A token type may carry `actorStands: false` (T4c-7a): no actor may stand on it (all loot); absent means yes, read by `canActorStand`.
 
-A token type may carry `battle: { blocks?, pushable?, hazard? }` (T4b-2): the battle reads only these capabilities (`rock` is pushable, `saw` is a hazard), so a recipe that places a type with a capability needs no TypeScript (REQ-BT-12).
+A token type may carry `battle: { blocks?, pushable?, hazard? }` (T4b-2): the battle reads only these capabilities (`boulder` is pushable, `saw` is a hazard), so a recipe that places a type with a capability needs no TypeScript (REQ-BT-12).
 
 ## Key type
 

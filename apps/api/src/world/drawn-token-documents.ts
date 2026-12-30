@@ -15,7 +15,7 @@ import {
 } from './versioned-documents';
 
 const drawnTokensSchema = z.strictObject({
-  format: z.literal('drawn-tokens-v2'),
+  format: z.literal('drawn-tokens-v3'),
   boards: z.record(mapIdSchema, drawnTokenChangesSchema.min(1)).superRefine((boards, ctx) => {
     for (const [mapId, changes] of Object.entries(boards))
       for (const { id } of changes)
@@ -26,7 +26,7 @@ const drawnTokensSchema = z.strictObject({
 type DrawnTokensDocument = z.infer<typeof drawnTokensSchema>;
 const DRAWN_TOKENS: VersionedDocument<DrawnTokensDocument> = {
   key: 'srv-drawn-tokens',
-  format: 'drawn-tokens-v2',
+  format: 'drawn-tokens-v3',
   schema: drawnTokensSchema,
 };
 

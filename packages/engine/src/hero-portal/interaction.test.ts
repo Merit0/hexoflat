@@ -53,7 +53,7 @@ describe('hero portal integrity', () => {
     const { run, open, world, camp } = setup();
     const { croupier, tokenEvents } = run.game;
     const serial = croupier.nextTokenSerial;
-    const blocker = HexObjectFactory.create(`play:t${serial + 1}`, 'rock');
+    const blocker = HexObjectFactory.create(`play:t${serial + 1}`, 'boulder');
     expect(croupier.restoreToken(camp.map, { columnIndex: 8, rowIndex: 7 }, blocker).kind).toBe(
       'PLACED',
     );
@@ -82,7 +82,7 @@ describe('hero portal integrity', () => {
       croupier.removeToken(camp.map, pair.camp.tokenId);
       if (damage === 'both missing') croupier.removeToken(world.map, pair.origin.tokenId);
       if (damage === 'foreign token')
-        croupier.restoreToken(camp.map, at, HexObjectFactory.create(pair.camp.tokenId, 'rock'));
+        croupier.restoreToken(camp.map, at, HexObjectFactory.create(pair.camp.tokenId, 'boulder'));
       const expired = expireHeroPortal(
         {
           ...run,
@@ -99,7 +99,7 @@ describe('hero portal integrity', () => {
       expect(expired.progress.knowledge).toEqual(first.progress.knowledge);
       expect(tokenCellOf(world.map, pair.origin.tokenId)).toBeNull();
       if (damage === 'foreign token')
-        expect(run.game.tokenById(pair.camp.tokenId)?.hexobjectKey).toBe('rock');
+        expect(run.game.tokenById(pair.camp.tokenId)?.hexobjectKey).toBe('boulder');
       run.progress = expired.progress;
       run.inventory = expired.inventory;
       expect(open().ok).toBe(true);
@@ -169,7 +169,7 @@ describe('return portal placement and options', () => {
         neighbours.some((at) => hexDistance(at, cell.coordinates) === 0) &&
         !tokenIdOn(camp.map, cell)
       )
-        putObject(camp, cell.coordinates, 'rock');
+        putObject(camp, cell.coordinates, 'boulder');
     }
     const result = open();
     if (!result.ok) throw new Error(result.code);
@@ -200,7 +200,7 @@ describe('return portals', () => {
     const placesOf = () => uses()?.flatMap((use) => ('places' in use ? use.places : []));
     expect(uses()).toMatchObject([{ toolId }]);
     expect(placesOf()).toContainEqual(cell);
-    putObject(world, cell, 'rock');
+    putObject(world, cell, 'boulder');
     expect(placesOf()).not.toContainEqual(cell);
     run.inventory.equip.weapon = null;
     expect(uses()).toBeUndefined();
@@ -274,7 +274,7 @@ describe('return portals', () => {
 
   it('REQ-RETURN-010 refuses a blocked cell without spending the scroll or Will', () => {
     const { open, run, world, cell } = setup();
-    putObject(world, cell, 'rock');
+    putObject(world, cell, 'boulder');
     expect(open()).toMatchObject({ ok: false, code: 'NO_PORTAL_SPACE' });
     expect(run.inventory.equip.weapon?.amount).toBe(10);
     expect(run.progress.knowledge.current).toBe(30);
@@ -304,7 +304,7 @@ describe('return portals', () => {
   it('REQ-RETURN-006 finds the nearest free cell when the camp spot is occupied', () => {
     const { camp, open } = setup();
     const spot = { columnIndex: 8, rowIndex: 7 };
-    putObject(camp, spot, 'rock');
+    putObject(camp, spot, 'boulder');
     const result = open();
     if (!result.ok) throw new Error(result.code);
     const at = tokenCellOf(camp.map, result.progress.heroPortal!.camp.tokenId)!.coordinates;
@@ -338,7 +338,7 @@ describe('the scroll says why it does not open', () => {
       if (code === 'NO_PORTAL_SPACE')
         for (const at of getHexNeighbors(heroCellOf(world)!)) {
           const tile = world.map.tileAt(at);
-          if (tile && !tokenIdOn(world.map, tile)) putObject(world, at, 'rock');
+          if (tile && !tokenIdOn(world.map, tile)) putObject(world, at, 'boulder');
         }
       const toolId = run.inventory.equip.weapon!.id;
       const shown = projectWorldSnapshot(

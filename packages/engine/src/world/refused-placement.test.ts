@@ -128,7 +128,11 @@ it.each(['the same board', 'another board'])(
     const isSame = target === 'the same board';
     const map = isSame ? world.map : testBoard({ id: 'other', width: 3, height: 3 }, game);
     const taken = isSame ? freeBeside(world) : { columnIndex: 1, rowIndex: 1 };
-    putTestToken(map, map.tileAt(taken)!, HexObjectFactory.create('rock', HEXOBJECT_KEYS.ROCK));
+    putTestToken(
+      map,
+      map.tileAt(taken)!,
+      HexObjectFactory.create('boulder', HEXOBJECT_KEYS.BOULDER),
+    );
     game.tokenEvents.drain();
 
     expect(() => moveHero({ map }, { id: HERO, sight: NO_GEAR }, taken)).toThrow(

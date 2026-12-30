@@ -26,7 +26,7 @@ import { WorldService } from './world.service';
 
 const KEY = 'srv-drawn-tokens';
 const TREE = '5:5';
-const ROCK = '10:2';
+const BOULDER = '10:2';
 const BESIDE_TREE = '4:5';
 const BESIDE_GATE = '8:5';
 const SILESIA_GATE = '9:5';
@@ -79,8 +79,8 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TF drawn token changes (real Postgr
     croupierOf(map).removeToken(map, `${map.id}:${cell}`);
 
   function mine({ map }: ServerWorld): void {
-    const rock = tokenOnBoard(map, `${map.id}:${ROCK}`)!;
-    croupierOf(map).changeTokenState(map, rock.id, { ...rock, quantity: 2 });
+    const boulder = tokenOnBoard(map, `${map.id}:${BOULDER}`)!;
+    croupierOf(map).changeTokenState(map, boulder.id, { ...boulder, quantity: 2 });
   }
 
   async function harvested(at = BESIDE_GATE): Promise<Player> {
@@ -122,13 +122,13 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TF drawn token changes (real Postgr
     const { boardId } = player;
 
     expect(JSON.parse((await documentOf(player))!)).toEqual({
-      format: 'drawn-tokens-v2',
+      format: 'drawn-tokens-v3',
       boards: {
         [boardId]: [
           {
             change: 'CHANGED',
-            id: `${boardId}:${ROCK}`,
-            hexobjectKey: 'rock',
+            id: `${boardId}:${BOULDER}`,
+            hexobjectKey: 'boulder',
             state: { quantity: 2 },
           },
           { change: 'REMOVED', id: `${boardId}:${TREE}`, hexobjectKey: 'tree' },
@@ -137,7 +137,7 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TF drawn token changes (real Postgr
     });
     const { map } = await heldBoard(player);
     expect(tokenOnBoard(map, `${boardId}:${TREE}`)).toBeNull();
-    expect(tokenOnBoard(map, `${boardId}:${ROCK}`)).toMatchObject({ quantity: 2 });
+    expect(tokenOnBoard(map, `${boardId}:${BOULDER}`)).toMatchObject({ quantity: 2 });
   });
 
   it('REQ-TF-043 an untouched board writes no document', async () => {
@@ -173,7 +173,7 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TF drawn token changes (real Postgr
     expect(kindsAt(await served(player), TREE)).toEqual([]);
     expect(await documentOf(player)).toBe(before);
     const { map } = await heldBoard(player);
-    expect(tokenOnBoard(map, `${boardId}:${ROCK}`)).toMatchObject({ quantity: 2 });
+    expect(tokenOnBoard(map, `${boardId}:${BOULDER}`)).toMatchObject({ quantity: 2 });
   });
 
   it('REQ-TF-048 REQ-TF-050 a new token replaces the removed one over many saves', async () => {
@@ -181,7 +181,7 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TF drawn token changes (real Postgr
     await played(player, (held) => {
       cut(held, TREE);
       croupierOf(held.map).placeNewToken(held.map, parseCoordinateKey(TREE), (id) =>
-        HexObjectFactory.create(id, 'rock'),
+        HexObjectFactory.create(id, 'boulder'),
       );
     });
     const first = await served(player);
@@ -190,7 +190,7 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TF drawn token changes (real Postgr
     for (let cycle = 0; cycle < 3; cycle += 1) await played(player, () => undefined);
 
     const last = await served(player);
-    expect(kindsAt(last, TREE)).toEqual(['rock']);
+    expect(kindsAt(last, TREE)).toEqual(['boulder']);
     expect(last.tokens).toEqual(first.tokens);
     expect(await documentOf(player)).toBe(document);
   });
@@ -203,7 +203,7 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TF drawn token changes (real Postgr
     );
 
     expect(JSON.parse((await documentOf(player))!)).toEqual({
-      format: 'drawn-tokens-v2',
+      format: 'drawn-tokens-v3',
       boards: {},
     });
   });
@@ -226,7 +226,7 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TF drawn token changes (real Postgr
   ])('REQ-TF-049 $name makes a damaged save that stays as it is', async ({ of }) => {
     const player = await heroInSilesia();
     const { userId, heroId, boardId } = player;
-    const raw = JSON.stringify({ format: 'drawn-tokens-v2', boards: { [boardId]: of(boardId) } });
+    const raw = JSON.stringify({ format: 'drawn-tokens-v3', boards: { [boardId]: of(boardId) } });
     await writeDocument(player, raw);
 
     await expect(world.snapshot(userId, heroId)).rejects.toMatchObject({
@@ -250,7 +250,7 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TF drawn token changes (real Postgr
     ];
     await writeDocument(
       player,
-      JSON.stringify({ format: 'drawn-tokens-v2', boards: { [boardId]: changes } }),
+      JSON.stringify({ format: 'drawn-tokens-v3', boards: { [boardId]: changes } }),
     );
 
     const read = await kit.db.transaction((tx) => readDrawnChanges(tx, expeditionId, boardId));
@@ -266,7 +266,7 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TF drawn token changes (real Postgr
       const change = { ...removed(boardId), id: `${boardId}:${TREE}${suffix}` };
       await writeDocument(
         player,
-        JSON.stringify({ format: 'drawn-tokens-v2', boards: { [boardId]: [change] } }),
+        JSON.stringify({ format: 'drawn-tokens-v3', boards: { [boardId]: [change] } }),
       );
 
       const read = kit.db.transaction((tx) => readDrawnChanges(tx, expeditionId, boardId));
@@ -275,8 +275,8 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TF drawn token changes (real Postgr
     },
   );
 
-  it.each(['drawn-tokens-v1', 'drawn-tokens-v9'])(
-    'REQ-TF-049 REQ-RT-039 the format %s is an unsupported save that stays as it is',
+  it.each(['drawn-tokens-v1', 'drawn-tokens-v2', 'drawn-tokens-v9'])(
+    'REQ-TF-049 REQ-RT-039 REQ-RT-080 the format %s is an unsupported save that stays as it is',
     async (format) => {
       const player = await heroInSilesia();
       const raw = JSON.stringify({ format, boards: {} });

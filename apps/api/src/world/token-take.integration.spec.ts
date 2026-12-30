@@ -59,10 +59,10 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TS-030 a back in play (real Postgre
     return { userId, heroId, expeditionId, boardId };
   }
 
-  function layRocks({ map }: ServerWorld, count: number): string[] {
+  function layBoulders({ map }: ServerWorld, count: number): string[] {
     return Array.from({ length: count }, () => {
       const placed = croupierOf(map).placeNewToken(map, parseCoordinateKey(FREE), (id) =>
-        HexObjectFactory.create(id, 'rock'),
+        HexObjectFactory.create(id, 'boulder'),
       );
       if (placed.kind === 'REFUSED') throw new Error('REFUSED');
       return placed.token.id;
@@ -70,12 +70,12 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TS-030 a back in play (real Postgre
   }
 
   async function turnedStack(count = 5) {
-    let rocks: string[] = [];
+    let boulders: string[] = [];
     const player = await heroBeside(BESIDE_FREE, (board) => {
-      rocks = layRocks(board, count);
-      flipToken(board.map, rocks[count - 1]);
+      boulders = layBoulders(board, count);
+      flipToken(board.map, boulders[count - 1]);
     });
-    return { player, rocks, top: rocks[count - 1] };
+    return { player, boulders, top: boulders[count - 1] };
   }
 
   const stateOf = async ({ userId, heroId }: Player) =>
@@ -108,9 +108,9 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TS-030 a back in play (real Postgre
   }
 
   it('REQ-TS-023 REQ-TS-027 the turned top of five is taken once and stays away', async () => {
-    const { player, rocks, top } = await turnedStack();
+    const { player, boulders, top } = await turnedStack();
     const shown = (await tokensAt(player, FREE)).at(-1);
-    expect(shown).toMatchObject({ id: top, kind: 'rock', face: 'BACK', activeKind: 'coins' });
+    expect(shown).toMatchObject({ id: top, kind: 'boulder', face: 'BACK', activeKind: 'coins' });
     expect(shown?.options.map(({ action }) => action)).toContain('TAKE');
     const command: Act = { targetId: top, action: 'TAKE', commandId: randomUUID() };
 
@@ -128,13 +128,13 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TS-030 a back in play (real Postgre
     });
 
     const left = await tokensAt(player, FREE);
-    expect(left.map(({ id }) => id)).toEqual(rocks.slice(0, 4));
+    expect(left.map(({ id }) => id)).toEqual(boulders.slice(0, 4));
     expect(left.map(({ face }) => face)).toEqual(Array(4).fill('FRONT'));
     expect(await coinsOf(player)).toBe(1);
   });
 
   it('REQ-TS-031 a refusal for want of Will writes no board, bag or Will', async () => {
-    const { player, rocks, top } = await turnedStack(2);
+    const { player, boulders, top } = await turnedStack(2);
     await kit.db.transaction(async (tx) => {
       const { progress } = await loadAggregatesForUpdate(tx, player.heroId, ['progress']);
       const state: ProgressState = structuredClone(progress!.state);
@@ -147,15 +147,15 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TS-030 a back in play (real Postgre
 
     expect(refused).toMatchObject({ result: 'rejected', code: 'INSUFFICIENT_WILL' });
     expect(await stateOf(player)).toEqual(before);
-    expect((await tokensAt(player, FREE)).map(({ id }) => id)).toEqual(rocks);
+    expect((await tokensAt(player, FREE)).map(({ id }) => id)).toEqual(boulders);
   });
 
-  it('REQ-TS-021 a front and a covered rock refuse TAKE', async () => {
-    const { player, rocks } = await turnedStack(2);
-    expect(await act(player, { targetId: rocks[0], action: 'TAKE' })).toMatchObject({
+  it('REQ-TS-021 a front and a covered boulder refuse TAKE', async () => {
+    const { player, boulders } = await turnedStack(2);
+    expect(await act(player, { targetId: boulders[0], action: 'TAKE' })).toMatchObject({
       code: 'TOKEN_COVERED',
     });
-    const front = await heroBeside(BESIDE_FREE, (board) => layRocks(board, 1));
+    const front = await heroBeside(BESIDE_FREE, (board) => layBoulders(board, 1));
     expect(await act(front, { targetId: 'play:t1', action: 'TAKE' })).toMatchObject({
       code: 'INVALID_ACTION',
     });

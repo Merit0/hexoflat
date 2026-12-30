@@ -736,7 +736,7 @@
       "name": "Stonebreaker",
       "desc": "Break stone for the camp walls.",
       "table": "Mine 8 stones, get 30 coins.",
-      "how": "Put a pickaxe in your hand.\nUse it on rocks to mine them.\nMine 8 stones.\nWalk back to the quest board and press Claim.",
+      "how": "Put a pickaxe in your hand.\nUse it on boulders to mine them.\nMine 8 stones.\nWalk back to the quest board and press Claim.",
       "rule": "Free to take. Needs a pickaxe in your hand. Every mining costs {will} Will. Only stones you mine count."
     },
     "scholar": {

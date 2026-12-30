@@ -3,13 +3,18 @@ import { describe, expect, inject, it, vi } from 'vitest';
 import type * as BackPools from '@hexoflat/engine/content/back-pools.content';
 import type * as ContentMap from '@hexoflat/engine/content/content-map';
 import {
-  CAVE_ROCK,
+  CAVE_BOULDER,
   HOLLOW_TREE,
   PINE,
 } from '@hexoflat/engine/token-interaction/harvest-content-test-setup';
 import { parseCoordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { writeOutcome } from '@hexoflat/engine/world/back-outcome-test-setup';
-import { COIN_ROCK, EMPTY, HOLLOW_ROCK, shows } from '@hexoflat/engine/world/back-pool-test-setup';
+import {
+  COIN_BOULDER,
+  EMPTY,
+  HOLLOW_BOULDER,
+  shows,
+} from '@hexoflat/engine/world/back-pool-test-setup';
 import type * as EnabledTokenKinds from '@hexoflat/engine/world/enabled-token-kinds';
 import { croupierOf } from '@hexoflat/engine/world/game-boards';
 import { tokenCellOf, tokenOnBoard, tokensOnBoard } from '@hexoflat/engine/world/token-commands';
@@ -59,8 +64,8 @@ describe.skipIf(!inject('dbAvailable'))('REQ-RT-014 a harvest in play (real Post
     tripToCamp,
   } = harvestPlay();
 
-  it('REQ-RT-011 REQ-RT-018 five rocks: one MINE, one TAKE, four rocks after a reload', async () => {
-    const { player, ids, top } = await heroAtPile(COIN_ROCK, 5);
+  it('REQ-RT-011 REQ-RT-018 five boulders: one MINE, one TAKE, four boulders after a reload', async () => {
+    const { player, ids, top } = await heroAtPile(COIN_BOULDER, 5);
     const will = await willOf(player);
 
     const mined = await mine(player, top);
@@ -69,7 +74,7 @@ describe.skipIf(!inject('dbAvailable'))('REQ-RT-014 a harvest in play (real Post
     expect(await willOf(player)).toBe(will - 2);
     const stack = at(touchedTokens(mined), CELL);
     expect(stack.map(({ id }) => id)).toEqual(ids);
-    expect(stack.at(-1)).toMatchObject({ kind: COIN_ROCK, face: 'BACK', activeKind: 'coins' });
+    expect(stack.at(-1)).toMatchObject({ kind: COIN_BOULDER, face: 'BACK', activeKind: 'coins' });
     expect(stack.at(-1)?.options.map(({ action }) => action)).not.toContain('MINE');
     expect(JSON.stringify(stack.slice(0, 4))).not.toMatch(/activeKind|outcome|coins/);
     expect((mined as { tokenEvents: unknown }).tokenEvents).toMatchObject([
@@ -89,8 +94,8 @@ describe.skipIf(!inject('dbAvailable'))('REQ-RT-014 a harvest in play (real Post
     );
   });
 
-  it('REQ-RT-010 REQ-RT-018 an empty rock goes, the answer names it and offers the next', async () => {
-    const { player, ids, top } = await heroAtPile(HOLLOW_ROCK, 5);
+  it('REQ-RT-010 REQ-RT-018 an empty boulder goes, the answer names it and offers the next', async () => {
+    const { player, ids, top } = await heroAtPile(HOLLOW_BOULDER, 5);
     const will = await willOf(player);
 
     const mined = await mine(player, top);
@@ -108,7 +113,7 @@ describe.skipIf(!inject('dbAvailable'))('REQ-RT-014 a harvest in play (real Post
   });
 
   it('REQ-RT-012 a repeated command answers from the journal and charges nothing', async () => {
-    const { player, ids, top } = await heroAtPile(HOLLOW_ROCK, 3);
+    const { player, ids, top } = await heroAtPile(HOLLOW_BOULDER, 3);
     const command = {
       commandId: randomUUID(),
       expectedRevision: (await stateOf(player)).progress!.revision,
@@ -129,7 +134,7 @@ describe.skipIf(!inject('dbAvailable'))('REQ-RT-014 a harvest in play (real Post
   });
 
   it('REQ-RT-004 REQ-RT-013 refusals write no board, Will or bag', async () => {
-    const { player, ids, top } = await heroAtPile(COIN_ROCK, 2);
+    const { player, ids, top } = await heroAtPile(COIN_BOULDER, 2);
     await setWill(player, 1);
     const before = [await stateOf(player), await served(player)];
 
@@ -147,7 +152,7 @@ describe.skipIf(!inject('dbAvailable'))('REQ-RT-014 a harvest in play (real Post
 
   it.each([
     { kind: PINE, count: 1, action: 'CUT', tool: 'axe' },
-    { kind: COIN_ROCK, count: 5, action: 'MINE', tool: 'pickaxe' },
+    { kind: COIN_BOULDER, count: 5, action: 'MINE', tool: 'pickaxe' },
   ] as const)(
     'REQ-RT-042 REQ-RT-043 the camp offers no $action and refuses a direct one whole',
     async ({ kind, count, action, tool }) => {
@@ -171,7 +176,7 @@ describe.skipIf(!inject('dbAvailable'))('REQ-RT-014 a harvest in play (real Post
   );
 
   it('REQ-RT-039 REQ-RT-041 REQ-RT-044 five MINE cost 10 Will and leave tool and save clean', async () => {
-    const { player, ids } = await heroAtPile(HOLLOW_ROCK, 5);
+    const { player, ids } = await heroAtPile(HOLLOW_BOULDER, 5);
     const first = await stateOf(player);
     const will = await willOf(player);
 
@@ -224,10 +229,10 @@ describe.skipIf(!inject('dbAvailable'))('REQ-RT-014 a harvest in play (real Post
     expect(at(await served(player), CELL)).toEqual([]);
   });
 
-  it('REQ-RT-009 a cave above two rocks is entered and left, and the stack stays', async () => {
+  it('REQ-RT-009 a cave above two boulders is entered and left, and the stack stays', async () => {
     let ids: string[] = [];
     const player = await heroBeside(BESIDE, (board) => {
-      ids = lay(board, CAVE_ROCK, 3, CELL);
+      ids = lay(board, CAVE_BOULDER, 3, CELL);
       writeOutcome(board, ids[2], shows('cave-entrance'));
       const token = tokenOnBoard(board.map, ids[2])!;
       const twoSided = { ...token.twoSided!, back: SCHEME };

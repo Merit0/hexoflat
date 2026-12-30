@@ -47,7 +47,7 @@ export const BOARD_QUESTS: readonly QuestDefinition[] = [
     objective: {
       kind: 'count',
       event: 'RESOURCE_HARVESTED',
-      where: { action: 'MINE', hexobjectKey: HEXOBJECT_KEYS.ROCK },
+      where: { action: 'MINE', hexobjectKey: HEXOBJECT_KEYS.BOULDER },
       target: 8,
       unitKey: 'quest.unit.stones',
     },

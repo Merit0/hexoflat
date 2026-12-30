@@ -241,6 +241,57 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
 }
 `;
 
+exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TOK-03 boulder resolves to the same prototype, meta, tags and object 1`] = `
+{
+  "meta": {
+    "actions": {
+      "MINE": {
+        "label": "Mine",
+        "requiredTool": "pickaxe",
+        "willCost": 2,
+      },
+    },
+    "enter": undefined,
+    "heal": undefined,
+    "key": "boulder",
+    "subtitle": "content.boulder.subtitle",
+    "title": "content.boulder.title",
+    "traits": undefined,
+  },
+  "object": {
+    "alwaysVisible": undefined,
+    "collision": "solid",
+    "description": "content.boulder.description",
+    "groupType": "resource",
+    "hexobjectKey": "boulder",
+    "id": "0:0:boulder",
+    "isInteractable": true,
+    "spritePath": "/hex-assets/hex-resources/rock-token-image.png",
+    "tileBackground": undefined,
+    "twoSided": {
+      "activeFace": "FRONT",
+    },
+  },
+  "prototype": {
+    "alwaysVisible": undefined,
+    "collision": "solid",
+    "description": "content.boulder.description",
+    "groupType": "resource",
+    "hexobjectKey": "boulder",
+    "isInteractable": true,
+    "spritePath": "/hex-assets/hex-resources/rock-token-image.png",
+    "tileBackground": undefined,
+    "twoSided": {
+      "activeFace": "FRONT",
+    },
+  },
+  "tags": [
+    "resource",
+  ],
+  "transition": null,
+}
+`;
+
 exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TOK-03 camping-entrance resolves to the same prototype, meta, tags and object 1`] = `
 {
   "meta": {
@@ -1791,6 +1842,7 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
   "archer-watch",
   "axe",
   "bone-court",
+  "boulder",
   "camping-entrance",
   "cave-entrance",
   "cave-exit",
@@ -1820,7 +1872,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
   "mountain",
   "pickaxe",
   "quest-board",
-  "rock",
   "saw",
   "shield",
   "skeleton-archer",
@@ -2153,57 +2204,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "tileBackground": undefined,
   },
   "tags": [],
-  "transition": null,
-}
-`;
-
-exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TOK-03 rock resolves to the same prototype, meta, tags and object 1`] = `
-{
-  "meta": {
-    "actions": {
-      "MINE": {
-        "label": "Mine",
-        "requiredTool": "pickaxe",
-        "willCost": 2,
-      },
-    },
-    "enter": undefined,
-    "heal": undefined,
-    "key": "rock",
-    "subtitle": "Can be mined",
-    "title": "Rock",
-    "traits": undefined,
-  },
-  "object": {
-    "alwaysVisible": undefined,
-    "collision": "solid",
-    "description": "This is the minable Rock!",
-    "groupType": "resource",
-    "hexobjectKey": "rock",
-    "id": "0:0:rock",
-    "isInteractable": true,
-    "spritePath": "/hex-assets/hex-resources/rock-token-image.png",
-    "tileBackground": undefined,
-    "twoSided": {
-      "activeFace": "FRONT",
-    },
-  },
-  "prototype": {
-    "alwaysVisible": undefined,
-    "collision": "solid",
-    "description": "This is the minable Rock!",
-    "groupType": "resource",
-    "hexobjectKey": "rock",
-    "isInteractable": true,
-    "spritePath": "/hex-assets/hex-resources/rock-token-image.png",
-    "tileBackground": undefined,
-    "twoSided": {
-      "activeFace": "FRONT",
-    },
-  },
-  "tags": [
-    "resource",
-  ],
   "transition": null,
 }
 `;

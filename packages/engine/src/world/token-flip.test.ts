@@ -17,7 +17,7 @@ import {
   opened,
   put,
   reload,
-  ROCK,
+  BOULDER,
   savedWith,
   silesia,
   tokenAt,
@@ -84,11 +84,11 @@ describe('REQ-TS-001 REQ-TS-002 a kind declares its second side', () => {
   const declares = (kind: string, twoSided: unknown) =>
     ContentDefinitionSchema.safeParse({ ...CONTENT[contentKey(kind)], twoSided }).success;
 
-  it('REQ-TS-001 REQ-RT-027 REQ-RT-028 only the tree and the rock have a second side', async () => {
+  it('REQ-TS-001 REQ-RT-027 REQ-RT-028 only the tree and the boulder have a second side', async () => {
     const shipped = await vi.importActual<typeof ContentMap>('../content/content-map');
     const declared = Object.values(shipped.CONTENT).filter(({ twoSided }) => twoSided);
 
-    expect(declared.map(({ hexobjectKey }) => hexobjectKey).sort()).toEqual(['rock', 'tree']);
+    expect(declared.map(({ hexobjectKey }) => hexobjectKey).sort()).toEqual(['boulder', 'tree']);
   });
 
   it('REQ-TS-001 a one-sided token has no face', () => {
@@ -103,7 +103,7 @@ describe('REQ-TS-001 REQ-TS-002 a kind declares its second side', () => {
     expect(declares('hero', { back })).toBe(false);
   });
 
-  it.each(['tree', 'rock', EGG])('REQ-TS-003 REQ-TS-015 a new %s shows its front', (kind) => {
+  it.each(['tree', 'boulder', EGG])('REQ-TS-003 REQ-TS-015 a new %s shows its front', (kind) => {
     expect(token('new', kind)).toMatchObject({ twoSided: { activeFace: 'FRONT' } });
   });
 });
@@ -129,7 +129,7 @@ describe('REQ-TS-001 a one-sided kind stays as it was', () => {
 });
 
 describe('REQ-TS-004 REQ-TS-010 a flip turns the same physical token', () => {
-  it.each(['tree', 'rock', EGG])('REQ-TS-010 REQ-TS-015 a %s turns over and back', (kind) => {
+  it.each(['tree', 'boulder', EGG])('REQ-TS-010 REQ-TS-015 a %s turns over and back', (kind) => {
     const { map, croupier, lay, stack, state } = board();
     lay('one', kind);
     croupier.changeTokenState(map, 'one', { ...stack()[0], quantity: 2 });
@@ -172,8 +172,8 @@ describe('REQ-TS-005 REQ-TS-006 a refused flip changes nothing', () => {
     const cases = [
       { kind: ONE_SIDED, target: 'top', code: 'TOKEN_SINGLE_SIDED' },
       { kind: PILE, target: 'top', code: 'TOKEN_SINGLE_SIDED' },
-      { kind: 'rock', target: 'secret', code: 'HIDDEN' },
-      { kind: 'rock', target: 'nobody', code: 'HIDDEN' },
+      { kind: 'boulder', target: 'secret', code: 'HIDDEN' },
+      { kind: 'boulder', target: 'nobody', code: 'HIDDEN' },
     ];
     for (const { kind, target, code } of cases) {
       const { map, croupier, lay, state } = board();
@@ -186,14 +186,14 @@ describe('REQ-TS-005 REQ-TS-006 a refused flip changes nothing', () => {
     }
   });
 
-  it('REQ-TS-006 REQ-TS-009 a covered rock does not turn, also under a turned one', () => {
+  it('REQ-TS-006 REQ-TS-009 a covered boulder does not turn, also under a turned one', () => {
     const { map, fill, state } = board();
-    const rocks = fill('rock', 3);
-    flipToken(map, rocks[2]);
+    const boulders = fill('boulder', 3);
+    flipToken(map, boulders[2]);
     const before = state();
 
-    expect(flipToken(map, rocks[0])).toEqual(refused('TOKEN_COVERED'));
-    expect(flipToken(map, rocks[1])).toEqual(refused('TOKEN_COVERED'));
+    expect(flipToken(map, boulders[0])).toEqual(refused('TOKEN_COVERED'));
+    expect(flipToken(map, boulders[1])).toEqual(refused('TOKEN_COVERED'));
     expect(state()).toEqual(before);
   });
 
@@ -240,7 +240,7 @@ describe('REQ-TS-007 REQ-TS-008 REQ-TS-009 sides and stacks are independent', ()
     { kind: ONE_SIDED, max: 1, face: undefined },
     { kind: PILE, max: 3, face: undefined },
     { kind: 'tree', max: 1, face: 'FRONT' },
-    { kind: 'rock', max: 5, face: 'FRONT' },
+    { kind: 'boulder', max: 5, face: 'FRONT' },
   ])('REQ-TS-007 $kind stacks to $max and starts with the face $face', ({ kind, max, face }) => {
     const { fill, lay, faces } = board();
     fill(kind, max);
@@ -249,42 +249,42 @@ describe('REQ-TS-007 REQ-TS-008 REQ-TS-009 sides and stacks are independent', ()
     expect(faces()).toEqual(Array(max).fill(face));
   });
 
-  it('REQ-TS-008 the turned top of five rocks stays the fifth token of the stack', () => {
+  it('REQ-TS-008 the turned top of five boulders stays the fifth token of the stack', () => {
     const { map, fill, lay, stack, faces } = board();
-    const rocks = fill('rock', 5);
+    const boulders = fill('boulder', 5);
 
-    expect(flipToken(map, rocks[4])).toEqual(FLIPPED_BACK);
+    expect(flipToken(map, boulders[4])).toEqual(FLIPPED_BACK);
 
-    expect(stack().map(({ id }) => id)).toEqual(rocks);
+    expect(stack().map(({ id }) => id)).toEqual(boulders);
     expect(faces()).toEqual(['FRONT', 'FRONT', 'FRONT', 'FRONT', 'BACK']);
-    expect(lay('sixth', 'rock')).toEqual(refused('TOKEN_CELL_TAKEN'));
-    expect(accessibleTokenOf(map, rocks[0])?.id).toBe(rocks[4]);
+    expect(lay('sixth', 'boulder')).toEqual(refused('TOKEN_CELL_TAKEN'));
+    expect(accessibleTokenOf(map, boulders[0])?.id).toBe(boulders[4]);
   });
 
   it('REQ-TS-009 a removal of the turned top opens the next front', () => {
     const { map, croupier, fill, faces } = board();
-    const rocks = fill('rock', 5);
-    flipToken(map, rocks[4]);
+    const boulders = fill('boulder', 5);
+    flipToken(map, boulders[4]);
 
-    croupier.removeToken(map, rocks[4]);
+    croupier.removeToken(map, boulders[4]);
 
     expect(faces()).toEqual(['FRONT', 'FRONT', 'FRONT', 'FRONT']);
-    expect(accessibleTokenOf(map, rocks[0])?.id).toBe(rocks[3]);
-    expect(flipToken(map, rocks[3])).toEqual(FLIPPED_BACK);
+    expect(accessibleTokenOf(map, boulders[0])?.id).toBe(boulders[3]);
+    expect(flipToken(map, boulders[3])).toEqual(FLIPPED_BACK);
   });
 
-  it('REQ-TS-008 a front rock lies on a turned one', () => {
+  it('REQ-TS-008 a front boulder lies on a turned one', () => {
     const { map, lay, faces } = board();
-    lay('lower', 'rock');
+    lay('lower', 'boulder');
     flipToken(map, 'lower');
 
-    expect(lay('upper', 'rock')).toEqual({ kind: 'PLACED' });
+    expect(lay('upper', 'boulder')).toEqual({ kind: 'PLACED' });
     expect(faces()).toEqual(['BACK', 'FRONT']);
   });
 
-  it('REQ-TS-009 an action on a rock under a turned one is refused', () => {
+  it('REQ-TS-009 an action on a boulder under a turned one is refused', () => {
     const world = silesia();
-    put(world, '5:8', 'rock', 2);
+    put(world, '5:8', 'boulder', 2);
     exploreCells(world.map, parseCoordinateKey('5:8'));
     flipToken(world.map, 'play:t2');
     const run = {
@@ -309,7 +309,7 @@ describe('REQ-TS-012 the face survives a save and a load', () => {
 
   it.each([
     { kind: 'tree', cell: TREE },
-    { kind: 'rock', cell: ROCK },
+    { kind: 'boulder', cell: BOULDER },
   ])('REQ-TS-012 a drawn $kind keeps its back over two loads', ({ kind, cell }) => {
     const world = silesia();
     flipToken(world.map, idAt(cell));
@@ -350,9 +350,9 @@ describe('REQ-TS-012 the face survives a save and a load', () => {
     expect(tokenAt(reload(turned), TREE)).toEqual(tokenAt(turned, TREE));
   });
 
-  it('REQ-TS-012 played rocks keep mixed faces, ids and order', () => {
+  it('REQ-TS-012 played boulders keep mixed faces, ids and order', () => {
     const world = silesia();
-    put(world, FREE, 'rock', 3);
+    put(world, FREE, 'boulder', 3);
     flipToken(world.map, 'play:t3');
 
     const back = reload(reload(world));
@@ -371,7 +371,7 @@ describe('REQ-TS-012 the face survives a save and a load', () => {
     });
   });
 
-  it.each(['tree', 'rock', EGG])('REQ-TS-012 an older save of a %s opens on its front', (kind) => {
+  it.each(['tree', 'boulder', EGG])('REQ-TS-012 an old save of a %s opens on its front', (kind) => {
     const old = stored(savedTokenOf(token('play:t1', kind))) as Record<string, unknown>;
     delete old.twoSided;
 
@@ -435,5 +435,5 @@ it('REQ-TS-016 the flip knows no token kind, resource, tool or reward', () => {
     './game-boards',
     './token-commands',
   ]);
-  expect(source).not.toMatch(/resource|rock|tree|HEXOBJECT_KEYS|groupType/i);
+  expect(source).not.toMatch(/resource|boulder|tree|HEXOBJECT_KEYS|groupType/i);
 });

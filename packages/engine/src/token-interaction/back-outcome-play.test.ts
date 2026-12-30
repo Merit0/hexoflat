@@ -5,7 +5,7 @@ import { runOf } from '../chests/chest-test-setup';
 import type * as BackPools from '../content/back-pools.content';
 import type * as ContentMap from '../content/content-map';
 import { parseCoordinateKey } from '../utils/hex-utils';
-import { COIN_ROCK, EMPTY, HOLLOW_ROCK, shows } from '../world/back-pool-test-setup';
+import { COIN_BOULDER, EMPTY, HOLLOW_BOULDER, shows } from '../world/back-pool-test-setup';
 import {
   FREE,
   idAt,
@@ -70,18 +70,18 @@ function arrived(outcome: TravelOutcome): TravelArrival {
 }
 
 describe('REQ-TS-047 a drawn collectible of a pool', () => {
-  it('REQ-TS-046 REQ-TS-047 the top of five drawn rocks is turned, taken once and stays away', () => {
-    redraw({ [FREE]: 'S' }, { S: { hexobjectKey: COIN_ROCK, instances: 5 } });
+  it('REQ-TS-046 REQ-TS-047 the top of five drawn boulders is turned, taken once and stays away', () => {
+    redraw({ [FREE]: 'S' }, { S: { hexobjectKey: COIN_BOULDER, instances: 5 } });
     const world = besideCell(FREE, BESIDE);
-    const rocks = slots(0, 1, 2, 3, 4);
-    const top = rocks[4];
-    expect(idsAt(world, FREE)).toEqual(rocks);
+    const boulders = slots(0, 1, 2, 3, 4);
+    const top = boulders[4];
+    expect(idsAt(world, FREE)).toEqual(boulders);
     expect(actionsOf(world, top)).toEqual([]);
 
     expect(flip(world, top)).toEqual({ kind: 'FLIPPED', face: 'BACK' });
 
-    expect(idsAt(world, FREE)).toEqual(rocks);
-    expect(viewOf(world, top)).toMatchObject({ kind: COIN_ROCK, activeKind: 'coins' });
+    expect(idsAt(world, FREE)).toEqual(boulders);
+    expect(viewOf(world, top)).toMatchObject({ kind: COIN_BOULDER, activeKind: 'coins' });
     expect(actionsOf(world, top)).toEqual(['TAKE']);
     const run = runOf(world);
     const outcome = take(run, top);
@@ -90,31 +90,31 @@ describe('REQ-TS-047 a drawn collectible of a pool', () => {
     expect(outcome.progress.knowledge.current).toBe(run.progress.knowledge.current - 1);
     expect(take({ ...run, ...outcome }, top)).toMatchObject({ ok: false, code: 'HIDDEN' });
 
-    expect(idsAt(world, FREE)).toEqual(rocks.slice(0, 4));
-    expect(accessibleTokenOf(world.map, rocks[0])?.id).toBe(rocks[3]);
-    expect(idsAt(reload(reload(world)), FREE)).toEqual(rocks.slice(0, 4));
+    expect(idsAt(world, FREE)).toEqual(boulders.slice(0, 4));
+    expect(accessibleTokenOf(world.map, boulders[0])?.id).toBe(boulders[3]);
+    expect(idsAt(reload(reload(world)), FREE)).toEqual(boulders.slice(0, 4));
   });
 
   it('REQ-TS-037 an empty back refuses every action and changes nothing', () => {
     const world = besideCell(FREE, BESIDE);
-    put(world, FREE, HOLLOW_ROCK);
-    const [rock] = played(1);
-    flip(world, rock);
+    put(world, FREE, HOLLOW_BOULDER);
+    const [boulder] = played(1);
+    flip(world, boulder);
     const run = travelRun(world);
     const before = stateOf(run);
 
-    expect(take(run, rock)).toMatchObject({ ok: false, code: 'INVALID_ACTION' });
-    expect(enter(run, rock)).toMatchObject({ ok: false, code: 'INVALID_ACTION' });
+    expect(take(run, boulder)).toMatchObject({ ok: false, code: 'INVALID_ACTION' });
+    expect(enter(run, boulder)).toMatchObject({ ok: false, code: 'INVALID_ACTION' });
     expect(stateOf(run)).toEqual(before);
   });
 
   it('REQ-TS-045 a refusal is the same for every hidden outcome', () => {
     const answers = [EMPTY, shows('coins'), shows('cave-entrance')].map((outcome) => {
       const world = besideCell(FREE, BESIDE);
-      put(world, FREE, 'rock');
-      const [rock] = played(1);
-      writeOutcome(world, rock, outcome);
-      return [take(travelRun(world), rock), enter(travelRun(world), rock)];
+      put(world, FREE, 'boulder');
+      const [boulder] = played(1);
+      writeOutcome(world, boulder, outcome);
+      return [take(travelRun(world), boulder), enter(travelRun(world), boulder)];
     });
 
     expect(answers[1]).toEqual(answers[0]);
@@ -202,6 +202,6 @@ it('REQ-TS-052 REQ-TS-054 the pool code names no token kind and no tool', () => 
   ].map((path) => readFileSync(new URL(path, import.meta.url), 'utf8'));
   for (const source of sources)
     expect(source).not.toMatch(
-      /HEXOBJECT_KEYS|rock|tree|coins|cave|diamond|pickaxe|\baxe|RESOURCE/i,
+      /HEXOBJECT_KEYS|boulder|tree|coins|cave|diamond|pickaxe|\baxe|RESOURCE/i,
     );
 });

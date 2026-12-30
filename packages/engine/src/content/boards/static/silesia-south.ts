@@ -8,10 +8,10 @@ export const SILESIA_SOUTH_BOARD = {
   legend: {
     A: { hexobjectKey: 'tree' },
     K: { hexobjectKey: 'mountain' },
-    R: { hexobjectKey: 'rock' },
+    R: { hexobjectKey: 'boulder' },
     V: {
       hexobjectKey: 'cave-entrance',
-      replacement: 'rock',
+      replacement: 'boulder',
       overrides: { delveProfileId: 'silesia-cave-south' },
     },
   },

@@ -13,7 +13,7 @@ const OWNERS = {
     'wooden-log',
     'stone',
     'diamond',
-    'rock',
+    'boulder',
     'mountain',
     'axe',
     'hand',

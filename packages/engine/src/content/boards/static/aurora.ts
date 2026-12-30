@@ -8,7 +8,7 @@ export const AURORA_BOARD = {
   legend: {
     O: {
       hexobjectKey: 'heaven-portal',
-      replacement: 'rock',
+      replacement: 'boulder',
       overrides: { transitionBoard: 'silesia-north', transitionCrossesDimension: true },
     },
   },

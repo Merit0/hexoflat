@@ -194,7 +194,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
 
     it.each([
       { kind: 'tree', cell: at(5, 5), stands: at(5, 4) },
-      { kind: 'rock', cell: at(10, 2), stands: at(9, 1) },
+      { kind: 'boulder', cell: at(10, 2), stands: at(9, 1) },
     ])(
       'REQ-TF-001 REQ-TF-002 the save opens, the $kind keeps its cell and the hero stands beside it',
       async ({ kind, cell, stands }) => {
@@ -351,7 +351,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const { expeditionId } = player;
     const tile = held.map.tileAt(proofStep)!;
     const placed = croupierOf(held.map).placeNewToken(held.map, tile.coordinates, (id) =>
-      HexObjectFactory.create(id, HEXOBJECT_KEYS.ROCK),
+      HexObjectFactory.create(id, HEXOBJECT_KEYS.BOULDER),
     );
     await kit.db.transaction(async (tx) => {
       await saveWorldDocument(tx, expeditionId, held);
@@ -371,7 +371,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const { expeditionId, heroId } = player;
     const tile = held.map.tileAt(proofStep)!;
     putTestToken(held.map, tile, HexObjectFactory.create('upper', HEXOBJECT_KEYS.TREE));
-    coverTestToken(held.map, tile, HexObjectFactory.create('lower', HEXOBJECT_KEYS.ROCK));
+    coverTestToken(held.map, tile, HexObjectFactory.create('lower', HEXOBJECT_KEYS.BOULDER));
     await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
 
     const reloaded = await kit.db.transaction(async (tx) => {

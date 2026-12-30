@@ -63,27 +63,27 @@ const BOARDS: readonly { board: LocationKey; drawn: string[]; replaced: string[]
   {
     board: 'silesia',
     drawn: ['10:3 cave-entrance', '9:5 camping-entrance'],
-    replaced: ['10:3 rock', '9:5 tree'],
+    replaced: ['10:3 boulder', '9:5 tree'],
   },
   {
     board: 'silesia-north',
     drawn: ['10:4 heaven-portal', '13:11 cave-entrance'],
-    replaced: ['10:4 rock', '13:11 rock'],
+    replaced: ['10:4 boulder', '13:11 boulder'],
   },
   { board: 'silesia-west', drawn: [], replaced: [] },
   { board: 'silesia-east', drawn: [], replaced: [] },
-  { board: 'silesia-south', drawn: ['11:3 cave-entrance'], replaced: ['11:3 rock'] },
-  { board: 'aurora', drawn: ['7:14 heaven-portal'], replaced: ['7:14 rock'] },
+  { board: 'silesia-south', drawn: ['11:3 cave-entrance'], replaced: ['11:3 boulder'] },
+  { board: 'aurora', drawn: ['7:14 heaven-portal'], replaced: ['7:14 boulder'] },
 ];
 
-const RESOURCES: readonly { board: LocationKey; tree: number; rock: number }[] = [
-  { board: 'camping', tree: 0, rock: 0 },
-  { board: 'silesia', tree: 57, rock: 3 },
-  { board: 'silesia-north', tree: 4, rock: 3 },
-  { board: 'silesia-west', tree: 22, rock: 4 },
-  { board: 'silesia-east', tree: 8, rock: 6 },
-  { board: 'silesia-south', tree: 23, rock: 5 },
-  { board: 'aurora', tree: 0, rock: 0 },
+const RESOURCES: readonly { board: LocationKey; tree: number; boulder: number }[] = [
+  { board: 'camping', tree: 0, boulder: 0 },
+  { board: 'silesia', tree: 57, boulder: 3 },
+  { board: 'silesia-north', tree: 4, boulder: 3 },
+  { board: 'silesia-west', tree: 22, boulder: 4 },
+  { board: 'silesia-east', tree: 8, boulder: 6 },
+  { board: 'silesia-south', tree: 23, boulder: 5 },
+  { board: 'aurora', tree: 0, boulder: 0 },
 ];
 
 const CHOICES = ['DRAWN', 'REPLACEMENT'] as const;
@@ -109,19 +109,19 @@ describe('REQ-GATE-044 the gates that lie on the real boards', () => {
   });
 });
 
-describe('REQ-RESOURCE-001 the trees and rocks of the drawing lie on the board', () => {
-  it.each(RESOURCES)('REQ-RESOURCE-001 $board holds $tree trees and $rock rocks', (row) => {
+describe('REQ-RESOURCE-001 the trees and boulders of the drawing lie on the board', () => {
+  it.each(RESOURCES)('REQ-RESOURCE-001 $board holds $tree trees and $boulder boulders', (row) => {
     const kinds = laidOn(row.board, 'DRAWN').map(({ hexobjectKey }) => hexobjectKey);
 
     expect(kinds.filter((kind) => kind === 'tree')).toHaveLength(row.tree);
-    expect(kinds.filter((kind) => kind === 'rock')).toHaveLength(row.rock);
+    expect(kinds.filter((kind) => kind === 'boulder')).toHaveLength(row.boulder);
   });
 
-  it('REQ-RESOURCE-001 silesia lays a tree at 5:5 and a rock at 10:2', () => {
+  it('REQ-RESOURCE-001 silesia lays a tree at 5:5 and a boulder at 10:2', () => {
     expect(laidOn('silesia', 'DRAWN')).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ at: '5:5', hexobjectKey: 'tree', id: 'silesia-map:5:5' }),
-        expect.objectContaining({ at: '10:2', hexobjectKey: 'rock', id: 'silesia-map:10:2' }),
+        expect.objectContaining({ at: '10:2', hexobjectKey: 'boulder', id: 'silesia-map:10:2' }),
       ]),
     );
   });
@@ -149,7 +149,7 @@ describe('REQ-CAMP-OBJECT-001 the stash chest stands where the camp drawing has 
   });
 });
 
-describe('REQ-RESOURCE-002 a tree and a rock block the hero', () => {
+describe('REQ-RESOURCE-002 a tree and a boulder block the hero', () => {
   it.each(EVERY_BOARD)('REQ-RESOURCE-002 $board with $choice has no route onto one', (row) => {
     const { reached, map } = reachOf(row.board, row.choice);
     const { tokens } = GameBoards.ofBoard(map);
@@ -162,7 +162,7 @@ describe('REQ-RESOURCE-002 a tree and a rock block the hero', () => {
   });
 });
 
-describe('REQ-RESOURCE-003 trees and rocks close no way', () => {
+describe('REQ-RESOURCE-003 trees and boulders close no way', () => {
   it.each(EVERY_BOARD)('REQ-RESOURCE-003 $board with $choice keeps its ways open', (row) => {
     const { reached, map } = reachOf(row.board, row.choice);
     const { tokens } = GameBoards.ofBoard(map);

@@ -40,7 +40,7 @@ describe('findOrAllocateLegendLetter', () => {
 
   it('allocates a new letter when the entry differs', () => {
     const legend = { A: { hexobjectKey: HEXOBJECT_KEYS.TREE } };
-    const letter = findOrAllocateLegendLetter(legend, { hexobjectKey: HEXOBJECT_KEYS.ROCK });
+    const letter = findOrAllocateLegendLetter(legend, { hexobjectKey: HEXOBJECT_KEYS.BOULDER });
     expect(letter).toBe('B');
   });
 
@@ -64,7 +64,7 @@ describe('findOrAllocateLegendLetter', () => {
   it('skips letters already taken by unrelated entries', () => {
     const legend = {
       A: { hexobjectKey: HEXOBJECT_KEYS.TREE },
-      B: { hexobjectKey: HEXOBJECT_KEYS.ROCK },
+      B: { hexobjectKey: HEXOBJECT_KEYS.BOULDER },
     };
     const letter = findOrAllocateLegendLetter(legend, { hexobjectKey: HEXOBJECT_KEYS.CHEST });
     expect(letter).toBe('C');
@@ -74,14 +74,14 @@ describe('findOrAllocateLegendLetter', () => {
 describe('findOrAllocateLegendLetter with the letters of other drawings', () => {
   const elsewhere = new Map([
     ['B', HEXOBJECT_KEYS.KNOWLEDGE_BOOK],
-    ['R', HEXOBJECT_KEYS.ROCK],
+    ['R', HEXOBJECT_KEYS.BOULDER],
   ]);
 
   it('takes the letter another drawing uses for the same token key', () => {
     const legend = { A: { hexobjectKey: HEXOBJECT_KEYS.TREE } };
     const letter = findOrAllocateLegendLetter(
       legend,
-      { hexobjectKey: HEXOBJECT_KEYS.ROCK },
+      { hexobjectKey: HEXOBJECT_KEYS.BOULDER },
       elsewhere,
     );
     expect(letter).toBe('R');
@@ -133,8 +133,8 @@ describe('cell placement', () => {
 
   it('placeHexobjectAt reuses a letter across repeated identical placements', () => {
     let drawing = tinyDrawing();
-    drawing = placeHexobjectAt(drawing, { columnIndex: 0, rowIndex: 0 }, HEXOBJECT_KEYS.ROCK);
-    drawing = placeHexobjectAt(drawing, { columnIndex: 2, rowIndex: 2 }, HEXOBJECT_KEYS.ROCK);
+    drawing = placeHexobjectAt(drawing, { columnIndex: 0, rowIndex: 0 }, HEXOBJECT_KEYS.BOULDER);
+    drawing = placeHexobjectAt(drawing, { columnIndex: 2, rowIndex: 2 }, HEXOBJECT_KEYS.BOULDER);
 
     expect(Object.keys(drawing.legend)).toHaveLength(2);
     expect(drawing.rows[0].trim().split(/\s+/)[0]).toBe(drawing.rows[2].trim().split(/\s+/)[2]);
@@ -168,7 +168,7 @@ describe('listBoardObjects / removeAllOfKind', () => {
     legend: {
       A: { hexobjectKey: HEXOBJECT_KEYS.CAVE_ENTRANCE, overrides: { delveProfileId: 'x' } },
       B: { hexobjectKey: HEXOBJECT_KEYS.CAVE_ENTRANCE },
-      R: { hexobjectKey: HEXOBJECT_KEYS.ROCK },
+      R: { hexobjectKey: HEXOBJECT_KEYS.BOULDER },
     },
     rows: ['A . B', ' . R .', 'R . A'],
   };
@@ -177,10 +177,10 @@ describe('listBoardObjects / removeAllOfKind', () => {
     const objects = listBoardObjects(field);
 
     expect(objects.map((item) => [item.hexobjectKey, item.count])).toEqual([
+      [HEXOBJECT_KEYS.BOULDER, 2],
       [HEXOBJECT_KEYS.CAVE_ENTRANCE, 3],
-      [HEXOBJECT_KEYS.ROCK, 2],
     ]);
-    expect(objects[0].cellKeys).toEqual(['0:0', '2:0', '2:2']);
+    expect(objects[1].cellKeys).toEqual(['0:0', '2:0', '2:2']);
   });
 
   it('removeAllOfKind turns every cell of that kind into ground and drops its legend entries', () => {
@@ -189,7 +189,7 @@ describe('listBoardObjects / removeAllOfKind', () => {
     expect(cleaned.rows).toEqual(['. . .', ' . R .', 'R . .']);
     expect(Object.keys(cleaned.legend)).toEqual(['R']);
     expect(listBoardObjects(cleaned).map((item) => item.hexobjectKey)).toEqual([
-      HEXOBJECT_KEYS.ROCK,
+      HEXOBJECT_KEYS.BOULDER,
     ]);
   });
 

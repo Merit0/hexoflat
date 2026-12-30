@@ -16,7 +16,7 @@ export function categoryOf(quest: QuestDefinition): QuestCategory {
 
 const SPRITE_KEY_BY_ID: Readonly<Record<string, THexobjectKey>> = {
   woodcutter: HEXOBJECT_KEYS.TREE,
-  stonebreaker: HEXOBJECT_KEYS.ROCK,
+  stonebreaker: HEXOBJECT_KEYS.BOULDER,
   scholar: HEXOBJECT_KEYS.KNOWLEDGE_BOOK,
   'bone-hunter': HEXOBJECT_KEYS.LONE_SKELETON,
 };

@@ -25,7 +25,7 @@ const showing = (id: string, wanted: string) => (board: ServerWorld) => {
 it.each([
   { kind: 'tree', tool: 'axe', action: 'CUT', count: 1, shows: ['wooden-log'] },
   {
-    kind: 'rock',
+    kind: 'boulder',
     tool: 'pickaxe',
     action: 'MINE',
     count: 5,
@@ -48,9 +48,9 @@ it.each([
 
 it.each([
   { kind: 'tree', count: 1, item: 'wooden-log', action: 'TAKE' },
-  { kind: 'rock', count: 1, item: 'stone', action: 'TAKE' },
-  { kind: 'rock', count: 3, item: 'diamond', action: 'TAKE' },
-  { kind: 'rock', count: 3, item: 'cave-entrance', action: 'ENTER' },
+  { kind: 'boulder', count: 1, item: 'stone', action: 'TAKE' },
+  { kind: 'boulder', count: 3, item: 'diamond', action: 'TAKE' },
+  { kind: 'boulder', count: 3, item: 'cave-entrance', action: 'ENTER' },
 ] as const)('REQ-RT-034 the hand offers $action on a $kind that shows $item', async (row) => {
   const { kind, count, item, action } = row;
   const prepare = showing(`play:t${count}`, item);
@@ -61,7 +61,9 @@ it.each([
 });
 
 it('REQ-RT-034 the hand offers nothing on a resource that shows its front', async () => {
-  expect((await toolOver({ kind: 'rock', tool: 'hand', count: 2 }, 'silesia')).button).toBeNull();
+  expect(
+    (await toolOver({ kind: 'boulder', tool: 'hand', count: 2 }, 'silesia')).button,
+  ).toBeNull();
 });
 
 it.each([
@@ -80,6 +82,7 @@ it.each([
   }
 });
 
-it('REQ-RT-030 the cards of the tree and the rock show no amount', () => {
-  for (const kind of ['tree', 'rock']) expect(tokenCardOf(kind, cardTexts('en')).stats).toEqual([]);
+it('REQ-RT-030 the cards of the tree and the boulder show no amount', () => {
+  for (const kind of ['tree', 'boulder'])
+    expect(tokenCardOf(kind, cardTexts('en')).stats).toEqual([]);
 });

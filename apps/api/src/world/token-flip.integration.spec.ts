@@ -98,10 +98,10 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TS-012 a turned token (real Postgre
 
   const flipTree = ({ map }: ServerWorld) => flipToken(map, `${map.id}:${TREE}`);
 
-  function layRocks({ map }: ServerWorld, count: number): string[] {
+  function layBoulders({ map }: ServerWorld, count: number): string[] {
     return Array.from({ length: count }, () => {
       const placed = croupierOf(map).placeNewToken(map, parseCoordinateKey(FREE), (id) =>
-        HexObjectFactory.create(id, 'rock'),
+        HexObjectFactory.create(id, 'boulder'),
       );
       if (placed.kind === 'REFUSED') throw new Error('REFUSED');
       return placed.token.id;
@@ -115,7 +115,7 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TS-012 a turned token (real Postgre
     });
     const document = await documentOf(player, DRAWN);
     expect(JSON.parse(document!)).toMatchObject({
-      format: 'drawn-tokens-v2',
+      format: 'drawn-tokens-v3',
       boards: { [player.boardId]: [{ state: { twoSided: { activeFace: 'BACK' } } }] },
     });
 
@@ -136,17 +136,17 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TS-012 a turned token (real Postgre
     await played(player, flipTree);
 
     expect(JSON.parse((await documentOf(player, DRAWN))!)).toEqual({
-      format: 'drawn-tokens-v2',
+      format: 'drawn-tokens-v3',
       boards: {},
     });
     expect(await facesAt(player, TREE)).toEqual(['FRONT']);
   });
 
-  it('REQ-TS-008 REQ-TS-012 played rocks keep mixed faces in one stack', async () => {
+  it('REQ-TS-008 REQ-TS-012 played boulders keep mixed faces in one stack', async () => {
     const player = await heroInSilesia();
     await played(player, (board) => {
-      const rocks = layRocks(board, 5);
-      flipToken(board.map, rocks[4]);
+      const boulders = layBoulders(board, 5);
+      flipToken(board.map, boulders[4]);
     });
     const document = await documentOf(player, PLACED);
 
@@ -158,9 +158,9 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TS-012 a turned token (real Postgre
 
   it('REQ-TS-012 an older document without a face opens on the front', async () => {
     const player = await heroInSilesia();
-    let rock = '';
+    let boulder = '';
     await played(player, (board) => {
-      [rock] = layRocks(board, 1);
+      [boulder] = layBoulders(board, 1);
     });
     const saved = (await documentOf(player, PLACED))!;
     const old = saved.replace(',"twoSided":{"activeFace":"FRONT"}', '');
@@ -170,6 +170,6 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TS-012 a turned token (real Postgre
 
     const { map } = await held(player);
 
-    expect(tokenOnBoard(map, rock)).toEqual(HexObjectFactory.create(rock, 'rock'));
+    expect(tokenOnBoard(map, boulder)).toEqual(HexObjectFactory.create(boulder, 'boulder'));
   });
 });

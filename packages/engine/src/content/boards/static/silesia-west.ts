@@ -8,7 +8,7 @@ export const SILESIA_WEST_BOARD = {
   legend: {
     A: { hexobjectKey: 'tree' },
     K: { hexobjectKey: 'mountain' },
-    R: { hexobjectKey: 'rock' },
+    R: { hexobjectKey: 'boulder' },
   },
   // 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17
   rows: [

@@ -5,7 +5,7 @@ import { capQuests, categoryOf, spriteKeyOf, spritePathOf } from './quest-board-
 describe('quest hex sprites', () => {
   it.each([
     ['woodcutter', 'tree'],
-    ['stonebreaker', 'rock'],
+    ['stonebreaker', 'boulder'],
     ['scholar', 'knowledge-book'],
     ['bone-hunter', 'lone-skeleton'],
     ['seeker-1', 'camping-entrance'],

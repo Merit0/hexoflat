@@ -8,7 +8,7 @@ export const BACK_POOLS: TBackPools = deepFreeze({
   tree: {
     entries: [{ weight: 100, outcome: { type: 'TOKEN', hexobjectKey: HEXOBJECT_KEYS.WOODEN_LOG } }],
   },
-  rock: {
+  boulder: {
     entries: [
       { weight: 75, outcome: { type: 'TOKEN', hexobjectKey: HEXOBJECT_KEYS.STONE } },
       { weight: 20, outcome: { type: 'TOKEN', hexobjectKey: HEXOBJECT_KEYS.DIAMOND } },

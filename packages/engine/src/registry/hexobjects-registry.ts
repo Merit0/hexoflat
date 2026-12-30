@@ -5,7 +5,7 @@ export const HEXOBJECT_KEYS = {
   WOODEN_LOG: 'wooden-log',
   STONE: 'stone',
   DIAMOND: 'diamond',
-  ROCK: 'rock',
+  BOULDER: 'boulder',
   MOUNTAIN: 'mountain',
   SKELETOR: 'skeletor',
   LONE_SKELETON: 'lone-skeleton',

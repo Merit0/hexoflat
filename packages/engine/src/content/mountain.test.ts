@@ -11,19 +11,19 @@ import { testGame } from '../world/game-boards-test-setup';
 
 describe('mountain (a rock wall you can mine through)', () => {
   const mountain = CONTENT[HEXOBJECT_KEYS.MOUNTAIN];
-  const rock = CONTENT[HEXOBJECT_KEYS.ROCK];
+  const boulder = CONTENT[HEXOBJECT_KEYS.BOULDER];
 
-  it('blocks like a wall but is mined with the same tool and cost as a rock', () => {
+  it('blocks like a wall but is mined with the same tool and cost as a boulder', () => {
     expect(mountain.collision).toBe(EHexCollision.SOLID);
-    expect(mountain.actions?.[EHexActionType.MINE]).toEqual(rock.actions?.[EHexActionType.MINE]);
-    expect(mountain.spritePath).toBe(rock.spritePath);
+    expect(mountain.actions?.[EHexActionType.MINE]).toEqual(boulder.actions?.[EHexActionType.MINE]);
+    expect(mountain.spritePath).toBe(boulder.spritePath);
   });
 
   it('carries its visibility and stone background to the placed object', () => {
     const proto = getPrototype(HEXOBJECT_KEYS.MOUNTAIN);
     expect(proto.alwaysVisible).toBe(true);
     expect(proto.tileBackground).toBe('/hex-assets/board-hexes/stone-hex.png');
-    expect(getPrototype(HEXOBJECT_KEYS.ROCK).alwaysVisible).toBeUndefined();
+    expect(getPrototype(HEXOBJECT_KEYS.BOULDER).alwaysVisible).toBeUndefined();
   });
 
   it.skip.each(['silesia', 'silesia-north'] as const)(

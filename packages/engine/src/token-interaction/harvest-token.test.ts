@@ -7,7 +7,7 @@ import { EHexActionType } from '../enums/hex-action-type';
 import { emptyInventoryState } from '../inventory/inventory-state';
 import { parseCoordinateKey } from '../utils/hex-utils';
 import { writeOutcome } from '../world/back-outcome-test-setup';
-import { COIN_ROCK, EMPTY, HOLLOW_ROCK, shows } from '../world/back-pool-test-setup';
+import { COIN_BOULDER, EMPTY, HOLLOW_BOULDER, shows } from '../world/back-pool-test-setup';
 import { FREE, HERO, idAt, idsAt, reload, tokenAt, TREE } from '../world/drawn-token-test-setup';
 import type * as EnabledTokenKinds from '../world/enabled-token-kinds';
 import { exploreCells } from '../world/exploration-test-setup';
@@ -25,7 +25,7 @@ import {
   travelRun,
   writeScheme,
 } from './back-face-test-setup';
-import { CAVE_ROCK, HOLLOW_TREE, PINE, PLAIN_ROCK } from './harvest-content-test-setup';
+import { CAVE_BOULDER, HOLLOW_TREE, PINE, PLAIN_BOULDER } from './harvest-content-test-setup';
 import { after, applied, BESIDE, expectRefused, pile, willOf } from './harvest-play-test-setup';
 import { harvest, holdTool, offeredTo, servedTo, toolRun } from './harvest-test-setup';
 
@@ -49,7 +49,7 @@ const FAR = '4:8';
 describe('REQ-RT-001 REQ-RT-002 the tool and its price', () => {
   it.each([
     ['the axe cuts for 1 Will', PINE, CUT, 'axe', 1],
-    ['the pickaxe mines for 2 Will', COIN_ROCK, MINE, 'pickaxe', 2],
+    ['the pickaxe mines for 2 Will', COIN_BOULDER, MINE, 'pickaxe', 2],
   ] as const)('REQ-RT-001 %s, one time', (_title, kind, action, tool, price) => {
     const { world, ids } = pile(kind);
     const { run, ...tools } = toolRun(world);
@@ -62,7 +62,7 @@ describe('REQ-RT-001 REQ-RT-002 the tool and its price', () => {
   });
 
   it('REQ-RT-001 the last points of Will are enough and one less is refused', () => {
-    const { world, ids } = pile(COIN_ROCK, 2);
+    const { world, ids } = pile(COIN_BOULDER, 2);
     const poor = toolRun(world, 1);
     expectRefused(
       poor.run,
@@ -74,7 +74,7 @@ describe('REQ-RT-001 REQ-RT-002 the tool and its price', () => {
   });
 
   it('REQ-RT-002 a wrong tool, a bare hand and a tool in the bag are refused', () => {
-    const { world, ids } = pile(COIN_ROCK);
+    const { world, ids } = pile(COIN_BOULDER);
     const { run, axe } = toolRun(world);
     expectRefused(run, () => harvest(run, axe, ids[0], MINE), 'INVALID_ACTION');
     expectRefused(run, () => harvest(run, axe, ids[0], CUT), 'INVALID_ACTION');
@@ -91,7 +91,7 @@ describe('REQ-RT-001 REQ-RT-002 the tool and its price', () => {
 
 describe('REQ-RT-003 REQ-RT-004 what the hero can harvest', () => {
   it.each([
-    ['a rock with one side', PLAIN_ROCK, MINE],
+    ['a boulder with one side', PLAIN_BOULDER, MINE],
     ['a token with two sides and no tool action', EGG, CUT],
   ] as const)('REQ-RT-003 %s offers no harvest', (_title, kind, action) => {
     const { world, ids } = pile(kind);
@@ -101,8 +101,8 @@ describe('REQ-RT-003 REQ-RT-004 what the hero can harvest', () => {
     expectRefused(run, () => harvest(run, tool, ids[0], action), 'INVALID_ACTION');
   });
 
-  it('REQ-RT-004 a covered, far, hidden or missing rock is refused', () => {
-    const { world, ids } = pile(COIN_ROCK, 2);
+  it('REQ-RT-004 a covered, far, hidden or missing boulder is refused', () => {
+    const { world, ids } = pile(COIN_BOULDER, 2);
     const { run, pickaxe } = toolRun(world);
     const mine = (id: string) => () => harvest(run, pickaxe, id, MINE);
     expectRefused(run, mine(ids[0]), 'TOKEN_COVERED');
@@ -111,8 +111,8 @@ describe('REQ-RT-003 REQ-RT-004 what the hero can harvest', () => {
     expectRefused(run, mine(ids[1]), 'NOT_ADJACENT');
   });
 
-  it('REQ-RT-004 a concealed rock is refused as hidden', () => {
-    const { world, ids } = pile(COIN_ROCK);
+  it('REQ-RT-004 a concealed boulder is refused as hidden', () => {
+    const { world, ids } = pile(COIN_BOULDER);
     const token = tokenOnBoard(world.map, ids[0])!;
     croupierOf(world.map).changeTokenState(world.map, ids[0], { ...token, concealed: true });
     const { run, pickaxe } = toolRun(world);
@@ -121,8 +121,8 @@ describe('REQ-RT-003 REQ-RT-004 what the hero can harvest', () => {
 });
 
 describe('REQ-RT-008 REQ-RT-011 a collectible on the back', () => {
-  it('REQ-RT-006 REQ-RT-011 five rocks, one harvest, one TAKE, four rocks', () => {
-    const { world, ids } = pile(COIN_ROCK, 5);
+  it('REQ-RT-006 REQ-RT-011 five boulders, one harvest, one TAKE, four boulders', () => {
+    const { world, ids } = pile(COIN_BOULDER, 5);
     const top = ids[4];
     const lower = structuredClone(ids.slice(0, 4).map((id) => tokenOnBoard(world.map, id)));
     const front = structuredClone(tokenOnBoard(world.map, top)!);
@@ -143,7 +143,7 @@ describe('REQ-RT-008 REQ-RT-011 a collectible on the back', () => {
         heroId: HERO,
         action: MINE,
         tokenId: top,
-        hexobjectKey: COIN_ROCK,
+        hexobjectKey: COIN_BOULDER,
         at: parseCoordinateKey(FREE),
         outcome: shows('coins'),
         dimension: 'earth',
@@ -152,7 +152,7 @@ describe('REQ-RT-008 REQ-RT-011 a collectible on the back', () => {
 
     const turned = { ...after(run, outcome), inventory: emptyInventoryState(HERO) };
     expect(servedTo(turned, top)).toMatchObject({
-      kind: COIN_ROCK,
+      kind: COIN_BOULDER,
       face: 'BACK',
       activeKind: 'coins',
     });
@@ -167,7 +167,7 @@ describe('REQ-RT-008 REQ-RT-011 a collectible on the back', () => {
   });
 
   it('REQ-RT-008 a refused TAKE keeps the turned token', () => {
-    const { world, ids } = pile(COIN_ROCK, 2);
+    const { world, ids } = pile(COIN_BOULDER, 2);
     const { run, pickaxe } = toolRun(world, 2);
     const next = after(run, harvest(run, pickaxe, ids[1], MINE));
     const bare = { ...next, inventory: emptyInventoryState(HERO) };
@@ -192,7 +192,7 @@ describe('REQ-RT-008 REQ-RT-011 a collectible on the back', () => {
 
 describe('REQ-RT-010 an empty back', () => {
   it.each([
-    ['rock', HOLLOW_ROCK, MINE, 5, 2],
+    ['boulder', HOLLOW_BOULDER, MINE, 5, 2],
     ['tree', HOLLOW_TREE, CUT, 1, 1],
   ] as const)('REQ-RT-010 removes one %s and pays the price', (_t, kind, action, count, price) => {
     const { world, ids } = pile(kind, count);
@@ -228,9 +228,9 @@ describe('REQ-RT-010 an empty back', () => {
 
 describe('REQ-RT-009 an entrance on the back', () => {
   it.each([5, 3, 1])(
-    'REQ-RT-009 REQ-RT-011 a cave shows above the lower rocks of a stack of %i',
+    'REQ-RT-009 REQ-RT-011 a cave shows above the lower boulders of a stack of %i',
     (count) => {
-      const { world, ids } = pile(CAVE_ROCK, count);
+      const { world, ids } = pile(CAVE_BOULDER, count);
       const top = ids.at(-1)!;
       writeOutcome(world, top, shows('cave-entrance'));
       writeScheme(world, top, SCHEME);
@@ -271,7 +271,7 @@ describe('REQ-RT-026 a turned cave without a usable delve profile', () => {
     ['no profile', undefined],
     ['an unknown profile', 'no-such-cave'],
   ])('REQ-RT-026 ENTER with %s is refused and changes nothing', (_title, scheme) => {
-    const { world, ids } = pile(CAVE_ROCK, 2);
+    const { world, ids } = pile(CAVE_BOULDER, 2);
     writeOutcome(world, ids[1], shows('cave-entrance'));
     if (scheme) writeScheme(world, ids[1], scheme);
     const { run, pickaxe } = toolRun(world);

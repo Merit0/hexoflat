@@ -396,9 +396,9 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
     ['inventory', 6, 409, 'SAVE_FORMAT_UNSUPPORTED'],
     ['inventory', 9, 409, 'SAVE_FORMAT_UNSUPPORTED'],
     ['inventory', 8, 500, 'SAVE_DOCUMENT_INVALID'],
-    ['progress', 20, 409, 'SAVE_FORMAT_UNSUPPORTED'],
-    ['progress', 23, 409, 'SAVE_FORMAT_UNSUPPORTED'],
-    ['progress', 22, 500, 'SAVE_DOCUMENT_INVALID'],
+    ['progress', 22, 409, 'SAVE_FORMAT_UNSUPPORTED'],
+    ['progress', 24, 409, 'SAVE_FORMAT_UNSUPPORTED'],
+    ['progress', 23, 500, 'SAVE_DOCUMENT_INVALID'],
   ] as const)(
     'REQ-SAVE-12 HTTP and socket reject unusable %s v%s',
     async (kind, schemaVersion, status, code) => {
@@ -476,7 +476,7 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
       .select()
       .from(heroAggregates)
       .where(and(eq(heroAggregates.heroId, heroId), eq(heroAggregates.kind, 'progress')));
-    expect(row.schemaVersion).toBe(22);
+    expect(row.schemaVersion).toBe(23);
     expect((row.serverState as { rngSeed?: string }).rngSeed).toMatch(/^[0-9a-f]{32}$/);
     const entered = await app.get(WorldService).execute(userId, {
       commandId: randomUUID(),

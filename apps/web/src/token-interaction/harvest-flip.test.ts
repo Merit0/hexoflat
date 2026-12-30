@@ -16,7 +16,7 @@ vi.mock('@/services/player/player-socket', async () =>
 vi.mock('@/render/use-hex-board', () => ({ useHexBoard: vi.fn() }));
 
 const { toolOver } = toolRingOverPile();
-const ROCKS = { kind: 'rock', tool: 'pickaxe', count: 2 } as const;
+const BOULDERS = { kind: 'boulder', tool: 'pickaxe', count: 2 } as const;
 const TOP = 'play:t2';
 const shown = (host: ParentNode, id: string) => host.querySelector(`[data-testid="${id}"]`);
 
@@ -27,13 +27,13 @@ function flipOfTop(): void {
   trackTokenFlip(TOP, new Promise<void>((resolve) => (land = resolve)));
 }
 
-async function pickaxeOverRocks() {
-  const { button, laid, toolId } = await toolOver(ROCKS, 'silesia');
+async function pickaxeOverBoulders() {
+  const { button, laid, toolId } = await toolOver(BOULDERS, 'silesia');
   return { button: button!, laid, toolId, host: button!.closest('.hex-map')! };
 }
 
 it('REQ-RT-075 the click hides the tool before the server answers', async () => {
-  const { button, laid, host } = await pickaxeOverRocks();
+  const { button, laid, host } = await pickaxeOverBoulders();
 
   button.click();
   await nextTick();
@@ -45,7 +45,7 @@ it('REQ-RT-075 the click hides the tool before the server answers', async () => 
 });
 
 it('REQ-RT-076 rapid clicks send one command', async () => {
-  const { button, laid } = await pickaxeOverRocks();
+  const { button, laid } = await pickaxeOverBoulders();
 
   for (let click = 0; click < 5; click += 1) button.click();
   await vi.waitFor(() => expect(laid().at(-1)?.face).toBe('BACK'));
@@ -57,7 +57,7 @@ it('REQ-RT-076 rapid clicks send one command', async () => {
 });
 
 it('REQ-RT-077 the hero is busy until the token lands', async () => {
-  const { button, laid } = await pickaxeOverRocks();
+  const { button, laid } = await pickaxeOverBoulders();
   const world = useWorldMapStore();
   const stop = watch(
     () => world.snapshot,
@@ -75,7 +75,7 @@ it('REQ-RT-077 the hero is busy until the token lands', async () => {
 });
 
 it('REQ-RT-078 a refused harvest shows the tool and its action again and turns nothing', async () => {
-  const { button, laid, host } = await pickaxeOverRocks();
+  const { button, laid, host } = await pickaxeOverBoulders();
   fakeProgressRow().state.knowledge.current = 0;
 
   button.click();
@@ -94,7 +94,7 @@ it('REQ-RT-077 a turned token offers its own action only after it lands', async 
   const prepare = (board: ServerWorld) => {
     flipToken(board.map, TOP, seedShowing(board, TOP, 'stone'));
   };
-  const { button } = await toolOver({ ...ROCKS, tool: 'hand', prepare }, 'silesia');
+  const { button } = await toolOver({ ...BOULDERS, tool: 'hand', prepare }, 'silesia');
   const host = button!.closest('.hex-map')!;
 
   flipOfTop();

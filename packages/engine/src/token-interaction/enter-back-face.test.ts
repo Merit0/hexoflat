@@ -201,7 +201,7 @@ describe('REQ-TS-021 TF-F07 the price and the effect come from the shown side', 
 
   it('REQ-TS-021 an action of the other side is refused after a flip', () => {
     const world = besideCell(FREE, '8:4');
-    put(world, FREE, 'rock');
+    put(world, FREE, 'boulder');
     const run = travelRun(world);
 
     flipToken(world.map, GATE);

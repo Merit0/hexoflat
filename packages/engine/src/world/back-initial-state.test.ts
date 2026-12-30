@@ -37,25 +37,25 @@ vi.mock('./enabled-token-kinds', async (importOriginal) => {
   return kindsWithPools(await importOriginal<typeof EnabledTokenKinds>());
 });
 
-const ROCK: THexobjectKey = 'rock';
+const BOULDER: THexobjectKey = 'boulder';
 const profileOf = (sides: ReturnType<typeof sidesOf>) => sides?.back?.construction.delveProfileId;
 
 function revealed(count: number) {
-  const world = withStack(ROCK, count);
+  const world = withStack(BOULDER, count);
   const ids = idsAt(world, FREE);
   flip(world, ids.at(-1)!);
   return { world, ids, top: ids.at(-1)! };
 }
 
-function rocksOfBothProfiles() {
-  const world = withStack(ROCK);
+function bouldersOfBothProfiles() {
+  const world = withStack(BOULDER);
   const found = new Map<string, THexobject['twoSided']>();
   while (found.size < 2) {
     const [id] = idsAt(world, FREE);
     flip(world, id);
     found.set(profileOf(sidesOf(world, id))!, sidesOf(world, id));
     croupierOf(world.map).removeToken(world.map, id);
-    put(world, FREE, ROCK);
+    put(world, FREE, BOULDER);
   }
   return found;
 }
@@ -72,7 +72,7 @@ describe('REQ-RT-021 the initial state of a pool outcome', () => {
   });
 
   it('REQ-RT-023 one entrance with two profiles gives two different caves', () => {
-    const found = rocksOfBothProfiles();
+    const found = bouldersOfBothProfiles();
 
     expect([...found.keys()].sort()).toEqual([NORTH, SOUTH]);
     expect(found.get(NORTH)?.outcome).toEqual(found.get(SOUTH)?.outcome);
@@ -83,7 +83,7 @@ describe('REQ-RT-021 the initial state of a pool outcome', () => {
     const turned = structuredClone(sidesOf(world, top));
     flip(world, top);
     expect(sidesOf(world, top)).toEqual({ ...turned, activeFace: 'FRONT' });
-    put(world, '5:8', ROCK);
+    put(world, '5:8', BOULDER);
     flip(world, idsAt(world, '5:8')[0]);
 
     const loaded = reload(reload(world));
@@ -96,7 +96,7 @@ describe('REQ-RT-021 the initial state of a pool outcome', () => {
   it.each([NORTH, SOUTH, 'silesia-cave-west'])(
     'REQ-RT-023 a state that is written before the flip stays %s',
     (delveProfileId) => {
-      const world = withStack(ROCK);
+      const world = withStack(BOULDER);
       const [id] = idsAt(world, FREE);
       const back = { construction: { delveProfileId } };
       const token = tokenOnBoard(world.map, id)!;
@@ -119,7 +119,7 @@ describe('REQ-RT-021 the initial state of a pool outcome', () => {
   });
 
   it('REQ-RT-021 the public outcome and the client view hold no profile', () => {
-    const world = withStack(ROCK);
+    const world = withStack(BOULDER);
     const [id] = idsAt(world, FREE);
     expect(outcomeIn(world, id)).toEqual(shows('cave-entrance'));
     flip(world, id);
@@ -131,9 +131,9 @@ describe('REQ-RT-021 the initial state of a pool outcome', () => {
 });
 
 describe('REQ-RT-022 the content check of an initial state', () => {
-  const { rock, coins } = CONTENT;
+  const { boulder, coins } = CONTENT;
   const content = {
-    rock: { ...rock, twoSided: { back: { type: 'POOL', poolId: 'stones' } } },
+    boulder: { ...boulder, twoSided: { back: { type: 'POOL', poolId: 'stones' } } },
     coins,
     'cave-entrance': CONTENT['cave-entrance'],
   } as unknown as TContentCatalogue;

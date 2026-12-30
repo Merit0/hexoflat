@@ -223,7 +223,7 @@ describe('board catalogue: broken drawing legends fail at load', () => {
         'Silesia East',
         {
           ...SILESIA_EAST_BOARD,
-          legend: { ...SILESIA_EAST_BOARD.legend, F: { hexobjectKey: 'rock' } },
+          legend: { ...SILESIA_EAST_BOARD.legend, F: { hexobjectKey: 'boulder' } },
         },
         { x: 1, y: 0 },
       ),

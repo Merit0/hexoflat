@@ -2,10 +2,10 @@ import type { TBackOutcome } from '../abstraction/hexobject-abstraction';
 import type { TBackPools } from '../content/back-pools.content';
 import type { TPoolOutcome } from '../content/content-schema';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
-import { BOULDER, contentWithTwoSides, EGG, kindsWithItems } from './two-sided-test-setup';
+import { CAIRN, contentWithTwoSides, EGG, kindsWithItems } from './two-sided-test-setup';
 
-export const COIN_ROCK = 'test-coin-rock' as THexobjectKey;
-export const HOLLOW_ROCK = 'test-hollow-rock' as THexobjectKey;
+export const COIN_BOULDER = 'test-coin-boulder' as THexobjectKey;
+export const HOLLOW_BOULDER = 'test-hollow-boulder' as THexobjectKey;
 
 export const EMPTY: TBackOutcome = { type: 'EMPTY' };
 export const shows = (kind: string): TBackOutcome => ({
@@ -39,19 +39,19 @@ type FixtureSources = Parameters<typeof contentWithTwoSides>[0] & {
 export function contentWithPools<T extends FixtureSources>(original: T): T {
   const content = contentWithTwoSides(original);
   const sides = content as T & Record<string, object>;
-  const rock = { ...content.rock, stack: { max: 5 } };
+  const boulder = { ...content.boulder, stack: { max: 5 } };
   return {
     ...content,
-    rock: { ...rock, twoSided: pool('rubble') },
+    boulder: { ...boulder, twoSided: pool('rubble') },
     tree: { ...content.tree, twoSided: pool('caves') },
     'health-bottle': {
       ...content['health-bottle'],
       actions: { TAKE: { label: 'Take', willCost: 0 } },
     },
     [EGG]: { ...sides[EGG], twoSided: pool('trinkets') },
-    [BOULDER]: { ...sides[BOULDER], twoSided: pool('trinkets') },
-    [COIN_ROCK]: { ...rock, hexobjectKey: COIN_ROCK, twoSided: pool('coins-only') },
-    [HOLLOW_ROCK]: { ...rock, hexobjectKey: HOLLOW_ROCK, twoSided: pool('nothing') },
+    [CAIRN]: { ...sides[CAIRN], twoSided: pool('trinkets') },
+    [COIN_BOULDER]: { ...boulder, hexobjectKey: COIN_BOULDER, twoSided: pool('coins-only') },
+    [HOLLOW_BOULDER]: { ...boulder, hexobjectKey: HOLLOW_BOULDER, twoSided: pool('nothing') },
   };
 }
 
@@ -64,7 +64,7 @@ export function kindsWithPools<T extends EnabledKinds>(original: T): T {
   const kinds = kindsWithItems(original);
   return {
     ...kinds,
-    ENABLED_TOKEN_KINDS: new Set([...kinds.ENABLED_TOKEN_KINDS, COIN_ROCK, HOLLOW_ROCK]),
-    DRAWN_TOKEN_KINDS: new Set([...kinds.DRAWN_TOKEN_KINDS, COIN_ROCK, HOLLOW_ROCK]),
+    ENABLED_TOKEN_KINDS: new Set([...kinds.ENABLED_TOKEN_KINDS, COIN_BOULDER, HOLLOW_BOULDER]),
+    DRAWN_TOKEN_KINDS: new Set([...kinds.DRAWN_TOKEN_KINDS, COIN_BOULDER, HOLLOW_BOULDER]),
   };
 }

@@ -44,7 +44,7 @@ const SINGLE_USE = {
 };
 
 describe('REQ-RT-057 the source of a secret cave during the visit', () => {
-  it.each([5, 3, 1])('REQ-RT-057 the rock stays on its back above a stack of %i', (count) => {
+  it.each([5, 3, 1])('REQ-RT-057 the boulder stays on its back above a stack of %i', (count) => {
     const { world, ids, top, mined } = minedCave(count);
     const turned = structuredClone(tokenOnBoard(world.map, top)!);
     expect(turned.twoSided).toEqual(SINGLE_USE);
@@ -62,7 +62,7 @@ describe('REQ-RT-057 the source of a secret cave during the visit', () => {
 });
 
 describe('REQ-RT-058 a successful return', () => {
-  it.each([5, 3])('REQ-RT-058 REQ-RT-059 a stack of %i rocks loses only its cave', (count) => {
+  it.each([5, 3])('REQ-RT-058 REQ-RT-059 a stack of %i boulders loses only its cave', (count) => {
     const { world, ids, top, mined, pickaxe } = minedCave(count);
     const { run } = goInside(world, top, mined.progress);
     const lower = ids.slice(0, -1);
@@ -76,7 +76,7 @@ describe('REQ-RT-058 a successful return', () => {
         payload: {
           heroId: run.heroId,
           tokenId: top,
-          hexobjectKey: 'rock',
+          hexobjectKey: 'boulder',
           at: parseCoordinateKey(FREE),
         },
       },
@@ -94,7 +94,7 @@ describe('REQ-RT-058 a successful return', () => {
     expect(idsAt(reload(reload(world)), FREE)).toEqual(lower);
   });
 
-  it('REQ-RT-060 a single rock leaves its cell empty', () => {
+  it('REQ-RT-060 a single boulder leaves its cell empty', () => {
     const { world, top, mined } = minedCave(1);
 
     arrived(goHome(goInside(world, top, mined.progress).run));
@@ -103,7 +103,7 @@ describe('REQ-RT-058 a successful return', () => {
     expect(idsAt(reload(world), FREE)).toEqual([]);
   });
 
-  it('REQ-RT-058 the older gate travel consumes the same rock', () => {
+  it('REQ-RT-058 the older gate travel consumes the same boulder', () => {
     const { world, ids, top, mined } = minedCave(3);
     const { run } = goInside(world, top, mined.progress);
 
@@ -113,25 +113,28 @@ describe('REQ-RT-058 a successful return', () => {
     expect(idsAt(world, FREE)).toEqual(ids.slice(0, -1));
   });
 
-  it.each([false, true])('REQ-RT-059 the next rock opens a new cave, boss defeated: %s', (boss) => {
-    const { world, ids, top, mined, pickaxe } = minedCave(3, 2);
-    const { run } = goInside(world, top, mined.progress);
-    const [visit] = Object.values(run.progress.delves!.records);
-    visit.bossDefeated = boss;
-    const home = arrived(goHome(run));
-    const next = ids.at(-2)!;
-    teleportHero(world, parseCoordinateKey(BESIDE));
-    const tools = { ...toolRun(world).run, progress: home.progress, inventory: mined.inventory };
+  it.each([false, true])(
+    'REQ-RT-059 the next boulder opens a new cave, boss defeated: %s',
+    (boss) => {
+      const { world, ids, top, mined, pickaxe } = minedCave(3, 2);
+      const { run } = goInside(world, top, mined.progress);
+      const [visit] = Object.values(run.progress.delves!.records);
+      visit.bossDefeated = boss;
+      const home = arrived(goHome(run));
+      const next = ids.at(-2)!;
+      teleportHero(world, parseCoordinateKey(BESIDE));
+      const tools = { ...toolRun(world).run, progress: home.progress, inventory: mined.inventory };
 
-    const again = after(tools, applied(harvest(tools, pickaxe, next, MINE)));
-    const second = goInside(world, next, again.progress);
+      const again = after(tools, applied(harvest(tools, pickaxe, next, MINE)));
+      const second = goInside(world, next, again.progress);
 
-    const [record] = Object.values(second.inside.progress.delves!.records);
-    expect(record).toMatchObject({ originTokenId: next, status: 'OPEN' });
-    expect(record.seed).not.toBe(visit.seed);
-    arrived(goHome(second.run));
-    expect(idsAt(world, FREE)).toEqual(ids.slice(0, 1));
-  });
+      const [record] = Object.values(second.inside.progress.delves!.records);
+      expect(record).toMatchObject({ originTokenId: next, status: 'OPEN' });
+      expect(record.seed).not.toBe(visit.seed);
+      arrived(goHome(second.run));
+      expect(idsAt(world, FREE)).toEqual(ids.slice(0, 1));
+    },
+  );
 });
 
 describe('REQ-RT-061 a standalone entrance', () => {
@@ -190,7 +193,7 @@ describe('REQ-RT-062 REQ-RT-064 the saved entrance', () => {
 });
 
 describe('REQ-RT-063 a refused way in or out', () => {
-  it('REQ-RT-063 a refused ENTER keeps the rock and the board', () => {
+  it('REQ-RT-063 a refused ENTER keeps the boulder and the board', () => {
     const { world, top, mined } = minedCave(3);
     const poor = travelRun(world, { progress: structuredClone(mined.progress) });
     poor.progress.knowledge.current = 0;
@@ -201,7 +204,7 @@ describe('REQ-RT-063 a refused way in or out', () => {
     expect(stateOf(poor)).toEqual(before);
   });
 
-  it('REQ-RT-063 a refused return keeps the rock, a later one takes it', () => {
+  it('REQ-RT-063 a refused return keeps the boulder, a later one takes it', () => {
     const { world, ids, top, mined } = minedCave(3);
     const { run } = goInside(world, top, mined.progress);
     const before = storedBoardOf(world);
@@ -214,7 +217,7 @@ describe('REQ-RT-063 a refused way in or out', () => {
     expect(idsAt(world, FREE)).toEqual(ids.slice(0, -1));
   });
 
-  it('REQ-RT-063 a second return has no visit and takes no other rock', () => {
+  it('REQ-RT-063 a second return has no visit and takes no other boulder', () => {
     const { world, ids, top, mined } = minedCave(5);
     const { inside, run } = goInside(world, top, mined.progress);
     const exit = exitOf(run.world);
@@ -233,7 +236,7 @@ describe('REQ-RT-065 a departure that is no successful return', () => {
     return { ...cave, ...goInside(cave.world, cave.top, cave.mined.progress) };
   };
 
-  it('REQ-RT-065 a death closes the cave and keeps the rock', () => {
+  it('REQ-RT-065 a death closes the cave and keeps the boulder', () => {
     const { world, ids, run } = visited();
 
     const events = closeDelveAt(run.progress, run.world.map.id, run.now, 'DEATH');
@@ -242,7 +245,7 @@ describe('REQ-RT-065 a departure that is no successful return', () => {
     expect(idsAt(world, FREE)).toEqual(ids);
   });
 
-  it('REQ-RT-065 a lost level frees the cave and keeps the rock', () => {
+  it('REQ-RT-065 a lost level frees the cave and keeps the boulder', () => {
     const { world, ids, top, run } = visited();
 
     const { progress } = recoverLostLevel(
@@ -257,7 +260,7 @@ describe('REQ-RT-065 a departure that is no successful return', () => {
     expect(tokenOnBoard(world.map, top)?.twoSided).toEqual(SINGLE_USE);
   });
 
-  it('REQ-RT-065 a hero who left another way resumes the visit, and its exit takes the rock', () => {
+  it('REQ-RT-065 a hero who left another way resumes the visit, and its exit takes the boulder', () => {
     const { world, ids, top, inside } = visited();
     teleportHero(world, parseCoordinateKey(BESIDE));
     const visitor = {

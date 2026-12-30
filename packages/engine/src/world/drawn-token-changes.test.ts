@@ -8,7 +8,7 @@ import {
   BOARD,
   TREE,
   OTHER_TREE,
-  ROCK,
+  BOULDER,
   CAVE,
   PORTAL,
   FREE,
@@ -45,7 +45,7 @@ afterEach(() => {
 describe('REQ-TF a removed drawn token stays removed', () => {
   it.each([
     { kind: 'tree', cell: TREE },
-    { kind: 'rock', cell: ROCK },
+    { kind: 'boulder', cell: BOULDER },
     { kind: 'cave-entrance', cell: CAVE },
   ])('REQ-TF-041 REQ-TF-053 the $kind is absent after a reload', ({ kind, cell }) => {
     const world = silesia();
@@ -82,17 +82,17 @@ describe('REQ-TF a removed drawn token stays removed', () => {
 describe('REQ-TF a changed drawn token keeps its state', () => {
   it('REQ-TF-042 REQ-TF-054 the save names only the changed fields', () => {
     const world = silesia();
-    setQuantity(world, ROCK, 1);
+    setQuantity(world, BOULDER, 1);
 
     expect(storedBoardOf(world).drawnChanges).toEqual([
       {
         change: 'CHANGED',
-        id: idAt(ROCK),
-        hexobjectKey: 'rock',
+        id: idAt(BOULDER),
+        hexobjectKey: 'boulder',
         state: { quantity: 1 },
       },
     ]);
-    expect(tokenAt(reload(world), ROCK)).toEqual(tokenAt(world, ROCK));
+    expect(tokenAt(reload(world), BOULDER)).toEqual(tokenAt(world, BOULDER));
   });
 
   it('REQ-TF-042 REQ-TF-053 a shared state field of the token is kept in the same record', () => {
@@ -122,9 +122,9 @@ describe('REQ-TF a changed drawn token keeps its state', () => {
 
   it('REQ-TF-043 a state that returns to the drawing leaves no record', () => {
     const world = silesia();
-    setQuantity(world, ROCK, 1);
+    setQuantity(world, BOULDER, 1);
     const again = reload(world);
-    setQuantity(again, ROCK, undefined);
+    setQuantity(again, BOULDER, undefined);
 
     expect(storedBoardOf(again).drawnChanges).toEqual([]);
   });
@@ -170,13 +170,13 @@ describe('REQ-TF-048 a new token on the cell of a removed drawn token', () => {
     const world = silesia();
     remove(world, TREE);
     const placed = croupierOf(world.map).placeNewToken(world.map, parseCoordinateKey(TREE), (id) =>
-      HexObjectFactory.create(id, 'rock'),
+      HexObjectFactory.create(id, 'boulder'),
     );
     expect(placed).toMatchObject({ kind: 'PLACED', token: { id: 'play:t1' } });
 
     const again = reload(reload(world));
 
-    expect(kindsOn(again, TREE)).toEqual(['rock']);
+    expect(kindsOn(again, TREE)).toEqual(['boulder']);
     expect(tokenOnBoard(again.map, 'play:t1')).not.toBeNull();
     expect(contentsOf(again)).toEqual(contentsOf(world));
   });
@@ -197,9 +197,9 @@ describe('REQ-TF-049 damaged changes are refused', () => {
   });
   const counted = changed({ state: { quantity: 2 } });
   const deferral = { ...removal(TREE, 'tree'), change: 'DEFERRED' };
-  const rock = { change: 'CHANGED', id: idAt(ROCK), hexobjectKey: 'rock' };
-  const changedRock = { ...rock, state: { quantity: 1 } };
-  const movedRock = { ...rock, at: FREE };
+  const boulder = { change: 'CHANGED', id: idAt(BOULDER), hexobjectKey: 'boulder' };
+  const changedBoulder = { ...boulder, state: { quantity: 1 } };
+  const movedBoulder = { ...boulder, at: FREE };
 
   it.each([
     { name: 'two equal changes', records: [counted, counted] },
@@ -210,7 +210,7 @@ describe('REQ-TF-049 damaged changes are refused', () => {
     { name: 'an unknown group field', records: [cave({ state: { construction: { side: 1 } } })] },
     { name: 'another group', records: [changed({ state: { construction: { integrity: 1 } } })] },
     { name: 'a new id', records: [changed({ state: { id: 'play:t9' } })] },
-    { name: 'a new kind', records: [changed({ state: { hexobjectKey: 'rock' } })] },
+    { name: 'a new kind', records: [changed({ state: { hexobjectKey: 'boulder' } })] },
     { name: 'a new collision', records: [changed({ state: { collision: 'none' } })] },
     { name: 'a content field', records: [cave({ state: { construction: { lootTableId: 'x' } } })] },
     {
@@ -234,11 +234,11 @@ describe('REQ-TF-049 damaged changes are refused', () => {
     { name: 'another board', records: [{ ...removal(TREE, 'tree'), id: `camp-map:${TREE}` }] },
     { name: 'an id of a played token', records: [{ ...removal(TREE, 'tree'), id: 'play:t1' }] },
     { name: 'a move off the board', records: [changed({ at: '99:99' })] },
-    { name: 'a move onto a changed rock', records: [changed({ at: ROCK }), changedRock] },
-    { name: 'a move onto a moved rock', records: [changed({ at: FREE }), movedRock] },
+    { name: 'a move onto a changed boulder', records: [changed({ at: BOULDER }), changedBoulder] },
+    { name: 'a move onto a moved boulder', records: [changed({ at: FREE }), movedBoulder] },
     { name: 'a deferral and a removal', records: [deferral, removal(TREE, 'tree')] },
     { name: 'a deferral with a state', records: [{ ...deferral, state: { quantity: 2 } }] },
-    { name: 'a deferral of another kind', records: [{ ...deferral, hexobjectKey: 'rock' }] },
+    { name: 'a deferral of another kind', records: [{ ...deferral, hexobjectKey: 'boulder' }] },
     { name: 'a deferral of another board', records: [{ ...deferral, id: `camp-map:${TREE}` }] },
   ])('REQ-TF-049 $name makes a damaged save', ({ records }) => {
     expect(() => opened(savedWith(...records))).toThrow(SaveDocumentInvalidError);
@@ -269,9 +269,9 @@ describe('REQ-TF-050 repeated reloads give the same world', () => {
   it('REQ-TF-050 five cycles keep every token, spend no id and tell no event', () => {
     const world = silesia();
     remove(world, TREE);
-    setQuantity(world, ROCK, 1);
+    setQuantity(world, BOULDER, 1);
     croupierOf(world.map).placeNewToken(world.map, parseCoordinateKey(TREE), (id) =>
-      HexObjectFactory.create(id, 'rock'),
+      HexObjectFactory.create(id, 'boulder'),
     );
     const first = storedBoardOf(world);
 

@@ -44,39 +44,39 @@ const PORTAL = HEXOBJECT_KEYS.HERO_PORTAL_ENDPOINT;
 
 type Fields = Record<string, unknown>;
 
-const rockWith = (fields: Fields) => (id: string) =>
-  ({ ...plain(HexObjectFactory.create(id, 'rock')), ...fields }) as unknown as THexobject;
+const boulderWith = (fields: Fields) => (id: string) =>
+  ({ ...plain(HexObjectFactory.create(id, 'boulder')), ...fields }) as unknown as THexobject;
 const caveWith = (fields: Fields) => (id: string) => {
   const cave = plain(HexObjectFactory.create(id, 'cave-exit'));
   return { ...cave, construction: { ...(cave.construction as object), ...fields } } as never;
 };
 
 const INVALID = [
-  { what: 'a wrong type', create: rockWith({ quantity: 'secret-2' }), reason: 'quantity' },
+  { what: 'a wrong type', create: boulderWith({ quantity: 'secret-2' }), reason: 'quantity' },
   {
     what: 'a wrong type in the group',
     create: caveWith({ integrity: 'secret-3' }),
     reason: 'construction.integrity',
   },
-  { what: 'an unknown field', create: rockWith({ reverse: 'secret-cave' }), reason: 'reverse' },
+  { what: 'an unknown field', create: boulderWith({ reverse: 'secret-cave' }), reason: 'reverse' },
   {
     what: 'an invalid nested state',
-    create: rockWith({ container: { ...chest, status: 'secret-open' } }),
+    create: boulderWith({ container: { ...chest, status: 'secret-open' } }),
     reason: 'container.status',
   },
   {
     what: 'the state of another group',
-    create: rockWith({ creature: { hp: 3 } }),
+    create: boulderWith({ creature: { hp: 3 } }),
     reason: 'creature',
   },
   {
     what: 'the item token of another kind',
-    create: rockWith({ token: testItemToken('hero-1', 'item-1', 'axe') }),
+    create: boulderWith({ token: testItemToken('hero-1', 'item-1', 'axe') }),
     reason: 'the item token differs from the token kind',
   },
   {
     what: 'a changed content property',
-    create: rockWith({ collision: 'none' }),
+    create: boulderWith({ collision: 'none' }),
     reason: 'collision',
   },
   {
@@ -90,14 +90,14 @@ const INVALID = [
   },
   {
     what: 'the removed resource state',
-    create: rockWith({ resource: { amount: 1 } }),
+    create: boulderWith({ resource: { amount: 1 } }),
     reason: 'resource',
   },
 ] as const;
 
 function heldBoard(game: GameBoards = testGame()) {
   const map = testBoard({ width: 3, height: 3 }, game);
-  const held = { ...HexObjectFactory.create(HELD, 'rock'), concealed: true as const };
+  const held = { ...HexObjectFactory.create(HELD, 'boulder'), concealed: true as const };
   expect(game.croupier.placeToken(map, AT, held)).toEqual({ kind: 'PLACED' });
   return { game, map };
 }
@@ -146,9 +146,9 @@ describe('REQ-TF-033 REQ-TF-035 the croupier refuses a new token with an invalid
 
   it('REQ-TF-035 a refused token spends no id and the next one takes it', () => {
     const { game, map } = heldBoard();
-    const refused = game.croupier.placeNewToken(map, AT, rockWith({ quantity: 0 }));
+    const refused = game.croupier.placeNewToken(map, AT, boulderWith({ quantity: 0 }));
 
-    const placed = game.croupier.placeNewToken(map, AT, rockWith({ quantity: 2 }));
+    const placed = game.croupier.placeNewToken(map, AT, boulderWith({ quantity: 2 }));
 
     expect(refused.kind).toBe('REFUSED');
     expect(placed).toMatchObject({ kind: 'PLACED', token: { id: 'play:t1', quantity: 2 } });
@@ -158,7 +158,7 @@ describe('REQ-TF-033 REQ-TF-035 the croupier refuses a new token with an invalid
   it('REQ-TF-037 a taken id and a disabled kind keep their own refusal', () => {
     const { game, map } = heldBoard(productionGame());
 
-    expect(game.croupier.placeToken(map, AT, rockWith({ quantity: 'x' })(HELD))).toEqual({
+    expect(game.croupier.placeToken(map, AT, boulderWith({ quantity: 'x' })(HELD))).toEqual({
       kind: 'REFUSED',
       code: 'TOKEN_ID_TAKEN',
     });
@@ -264,12 +264,12 @@ describe('REQ-TF-037 REQ-TF-038 authored and saved tokens', () => {
     return createServerWorldWithoutHero('silesia', 'origin', 'seed', 'hero-1', NO_GEAR, game);
   };
 
-  it('REQ-TF-037 the trees, rocks and caves of a drawing lie with the overrides of the legend', () => {
+  it('REQ-TF-037 the trees, boulders and caves of a drawing lie with the overrides of the legend', () => {
     const { map } = withTokensLaidOut(silesia(), 'DRAWN');
     const { drawing } = locationRow('silesia');
     const authored = layoutOfDrawing(drawing!, map.id, 'DRAWN').map(({ token }) => token);
 
-    for (const kind of ['tree', 'rock', 'cave-entrance'] as const) {
+    for (const kind of ['tree', 'boulder', 'cave-entrance'] as const) {
       const ofKind = ({ hexobjectKey }: THexobject) => hexobjectKey === kind;
       expect(authored.some(ofKind)).toBe(true);
       expect(tokensOf(map).filter(ofKind)).toEqual(authored.filter(ofKind));
@@ -299,7 +299,7 @@ describe('REQ-TF-037 REQ-TF-038 authored and saved tokens', () => {
   it('REQ-TF-038 an invalid saved token is a damaged save', () => {
     const { game, map } = heldBoard();
     const before = stateOf(game, [map]);
-    const stacks = [{ at: AT, tokens: [rockWith({ quantity: 'secret-2' })('play:t901')] }];
+    const stacks = [{ at: AT, tokens: [boulderWith({ quantity: 'secret-2' })('play:t901')] }];
 
     const load = () =>
       readSaveDocument('srv-placement', () => restoreStacks(map, stacks, refuseMissingCell));

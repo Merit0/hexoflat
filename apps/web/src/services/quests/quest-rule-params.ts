@@ -16,7 +16,7 @@ function gatherWill(action: unknown): number {
     return CONTENT[HEXOBJECT_KEYS.TREE].actions?.[EHexActionType.CUT]?.willCost ?? 0;
   }
   if (action === 'MINE') {
-    return CONTENT[HEXOBJECT_KEYS.ROCK].actions?.[EHexActionType.MINE]?.willCost ?? 0;
+    return CONTENT[HEXOBJECT_KEYS.BOULDER].actions?.[EHexActionType.MINE]?.willCost ?? 0;
   }
   return 0;
 }

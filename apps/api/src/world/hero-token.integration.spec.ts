@@ -142,18 +142,21 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
     };
   }
 
-  it('REQ-RT-039 a placement-v1 document is refused as an unsupported save and stays', async () => {
-    const { userId, heroId } = await newHeroIn(CAMP);
-    const placement = await savedPlacementOf(userId, heroId);
-    const saved = JSON.parse(await placement.read()) as object;
-    const old = JSON.stringify({ ...saved, format: 'placement-v1' });
-    await placement.write(old);
+  it.each(['placement-v1', 'placement-v3'])(
+    'REQ-RT-039 REQ-RT-080 a %s document is refused as an unsupported save and stays',
+    async (format) => {
+      const { userId, heroId } = await newHeroIn(CAMP);
+      const placement = await savedPlacementOf(userId, heroId);
+      const saved = JSON.parse(await placement.read()) as object;
+      const old = JSON.stringify({ ...saved, format });
+      await placement.write(old);
 
-    await expect(world.snapshot(userId, heroId)).rejects.toMatchObject({
-      code: 'SAVE_FORMAT_UNSUPPORTED',
-    });
-    expect(await placement.read()).toBe(old);
-  });
+      await expect(world.snapshot(userId, heroId)).rejects.toMatchObject({
+        code: 'SAVE_FORMAT_UNSUPPORTED',
+      });
+      expect(await placement.read()).toBe(old);
+    },
+  );
 
   it('REQ-TOOL-59 a placement-v2 document is refused as an unsupported save and stays', async () => {
     const { userId, heroId } = await newHeroIn(CAMP);
@@ -162,7 +165,7 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
       format: string;
       boards: Record<string, Record<string, object[]>>;
     };
-    expect(format).toBe('placement-v3');
+    expect(format).toBe('placement-v4');
     const leveled = Object.fromEntries(
       Object.entries(boards).map(([mapId, cells]) => [
         mapId,
@@ -242,7 +245,7 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
       });
 
       const saved = JSON.parse(await placement.read()) as SavedPlacement;
-      expect(saved.format).toBe('placement-v3');
+      expect(saved.format).toBe('placement-v4');
       expect(saved.boards[(hero as Presence).mapId][coordinateKey(target)]).toEqual([
         {
           id: heroId,
@@ -254,22 +257,22 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
       ]);
     });
 
-    it('REQ-TF-012 REQ-TF-020 two rocks keep their own state, id and order in the database', async () => {
+    it('REQ-TF-012 REQ-TF-020 two boulders keep their own state, id and order in the database', async () => {
       const { userId, heroId, hero } = await newHeroIn('silesia');
       const expeditionId = await ensureExpedition(kit.db, userId, heroId);
       const { mapId } = hero as Presence;
       const at = await freeStep(userId, heroId);
       const held = await readStoredWorld(kit.db, expeditionId, mapId);
-      const rockWith = (id: string, state: object, hidden: boolean) => {
-        const rock = HexObjectFactory.create(id, 'rock');
-        Object.assign(rock, state);
-        if (hidden) rock.concealed = true;
-        return rock;
+      const boulderWith = (id: string, state: object, hidden: boolean) => {
+        const boulder = HexObjectFactory.create(id, 'boulder');
+        Object.assign(boulder, state);
+        if (hidden) boulder.concealed = true;
+        return boulder;
       };
-      const lower = rockWith('play:t901', { quantity: 3 }, true);
-      const upper = rockWith('play:t902', { quantity: 9 }, false);
-      for (const rock of [lower, upper])
-        expect(croupierOf(held.map).placeToken(held.map, at, rock)).toEqual({ kind: 'PLACED' });
+      const lower = boulderWith('play:t901', { quantity: 3 }, true);
+      const upper = boulderWith('play:t902', { quantity: 9 }, false);
+      for (const boulder of [lower, upper])
+        expect(croupierOf(held.map).placeToken(held.map, at, boulder)).toEqual({ kind: 'PLACED' });
       const stackIn = async () =>
         (await kit.db.transaction((tx) => readSavedStacks(tx, expeditionId, mapId))).find(
           (stack) => coordinateKey(stack.at) === coordinateKey(at),
@@ -284,7 +287,7 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
       expect(await stackIn()).toEqual(first);
       const { tokens } = (await world.snapshot(userId, heroId)) as Projection;
       expect(tokens.filter(({ id }) => id.startsWith('play:t90'))).toEqual([
-        { id: 'play:t902', kind: 'rock', coordinates: at, face: 'FRONT', options: [] },
+        { id: 'play:t902', kind: 'boulder', coordinates: at, face: 'FRONT', options: [] },
       ]);
     });
 
@@ -295,19 +298,23 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
       const at = await freeStep(userId, heroId);
       const held = await readStoredWorld(kit.db, expeditionId, mapId);
       const croupier = croupierOf(held.map);
-      const rock = HexObjectFactory.create('play:t901', 'rock');
-      expect(croupier.placeToken(held.map, at, rock)).toEqual({ kind: 'PLACED' });
+      const boulder = HexObjectFactory.create('play:t901', 'boulder');
+      expect(croupier.placeToken(held.map, at, boulder)).toEqual({ kind: 'PLACED' });
 
-      croupier.changeTokenState(held.map, rock.id, { ...rock, quantity: 3 });
+      croupier.changeTokenState(held.map, boulder.id, { ...boulder, quantity: 3 });
       expect(() =>
-        croupier.changeTokenState(held.map, rock.id, HexObjectFactory.create(rock.id, 'coins')),
+        croupier.changeTokenState(
+          held.map,
+          boulder.id,
+          HexObjectFactory.create(boulder.id, 'coins'),
+        ),
       ).toThrow(expect.objectContaining({ code: 'TOKEN_STATE_REFUSED' }));
       await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
 
       const again = await readStoredWorld(kit.db, expeditionId, mapId);
-      expect(tokenOnBoard(again.map, rock.id)).toEqual(rock);
-      expect(tokenOnBoard(again.map, rock.id)).toMatchObject({
-        hexobjectKey: 'rock',
+      expect(tokenOnBoard(again.map, boulder.id)).toEqual(boulder);
+      expect(tokenOnBoard(again.map, boulder.id)).toMatchObject({
+        hexobjectKey: 'boulder',
         quantity: 3,
       });
     });
@@ -322,7 +329,7 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
       const serial = croupier.nextTokenSerial;
       const place = (quantity: number) =>
         croupier.placeNewToken(held.map, at, (id) => ({
-          ...HexObjectFactory.create(id, 'rock'),
+          ...HexObjectFactory.create(id, 'boulder'),
           quantity,
         }));
 
@@ -333,7 +340,7 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
       });
       expect(croupier.nextTokenSerial).toBe(serial);
       const placed = place(3);
-      if (placed.kind === 'REFUSED') throw new Error('the rock was refused');
+      if (placed.kind === 'REFUSED') throw new Error('the boulder was refused');
       await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
 
       const again = await readStoredWorld(kit.db, expeditionId, mapId);

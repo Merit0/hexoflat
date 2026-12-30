@@ -8,11 +8,11 @@ export const SILESIA_NORTH_BOARD = {
   legend: {
     A: { hexobjectKey: 'tree' },
     K: { hexobjectKey: 'mountain' },
-    O: { hexobjectKey: 'heaven-portal', replacement: 'rock' },
-    R: { hexobjectKey: 'rock' },
+    O: { hexobjectKey: 'heaven-portal', replacement: 'boulder' },
+    R: { hexobjectKey: 'boulder' },
     V: {
       hexobjectKey: 'cave-entrance',
-      replacement: 'rock',
+      replacement: 'boulder',
       overrides: { delveProfileId: 'silesia-cave-west' },
     },
   },

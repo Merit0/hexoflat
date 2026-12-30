@@ -48,8 +48,8 @@ it('REQ-HOVER-001 a door shows its icon, group, colour and seal', () => {
   });
 });
 
-it('REQ-HOVER-001 REQ-RT-046 a rock shows its icon, group, colour and no amount', () => {
-  const card = tokenCardOf('rock', TEXTS);
+it('REQ-HOVER-001 REQ-RT-046 a boulder shows its icon, group, colour and no amount', () => {
+  const card = tokenCardOf('boulder', TEXTS);
 
   expect(card).toMatchObject({
     icon: 'rock',
@@ -103,6 +103,6 @@ it.each([
   expect(tokenCardOf(kind, TEXTS).actions).toEqual([{ id: 'ENTER', label: 'Enter', will }]);
 });
 
-it.each(['tree', 'rock'])('REQ-HOVER-003 %s has no action', (kind) => {
+it.each(['tree', 'boulder'])('REQ-HOVER-003 %s has no action', (kind) => {
   expect(tokenCardOf(kind, TEXTS).actions).toEqual([]);
 });

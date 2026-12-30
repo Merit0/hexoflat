@@ -57,7 +57,7 @@ const inventoryDefinition: IAggregateDefinition<InventoryState> = {
 
 const progressDefinition: IAggregateDefinition<ProgressState> = {
   kind: 'progress',
-  schemaVersion: 22,
+  schemaVersion: 23,
   schema: progressStateSchema,
   createInitial: ({ heroId }) => emptyProgressState(heroId),
   project: projectProgress,

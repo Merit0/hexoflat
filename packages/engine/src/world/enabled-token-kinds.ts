@@ -7,7 +7,10 @@ export const PORTAL_KINDS: readonly THexobjectKey[] = [
   HEXOBJECT_KEYS.HEAVEN_PORTAL,
 ];
 
-export const RESOURCE_KINDS: readonly THexobjectKey[] = [HEXOBJECT_KEYS.TREE, HEXOBJECT_KEYS.ROCK];
+export const RESOURCE_KINDS: readonly THexobjectKey[] = [
+  HEXOBJECT_KEYS.TREE,
+  HEXOBJECT_KEYS.BOULDER,
+];
 
 export const CAMP_OBJECT_KINDS: readonly THexobjectKey[] = [HEXOBJECT_KEYS.STASH_CHEST];
 

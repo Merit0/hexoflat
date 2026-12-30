@@ -122,7 +122,7 @@ describe('quest log: ACCEPT', () => {
 describe('quest log: progress', () => {
   it('REQ-QB-003: only a matching event of an active quest counts', () => {
     const active = take(progressWith(0), 'woodcutter');
-    const mine = event('RESOURCE_HARVESTED', { action: 'MINE', hexobjectKey: 'rock' });
+    const mine = event('RESOURCE_HARVESTED', { action: 'MINE', hexobjectKey: 'boulder' });
     const otherType = event('HALL_ANSWERED', { correct: true });
     expect(applyQuestEvents(active, [mine, otherType], QUESTS).progress).toBe(active);
     const after = applyQuestEvents(active, [chop, chop], QUESTS).progress;

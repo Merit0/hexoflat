@@ -9,13 +9,13 @@ import { backFaceFailures } from '../content/validate-two-sided';
 import { EHexActionType, type ToolAction } from '../enums/hex-action-type';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
 import * as outcomes from '../world/back-outcome';
-import { COIN_ROCK, HOLLOW_ROCK, TEST_POOLS } from '../world/back-pool-test-setup';
+import { COIN_BOULDER, HOLLOW_BOULDER, TEST_POOLS } from '../world/back-pool-test-setup';
 import { FREE, idsAt, played, put } from '../world/drawn-token-test-setup';
 import type * as EnabledTokenKinds from '../world/enabled-token-kinds';
 import { croupierOf } from '../world/game-boards';
 import { tokenOnBoard } from '../world/token-commands';
 import { stateOf } from './back-face-test-setup';
-import { CAVE_ROCK, PINE } from './harvest-content-test-setup';
+import { CAVE_BOULDER, PINE } from './harvest-content-test-setup';
 import { after, applied, expectRefused, pile } from './harvest-play-test-setup';
 import { harvest, toolRun } from './harvest-test-setup';
 
@@ -37,8 +37,8 @@ const { CUT, MINE } = EHexActionType;
 
 describe('REQ-RT-012 REQ-RT-013 a harvest happens once and whole', () => {
   it.each([
-    ['a turned rock', COIN_ROCK, 'INVALID_ACTION'],
-    ['a removed rock', HOLLOW_ROCK, 'HIDDEN'],
+    ['a turned boulder', COIN_BOULDER, 'INVALID_ACTION'],
+    ['a removed boulder', HOLLOW_BOULDER, 'HIDDEN'],
   ] as const)('REQ-RT-012 a stale command on %s changes nothing', (_title, kind, code) => {
     const { world, ids } = pile(kind, 3);
     const { run, pickaxe } = toolRun(world);
@@ -48,7 +48,7 @@ describe('REQ-RT-012 REQ-RT-013 a harvest happens once and whole', () => {
   });
 
   it('REQ-RT-013 a draw that fails after the payment check changes nothing', () => {
-    const { world, ids } = pile(COIN_ROCK, 2);
+    const { world, ids } = pile(COIN_BOULDER, 2);
     const { run, pickaxe } = toolRun(world);
     const before = stateOf(run);
     const draw = vi.spyOn(TEST_POOLS['coins-only'].entries, 'map').mockImplementation(() => {
@@ -60,7 +60,7 @@ describe('REQ-RT-012 REQ-RT-013 a harvest happens once and whole', () => {
   });
 
   it('REQ-RT-013 a state that the Croupier refuses changes nothing', () => {
-    const { world, ids } = pile(HOLLOW_ROCK, 2);
+    const { world, ids } = pile(HOLLOW_BOULDER, 2);
     const { run, pickaxe } = toolRun(world);
     const before = stateOf(run);
     const change = vi.spyOn(croupierOf(world.map), 'changeTokenState').mockImplementation(() => {
@@ -96,10 +96,10 @@ describe('REQ-RT-007 REQ-RT-017 only the outcomes of the pool', () => {
       .sort();
 
   it.each([
-    ['one collectible', COIN_ROCK, MINE],
-    ['no EMPTY', CAVE_ROCK, MINE],
-    ['only EMPTY', HOLLOW_ROCK, MINE],
-    ['items, an entrance and EMPTY', 'rock', MINE],
+    ['one collectible', COIN_BOULDER, MINE],
+    ['no EMPTY', CAVE_BOULDER, MINE],
+    ['only EMPTY', HOLLOW_BOULDER, MINE],
+    ['items, an entrance and EMPTY', 'boulder', MINE],
   ] as const)('REQ-RT-017 a pool with %s gives all it declares and no more', (_t, kind, action) => {
     expect(harvestedOutcomes(kind, action, 60)).toEqual(declared(kind));
   });
@@ -108,21 +108,21 @@ describe('REQ-RT-007 REQ-RT-017 only the outcomes of the pool', () => {
 describe('REQ-RT-016 REQ-RT-020 a new resource is content', () => {
   it('REQ-RT-016 the test kinds pass the content check and two kinds share one pool', () => {
     expect(backFaceFailures(CONTENT)).toEqual([]);
-    expect(CONTENT[PINE].twoSided).toEqual(CONTENT[COIN_ROCK].twoSided);
+    expect(CONTENT[PINE].twoSided).toEqual(CONTENT[COIN_BOULDER].twoSided);
   });
 
   it('REQ-RT-020 the harvest code names no token kind and no tool', () => {
     for (const file of ['./harvest-token.ts', './analyse-interaction.ts', './interact.ts'])
       expect(readFileSync(new URL(file, import.meta.url), 'utf8')).not.toMatch(
-        /HEXOBJECT_KEYS|rock|tree|coins|cave|pickaxe|\baxe|yields|regrow|amount/i,
+        /HEXOBJECT_KEYS|boulder|tree|coins|cave|pickaxe|\baxe|yields|regrow|amount/i,
       );
   });
 
-  it('REQ-RT-016 a played id is new for each rock', () => {
-    const { world, ids } = pile(HOLLOW_ROCK);
+  it('REQ-RT-016 a played id is new for each boulder', () => {
+    const { world, ids } = pile(HOLLOW_BOULDER);
     const { run, pickaxe } = toolRun(world);
     harvest(run, pickaxe, ids[0], MINE);
-    put(world, FREE, HOLLOW_ROCK);
+    put(world, FREE, HOLLOW_BOULDER);
     expect([ids, idsAt(world, FREE)]).toEqual([played(1), played(2)]);
   });
 });

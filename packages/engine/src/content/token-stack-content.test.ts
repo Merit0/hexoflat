@@ -25,24 +25,24 @@ const BAD_COUNTS = [
   '5',
 ];
 
-const withRocks = (entry: Partial<LegendEntry>): StaticBoardDrawing => ({
+const withBoulders = (entry: Partial<LegendEntry>): StaticBoardDrawing => ({
   ...SILESIA_BOARD,
-  legend: { ...SILESIA_BOARD.legend, R: { hexobjectKey: 'rock', ...entry } },
+  legend: { ...SILESIA_BOARD.legend, R: { hexobjectKey: 'boulder', ...entry } },
 });
 const accepts = (entry: unknown) => LegendEntrySchema.safeParse(entry).success;
 
 describe('REQ-TF-066 REQ-TF-067 a token definition declares its stack', () => {
-  const declared = (stack: unknown, key: 'rock' | 'chest' | 'hero' = 'rock') =>
+  const declared = (stack: unknown, key: 'boulder' | 'chest' | 'hero' = 'boulder') =>
     ContentDefinitionSchema.safeParse({ ...CONTENT[key], stack }).success;
 
-  it('REQ-TF-066 only the rock of the shipped content stacks, up to five', () => {
+  it('REQ-TF-066 only the boulder of the shipped content stacks, up to five', () => {
     const stacks = Object.entries(CONTENT).filter(([, { stack }]) => stack);
 
-    expect(stacks.map(([key, { stack }]) => [key, stack])).toEqual([['rock', { max: 5 }]]);
+    expect(stacks.map(([key, { stack }]) => [key, stack])).toEqual([['boulder', { max: 5 }]]);
   });
 
   it('REQ-TF-066 a token holds no copy of the declaration', () => {
-    expect(HexObjectFactory.create('play:t1', 'rock')).not.toHaveProperty('stack');
+    expect(HexObjectFactory.create('play:t1', 'boulder')).not.toHaveProperty('stack');
   });
 
   it.each(BAD_COUNTS)('REQ-TF-067 the maximum %s is refused', (max) => {
@@ -61,11 +61,11 @@ describe('REQ-TF-066 REQ-TF-067 a token definition declares its stack', () => {
 
 describe('REQ-TF-067 a drawing declares the instances of a cell', () => {
   it.each(BAD_COUNTS)('REQ-TF-067 %s instances are refused', (instances) => {
-    expect(accepts({ hexobjectKey: 'rock', instances })).toBe(false);
+    expect(accepts({ hexobjectKey: 'boulder', instances })).toBe(false);
   });
 
   it('REQ-TF-067 the count stays within the stack of the token', () => {
-    expect([1, 5, 6].map((instances) => accepts({ hexobjectKey: 'rock', instances }))).toEqual([
+    expect([1, 5, 6].map((instances) => accepts({ hexobjectKey: 'boulder', instances }))).toEqual([
       true,
       true,
       false,
@@ -77,19 +77,19 @@ describe('REQ-TF-067 a drawing declares the instances of a cell', () => {
   });
 
   it('REQ-TF-067 the replacement must hold the same count', () => {
-    expect(accepts({ hexobjectKey: 'rock', replacement: 'tree', instances: 2 })).toBe(false);
-    expect(accepts({ hexobjectKey: 'camping-entrance', replacement: 'rock', instances: 2 })).toBe(
-      false,
-    );
-    expect(accepts({ hexobjectKey: 'camping-entrance', replacement: 'rock' })).toBe(true);
+    expect(accepts({ hexobjectKey: 'boulder', replacement: 'tree', instances: 2 })).toBe(false);
+    expect(
+      accepts({ hexobjectKey: 'camping-entrance', replacement: 'boulder', instances: 2 }),
+    ).toBe(false);
+    expect(accepts({ hexobjectKey: 'camping-entrance', replacement: 'boulder' })).toBe(true);
   });
 
-  it('REQ-TF-067 the content load names the drawing with a sixth rock', () => {
-    expect(() => assertDrawingSchemas([withRocks({ instances: 5 })])).not.toThrow();
-    expect(() => assertDrawingSchemas([withRocks({ instances: 6 })])).toThrow(
-      /silesia[^]*6 instances of .*rock.* exceed its stack of 5/,
+  it('REQ-TF-067 the content load names the drawing with a sixth boulder', () => {
+    expect(() => assertDrawingSchemas([withBoulders({ instances: 5 })])).not.toThrow();
+    expect(() => assertDrawingSchemas([withBoulders({ instances: 6 })])).toThrow(
+      /silesia[^]*6 instances of .*boulder.* exceed its stack of 5/,
     );
-    expect(validateStaticBoardForSave(withRocks({ instances: 6 }))).toMatchObject({ ok: false });
+    expect(validateStaticBoardForSave(withBoulders({ instances: 6 }))).toMatchObject({ ok: false });
   });
 
   it.each(STATIC_DRAWINGS)('REQ-TF-067 the shipped drawing $id has no stack', (drawing) => {
@@ -100,16 +100,16 @@ describe('REQ-TF-067 a drawing declares the instances of a cell', () => {
 });
 
 describe('REQ-TF-067 the board editor keeps the instances', () => {
-  it('REQ-TF-067 a stack and a single rock have different letters', () => {
-    const legend = { S: { hexobjectKey: 'rock', instances: 5 } };
+  it('REQ-TF-067 a stack and a single boulder have different letters', () => {
+    const legend = { S: { hexobjectKey: 'boulder', instances: 5 } };
 
-    expect(findOrAllocateLegendLetter(legend, { hexobjectKey: 'rock' })).not.toBe('S');
-    expect(findOrAllocateLegendLetter(legend, { hexobjectKey: 'rock', instances: 5 })).toBe('S');
+    expect(findOrAllocateLegendLetter(legend, { hexobjectKey: 'boulder' })).not.toBe('S');
+    expect(findOrAllocateLegendLetter(legend, { hexobjectKey: 'boulder', instances: 5 })).toBe('S');
     expect(
       findOrAllocateLegendLetter(
-        { R: { hexobjectKey: 'rock' } },
+        { R: { hexobjectKey: 'boulder' } },
         {
-          hexobjectKey: 'rock',
+          hexobjectKey: 'boulder',
           instances: 1,
         },
       ),
@@ -117,12 +117,14 @@ describe('REQ-TF-067 the board editor keeps the instances', () => {
   });
 
   it('REQ-TF-067 the written file and the object list name every instance', () => {
-    const drawing = withRocks({ instances: 5 });
-    const rocks = listBoardObjects(drawing).find(({ hexobjectKey }) => hexobjectKey === 'rock')!;
+    const drawing = withBoulders({ instances: 5 });
+    const boulders = listBoardObjects(drawing).find(
+      ({ hexobjectKey }) => hexobjectKey === 'boulder',
+    )!;
 
     expect(serializeStaticBoardDrawing(drawing)).toContain(
-      "R: { hexobjectKey: 'rock', instances: 5 }",
+      "R: { hexobjectKey: 'boulder', instances: 5 }",
     );
-    expect(rocks.count).toBe(rocks.cellKeys.length * 5);
+    expect(boulders.count).toBe(boulders.cellKeys.length * 5);
   });
 });

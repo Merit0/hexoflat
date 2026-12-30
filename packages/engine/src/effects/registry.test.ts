@@ -64,7 +64,7 @@ describe('REQ-DELVE-016 board effects registry', () => {
   });
 
   it('APPLY_EFFECTS is internal and validates the whole batch before applying changes', () => {
-    const { tile, state } = fixture(HEXOBJECT_KEYS.ROCK);
+    const { tile, state } = fixture(HEXOBJECT_KEYS.BOULDER);
     expect(HEX_ENGINE_COMMAND_SCHEMAS).not.toHaveProperty('APPLY_EFFECTS');
     expect(PLAYER_COMMAND_SCHEMAS).not.toHaveProperty('APPLY_EFFECTS');
     const batch = command(
@@ -73,11 +73,11 @@ describe('REQ-DELVE-016 board effects registry', () => {
     );
     expect(ApplyEffectsCommandSchema.safeParse(batch).success).toBe(false);
     expect(() => applyEffectsCommand(state, batch)).toThrow();
-    expect(tokenOn(state.map, tile)?.hexobjectKey).toBe(HEXOBJECT_KEYS.ROCK);
+    expect(tokenOn(state.map, tile)?.hexobjectKey).toBe(HEXOBJECT_KEYS.BOULDER);
   });
 
   it('reveal-object plans a pure change and replaces the cover when applied', () => {
-    const { tile, state } = fixture(HEXOBJECT_KEYS.ROCK);
+    const { tile, state } = fixture(HEXOBJECT_KEYS.BOULDER);
     const descent = HexObjectFactory.create(
       fixtureTokenId(HEXOBJECT_KEYS.DELVE_DESCENT, target),
       HEXOBJECT_KEYS.DELVE_DESCENT,
@@ -89,7 +89,7 @@ describe('REQ-DELVE-016 board effects registry', () => {
       applied('reveal-object'),
     ]);
     expect(concealedTokenOn(state.map, tile)).toBe(descent);
-    expect(tokenOn(state.map, tile)?.hexobjectKey).toBe(HEXOBJECT_KEYS.ROCK);
+    expect(tokenOn(state.map, tile)?.hexobjectKey).toBe(HEXOBJECT_KEYS.BOULDER);
     expect(applyEffectsCommand(state, command(effect)).events).toEqual([applied('reveal-object')]);
     expect(tokenOn(state.map, tile)).toBe(descent);
     expect(concealedTokenOn(state.map, tile)).toBeNull();
@@ -97,7 +97,7 @@ describe('REQ-DELVE-016 board effects registry', () => {
   });
 
   it('remove-object clears the target, including any hidden object and cover, only once', () => {
-    const { tile, state } = fixture(HEXOBJECT_KEYS.ROCK);
+    const { tile, state } = fixture(HEXOBJECT_KEYS.BOULDER);
     coverWithDescent(state.map, tile);
     const effect = { effectId: 'remove-object', target } as const;
     expect(applyEffectsCommand(state, command(effect, effect)).events).toEqual([
@@ -108,7 +108,7 @@ describe('REQ-DELVE-016 board effects registry', () => {
   });
 
   it('unlock changes the construction lock without uncovering the object', () => {
-    const { tile, state } = fixture(HEXOBJECT_KEYS.ROCK);
+    const { tile, state } = fixture(HEXOBJECT_KEYS.BOULDER);
     const descent = HexObjectFactory.create(
       fixtureTokenId(HEXOBJECT_KEYS.DELVE_DESCENT, target),
       HEXOBJECT_KEYS.DELVE_DESCENT,
@@ -122,6 +122,6 @@ describe('REQ-DELVE-016 board effects registry', () => {
     expect(concealedTokenOn(state.map, tile)).toMatchObject({
       construction: { isLocked: false },
     });
-    expect(tokenOn(state.map, tile)?.hexobjectKey).toBe(HEXOBJECT_KEYS.ROCK);
+    expect(tokenOn(state.map, tile)?.hexobjectKey).toBe(HEXOBJECT_KEYS.BOULDER);
   });
 });

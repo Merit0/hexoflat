@@ -3,9 +3,9 @@ import { contentWithPools, kindsWithPools } from '../world/back-pool-test-setup'
 
 export const PINE = 'test-pine' as THexobjectKey;
 export const HOLLOW_TREE = 'test-hollow-tree' as THexobjectKey;
-export const CAVE_ROCK = 'test-cave-rock' as THexobjectKey;
-export const PLAIN_ROCK = 'test-plain-rock' as THexobjectKey;
-const HARVEST_KINDS = [PINE, HOLLOW_TREE, CAVE_ROCK, PLAIN_ROCK] as const;
+export const CAVE_BOULDER = 'test-cave-boulder' as THexobjectKey;
+export const PLAIN_BOULDER = 'test-plain-boulder' as THexobjectKey;
+const HARVEST_KINDS = [PINE, HOLLOW_TREE, CAVE_BOULDER, PLAIN_BOULDER] as const;
 
 const pool = (poolId: string) => ({ back: { type: 'POOL', poolId } });
 
@@ -13,14 +13,14 @@ export function contentWithHarvest<T extends Parameters<typeof contentWithPools>
   original: T,
 ): T {
   const content = contentWithPools(original);
-  const { tree, rock } = original;
+  const { tree, boulder } = original;
   const stack = { max: 5 };
   return {
     ...content,
     [PINE]: { ...tree, hexobjectKey: PINE, twoSided: pool('coins-only') },
     [HOLLOW_TREE]: { ...tree, hexobjectKey: HOLLOW_TREE, twoSided: pool('nothing') },
-    [CAVE_ROCK]: { ...rock, stack, hexobjectKey: CAVE_ROCK, twoSided: pool('caves') },
-    [PLAIN_ROCK]: { ...rock, stack, hexobjectKey: PLAIN_ROCK, twoSided: undefined },
+    [CAVE_BOULDER]: { ...boulder, stack, hexobjectKey: CAVE_BOULDER, twoSided: pool('caves') },
+    [PLAIN_BOULDER]: { ...boulder, stack, hexobjectKey: PLAIN_BOULDER, twoSided: undefined },
   };
 }
 

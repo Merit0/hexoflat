@@ -24,13 +24,13 @@ const CROUPIER: VersionedDocument<z.infer<typeof croupierSchema>> = {
   schema: croupierSchema,
 };
 const placementSchema = z.strictObject({
-  format: z.literal('placement-v3'),
+  format: z.literal('placement-v4'),
   boards: z.record(mapIdSchema, z.record(cellKeySchema, z.array(savedTokenSchema).min(1))),
 });
 type PlacementDocument = z.infer<typeof placementSchema>;
 const PLACEMENT: VersionedDocument<PlacementDocument> = {
   key: 'srv-placement',
-  format: 'placement-v3',
+  format: 'placement-v4',
   schema: placementSchema,
 };
 

@@ -12,14 +12,14 @@ import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { parseCoordinateKey } from '../utils/hex-utils';
 import { activeBehaviorOf } from './active-behavior';
 import { drawOutcome, outcomeOf } from './back-outcome';
-import { COIN_ROCK, EMPTY, HOLLOW_ROCK, shows, TEST_POOLS } from './back-pool-test-setup';
+import { COIN_BOULDER, EMPTY, HOLLOW_BOULDER, shows, TEST_POOLS } from './back-pool-test-setup';
 import { FREE, idAt, idsAt, played, put, silesia, slots, TREE } from './drawn-token-test-setup';
 import type * as EnabledTokenKinds from './enabled-token-kinds';
 import { croupierOf } from './game-boards';
-import { drawnAsBefore, drawRocks } from './redraw-test-setup';
+import { drawnAsBefore, drawBoulders } from './redraw-test-setup';
 import { tokenOnBoard } from './token-commands';
 import { flipToken } from './token-flip';
-import { BOULDER, EGG, TWO_WAY_GATE } from './two-sided-test-setup';
+import { CAIRN, EGG, TWO_WAY_GATE } from './two-sided-test-setup';
 
 import {
   token,
@@ -52,7 +52,7 @@ vi.mock('../registry/location-key', async (importOriginal) => {
 
 afterEach(drawnAsBefore);
 
-const ROCK = 'rock' as THexobjectKey;
+const BOULDER = 'boulder' as THexobjectKey;
 const [FIRST] = played(1);
 const LAST_POINT = 1 - 2 ** -52;
 const [FLIPPED_BACK, FLIPPED_FRONT] = ['BACK', 'FRONT'].map((face) => ({ kind: 'FLIPPED', face }));
@@ -90,18 +90,22 @@ describe('REQ-TS-044 the draw from a pool', () => {
   });
 
   it.each([
-    [COIN_ROCK, shows('coins')],
-    [HOLLOW_ROCK, EMPTY],
+    [COIN_BOULDER, shows('coins')],
+    [HOLLOW_BOULDER, EMPTY],
   ])('REQ-TS-044 a pool of one entry gives it to every %s', (kind, outcome) => {
     for (const id of played(1, 2, 3)) expect(outcomeOf(token(kind, id), 'seed')).toEqual(outcome);
   });
 });
 
 describe('REQ-TS-035 REQ-TS-043 the content of a pool', () => {
-  const { rock, coins } = CONTENT;
+  const { boulder, coins } = CONTENT;
   const pools = (raw: unknown) => ({ stones: raw }) as BackPools.TBackPools;
-  const front = { ...rock, twoSided: { back: { type: 'POOL', poolId: 'stones' } } };
-  const codesOf = (raw: unknown, kinds: object = { rock: front, coins }, enabled: string[] = []) =>
+  const front = { ...boulder, twoSided: { back: { type: 'POOL', poolId: 'stones' } } };
+  const codesOf = (
+    raw: unknown,
+    kinds: object = { boulder: front, coins },
+    enabled: string[] = [],
+  ) =>
     backFaceFailures(kinds as TContentCatalogue, new Set(enabled), pools(raw)).map(
       (failure) => failure.split(':')[0],
     );
@@ -112,18 +116,18 @@ describe('REQ-TS-035 REQ-TS-043 the content of a pool', () => {
   it('REQ-TS-035 REQ-TS-052 the test pools pass, two of them shared and one for no resource', () => {
     expect(backFaceFailures()).toEqual([]);
     const poolOf = (kind: THexobjectKey) => CONTENT[kind].twoSided?.back;
-    expect(poolOf(EGG)).toEqual(poolOf(BOULDER));
-    expect([CONTENT[EGG].groupType, CONTENT[BOULDER].groupType]).toEqual(['loot', 'resource']);
+    expect(poolOf(EGG)).toEqual(poolOf(CAIRN));
+    expect([CONTENT[EGG].groupType, CONTENT[CAIRN].groupType]).toEqual(['loot', 'resource']);
   });
 
-  it('REQ-TS-053 REQ-RT-027 REQ-RT-028 shipped content has the pools of the tree and the rock', async () => {
+  it('REQ-TS-053 REQ-RT-027 REQ-RT-028 shipped content has the pools of the tree and the boulder', async () => {
     const shipped = await vi.importActual<typeof BackPools>('../content/back-pools.content');
-    expect(Object.keys(shipped.BACK_POOLS)).toEqual(['tree', 'rock']);
+    expect(Object.keys(shipped.BACK_POOLS)).toEqual(['tree', 'boulder']);
   });
 
   it('REQ-TS-035 a kind names one back or one pool', () => {
     const declares = (back: unknown) =>
-      ContentDefinitionSchema.safeParse({ ...rock, twoSided: { back } }).success;
+      ContentDefinitionSchema.safeParse({ ...boulder, twoSided: { back } }).success;
     expect(declares({ type: 'POOL', poolId: 'stones' })).toBe(true);
     for (const back of [
       { type: 'POOL' },
@@ -137,8 +141,8 @@ describe('REQ-TS-035 REQ-TS-043 the content of a pool', () => {
 
   it('REQ-TS-043 an unknown pool is refused', () => {
     expect(
-      backFaceFailures({ rock: front } as unknown as TContentCatalogue, new Set(), {}),
-    ).toEqual(['BACK_UNKNOWN_POOL: [rock] names no pool "stones"']);
+      backFaceFailures({ boulder: front } as unknown as TContentCatalogue, new Set(), {}),
+    ).toEqual(['BACK_UNKNOWN_POOL: [boulder] names no pool "stones"']);
   });
 
   it.each([
@@ -162,17 +166,17 @@ describe('REQ-TS-035 REQ-TS-043 the content of a pool', () => {
   });
 
   it('REQ-TS-043 each kind of the pool obeys the rules of a fixed back', () => {
-    const entries = [one(1).entries[0], one(1, shows('rock')).entries[0]];
+    const entries = [one(1).entries[0], one(1, shows('boulder')).entries[0]];
     expect(codesOf({ entries })).toEqual(['BACK_IS_ITSELF']);
-    const ring = { rock: front, coins: { ...coins, twoSided: front.twoSided } };
+    const ring = { boulder: front, coins: { ...coins, twoSided: front.twoSided } };
     expect(codesOf(one(1), ring)).toEqual(['BACK_IS_TWO_SIDED', 'BACK_IS_ITSELF']);
-    expect(codesOf(one(1), { rock: front })).toEqual(['BACK_UNKNOWN_KIND']);
-    expect(codesOf(one(1), undefined, ['rock'])).toEqual(['BACK_DISABLED']);
-    expect(codesOf(one(1), undefined, ['rock', 'coins'])).toEqual([]);
-    expect(codesOf(one(1), { rock: { ...front, collision: 'none' }, coins })).toEqual([
+    expect(codesOf(one(1), { boulder: front })).toEqual(['BACK_UNKNOWN_KIND']);
+    expect(codesOf(one(1), undefined, ['boulder'])).toEqual(['BACK_DISABLED']);
+    expect(codesOf(one(1), undefined, ['boulder', 'coins'])).toEqual([]);
+    expect(codesOf(one(1), { boulder: { ...front, collision: 'none' }, coins })).toEqual([
       'BACK_BLOCKS_OPEN_FRONT',
     ]);
-    expect(codesOf(one(1), { rock: front, coins: { ...coins, actions: undefined } })).toEqual([
+    expect(codesOf(one(1), { boulder: front, coins: { ...coins, actions: undefined } })).toEqual([
       'BACK_HAS_NO_ACTION',
     ]);
   });
@@ -185,7 +189,7 @@ describe('REQ-TS-035 REQ-TS-043 the content of a pool', () => {
     const wider = { ...TEST_POOLS, trinkets: { entries } };
     expect(backFaceFailures(CONTENT, new Set(), wider)).toEqual([]);
 
-    const held = token(BOULDER);
+    const held = token(CAIRN);
     const twoSided = {
       activeFace: 'BACK' as const,
       outcome: drawOutcome(wider.trinkets, () => LAST_POINT),
@@ -195,62 +199,62 @@ describe('REQ-TS-035 REQ-TS-043 the content of a pool', () => {
 });
 
 describe('REQ-TS-038 REQ-TS-039 each physical token has its own outcome', () => {
-  it('REQ-TS-038 five drawn rocks of one cell keep five independent outcomes', () => {
-    drawRocks(5);
+  it('REQ-TS-038 five drawn boulders of one cell keep five independent outcomes', () => {
+    drawBoulders(5);
     const world = silesia();
-    const rocks = slots(0, 1, 2, 3, 4);
-    const outcomes = outcomesIn(world, rocks);
-    expect(idsAt(world, FREE)).toEqual(rocks);
+    const boulders = slots(0, 1, 2, 3, 4);
+    const outcomes = outcomesIn(world, boulders);
+    expect(idsAt(world, FREE)).toEqual(boulders);
     expect(new Set(outcomes.map((outcome) => JSON.stringify(outcome))).size).toBeGreaterThan(1);
-    expect(rocks.map((id) => sidesOf(world, id))).toEqual(
-      rocks.map(() => ({ activeFace: 'FRONT' })),
+    expect(boulders.map((id) => sidesOf(world, id))).toEqual(
+      boulders.map(() => ({ activeFace: 'FRONT' })),
     );
 
     for (const depth of [4, 3, 2, 1, 0]) {
-      const top = rocks[depth];
+      const top = boulders[depth];
       expect(flip(world, top)).toEqual(FLIPPED_BACK);
       expect(sidesOf(world, top)).toMatchObject({
         activeFace: 'BACK',
         outcome: outcomes[depth],
       });
       croupierOf(world.map).removeToken(world.map, top);
-      expect(outcomesIn(world, rocks.slice(0, depth))).toEqual(outcomes.slice(0, depth));
+      expect(outcomesIn(world, boulders.slice(0, depth))).toEqual(outcomes.slice(0, depth));
     }
   });
 
   it('REQ-TS-039 unrelated play, the cell and the depth do not change an outcome', () => {
-    const calm = withStack(ROCK, 3);
-    const busy = withStack(ROCK, 3);
-    const rocks = played(1, 2, 3);
+    const calm = withStack(BOULDER, 3);
+    const busy = withStack(BOULDER, 3);
+    const boulders = played(1, 2, 3);
     flip(busy, idAt(TREE));
-    put(busy, '5:8', HOLLOW_ROCK, 2);
+    put(busy, '5:8', HOLLOW_BOULDER, 2);
     flip(busy, 'play:t5');
-    croupierOf(busy.map).moveToken(busy.map, rocks[0], parseCoordinateKey('5:9'));
+    croupierOf(busy.map).moveToken(busy.map, boulders[0], parseCoordinateKey('5:9'));
 
-    expect(outcomesIn(busy, rocks)).toEqual(outcomesIn(calm, rocks));
+    expect(outcomesIn(busy, boulders)).toEqual(outcomesIn(calm, boulders));
   });
 
   it('REQ-TS-039 the outcome needs the secret of the world, not the id alone', () => {
     const ids = Array.from({ length: 40 }, (_, index) => `play:t${index + 1}`);
-    const drawnWith = (seed: string) => ids.map((id) => outcomeOf(token('rock', id), seed));
+    const drawnWith = (seed: string) => ids.map((id) => outcomeOf(token('boulder', id), seed));
 
     expect(drawnWith('seed-a')).toEqual(drawnWith('seed-a'));
     expect(drawnWith('seed-a')).not.toEqual(drawnWith('seed-b'));
   });
 
-  it('REQ-TS-040 a new rock on the same cell takes no stored outcome', () => {
-    const world = withStack(ROCK);
+  it('REQ-TS-040 a new boulder on the same cell takes no stored outcome', () => {
+    const world = withStack(BOULDER);
     flip(world, FIRST);
     croupierOf(world.map).removeToken(world.map, FIRST);
 
-    put(world, FREE, ROCK);
+    put(world, FREE, BOULDER);
 
     expect(idsAt(world, FREE)).toEqual(['play:t2']);
     expect(sidesOf(world, 'play:t2')).toEqual({ activeFace: 'FRONT' });
   });
 
   it('REQ-TS-049 two tokens of one kind share no state', () => {
-    const world = withStack(ROCK, 2);
+    const world = withStack(BOULDER, 2);
     const [lower, top] = played(1, 2);
     writeOutcome(world, lower, shows('sword'));
 
@@ -262,7 +266,7 @@ describe('REQ-TS-038 REQ-TS-039 each physical token has its own outcome', () => 
 
 describe('REQ-TS-040 REQ-TS-041 the outcome and the flip are one change', () => {
   it('REQ-TS-040 REQ-TS-051 a query gives the outcome of the later flip and changes nothing', () => {
-    const world = withStack(ROCK);
+    const world = withStack(BOULDER);
     const before = stateOf(world);
     const seen = [outcomeIn(world, FIRST), outcomeIn(world, FIRST)];
     expect(stateOf(world)).toEqual(before);
@@ -277,7 +281,7 @@ describe('REQ-TS-040 REQ-TS-041 the outcome and the flip are one change', () => 
   });
 
   it('REQ-TS-040 later flips keep the outcome, also against the draw of today', () => {
-    const world = withStack(ROCK);
+    const world = withStack(BOULDER);
     const other = [shows('coins'), EMPTY].find(
       (outcome) => JSON.stringify(outcome) !== JSON.stringify(outcomeIn(world, FIRST)),
     )!;
@@ -294,11 +298,11 @@ describe('REQ-TS-040 REQ-TS-041 the outcome and the flip are one change', () => 
   });
 
   it('REQ-TS-041 a refused flip assigns nothing and names no outcome', () => {
-    const world = withStack(ROCK, 2);
+    const world = withStack(BOULDER, 2);
     const [lower, top] = played(1, 2);
     const { map, worldSeed } = world;
     croupierOf(map).placeToken(map, parseCoordinateKey('5:8'), {
-      ...token('rock', 'secret'),
+      ...token('boulder', 'secret'),
       concealed: true,
     });
     const before = stateOf(world);

@@ -26,19 +26,19 @@ export const RESOURCE_CONTENT = {
     twoSided: { back: { type: 'POOL', poolId: 'tree' } },
   },
 
-  [HEXOBJECT_KEYS.ROCK]: {
-    hexobjectKey: HEXOBJECT_KEYS.ROCK,
+  [HEXOBJECT_KEYS.BOULDER]: {
+    hexobjectKey: HEXOBJECT_KEYS.BOULDER,
     dimension: EDimension.EARTH,
     tags: ['resource'],
     groupType: EHexobjectGroup.RESOURCE,
     isInteractable: true,
-    title: 'Rock',
-    subtitle: 'Can be mined',
-    description: 'This is the minable Rock!',
+    title: 'content.boulder.title',
+    subtitle: 'content.boulder.subtitle',
+    description: 'content.boulder.description',
     collision: EHexCollision.SOLID,
-    spritePath: `/hex-assets/hex-resources/${HEXOBJECT_KEYS.ROCK}-token-image.png`,
+    spritePath: '/hex-assets/hex-resources/rock-token-image.png',
     stack: { max: 5 },
-    twoSided: { back: { type: 'POOL', poolId: 'rock' } },
+    twoSided: { back: { type: 'POOL', poolId: 'boulder' } },
     actions: {
       [EHexActionType.MINE]: {
         label: 'Mine',
@@ -59,7 +59,7 @@ export const RESOURCE_CONTENT = {
     subtitle: 'Can be mined through',
     description: 'A rock wall. Mine it away to open a path.',
     collision: EHexCollision.SOLID,
-    spritePath: `/hex-assets/hex-resources/${HEXOBJECT_KEYS.ROCK}-token-image.png`,
+    spritePath: '/hex-assets/hex-resources/rock-token-image.png',
     alwaysVisible: true,
     tileBackground: '/hex-assets/board-hexes/stone-hex.png',
     actions: {

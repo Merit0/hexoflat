@@ -15,7 +15,7 @@ import {
   opened,
   OTHER_TREE,
   reload,
-  ROCK,
+  BOULDER,
   silesia,
   TREE,
   deferral,
@@ -33,7 +33,7 @@ import { testGame } from './game-boards-test-setup';
 import { NO_GEAR } from './hero-sight-test-setup';
 import { deserializeWorldDocument } from './static-board-document';
 import { takeHeroAway, teleportHero } from './hero-presence-test-setup';
-import { drawnAsBefore, drawRocks, redraw } from './redraw-test-setup';
+import { drawnAsBefore, drawBoulders, redraw } from './redraw-test-setup';
 import { SaveDocumentInvalidError } from './save-document-error';
 import type { SavedBoard } from './saved-board';
 import { storedBoardOf } from './saved-board-test-setup';
@@ -53,16 +53,16 @@ afterEach(() => {
 });
 
 describe('REQ-TF-089 a kind that is enabled later', () => {
-  function rockOnTreeCell(): SavedBoard {
+  function boulderOnTreeCell(): SavedBoard {
     const saved = storedBoardOf(silesia());
     drawnKinds.delete('tree');
     const off = opened(saved);
-    put(off, TREE, 'rock');
+    put(off, TREE, 'boulder');
     return storedBoardOf(off);
   }
 
   it('REQ-TF-089 the enabled tree is deferred on a taken cell and laid elsewhere', () => {
-    const savedOff = rockOnTreeCell();
+    const savedOff = boulderOnTreeCell();
     drawnKinds.add('tree');
 
     const on = opened(savedOff);
@@ -74,7 +74,7 @@ describe('REQ-TF-089 a kind that is enabled later', () => {
   });
 
   it('REQ-TF-089 a deferral waits while the kind is off', () => {
-    const savedOff = rockOnTreeCell();
+    const savedOff = boulderOnTreeCell();
     drawnKinds.add('tree');
     const deferred = storedBoardOf(opened(savedOff));
     drawnKinds.delete('tree');
@@ -87,13 +87,13 @@ describe('REQ-TF-089 a kind that is enabled later', () => {
     expect(kindsOn(opened(saved), TREE)).toEqual([]);
   });
 
-  it('REQ-TF-091 a changed tree and a played rock on one cell stay a damaged save', () => {
+  it('REQ-TF-091 a changed tree and a played boulder on one cell stay a damaged save', () => {
     const world = silesia();
     setQuantity(world, TREE, 2);
     const saved = storedBoardOf(world);
     drawnKinds.delete('tree');
     const off = opened(saved);
-    put(off, TREE, 'rock');
+    put(off, TREE, 'boulder');
     const savedOff = storedBoardOf(off);
     drawnKinds.add('tree');
 
@@ -118,7 +118,7 @@ describe('REQ-TF-090 the hero is placed on the reconciled layout', () => {
   });
 
   it('REQ-TF-090 a deferred tree moves neither the hero nor the return cell', () => {
-    const saved = savedWithPlayed('rock');
+    const saved = savedWithPlayed('boulder');
     redraw({ [FREE]: 'A' });
     const world = opened(saved);
     croupierOf(world.map).removeToken(world.map, 'play:t1');
@@ -155,24 +155,24 @@ describe('REQ-TF-095 TF-F25 open tokens above hidden ones', () => {
       concealed: true,
     });
 
-  it('REQ-TF-095 a played tree above a hidden drawn rock comes back above it', () => {
+  it('REQ-TF-095 a played tree above a hidden drawn boulder comes back above it', () => {
     const world = silesia();
-    hide(world, idAt(ROCK));
-    put(world, ROCK, 'tree');
-    exploreCells(world.map, parseCoordinateKey(ROCK));
+    hide(world, idAt(BOULDER));
+    put(world, BOULDER, 'tree');
+    exploreCells(world.map, parseCoordinateKey(BOULDER));
 
     const again = reload(reload(world));
 
-    expect(idsAt(again, ROCK)).toEqual([idAt(ROCK), ...played(1)]);
+    expect(idsAt(again, BOULDER)).toEqual([idAt(BOULDER), ...played(1)]);
     expect(contentsOf(again)).toEqual(contentsOf(world));
     const { tokens } = projectWorldForClient(again, 'PLAYER');
     expect(tokens.map(({ id }) => id)).toContain('play:t1');
-    expect(JSON.stringify(tokens)).not.toContain(idAt(ROCK));
+    expect(JSON.stringify(tokens)).not.toContain(idAt(BOULDER));
   });
 
-  it('REQ-TF-095 a drawn tree above a hidden played rock comes back above it', () => {
+  it('REQ-TF-095 a drawn tree above a hidden played boulder comes back above it', () => {
     const world = silesia();
-    put(world, FREE, 'rock');
+    put(world, FREE, 'boulder');
     hide(world, 'play:t1');
     move(world, idAt(TREE), FREE);
 
@@ -182,7 +182,7 @@ describe('REQ-TF-095 TF-F25 open tokens above hidden ones', () => {
     expect(contentsOf(again)).toEqual(contentsOf(world));
   });
 
-  it('REQ-TF-095 a drawn tree above a hidden rock that the drawing names later', () => {
+  it('REQ-TF-095 a drawn tree above a hidden boulder that the drawing names later', () => {
     const world = silesia();
     hide(world, idAt('12:8'));
     move(world, idAt(TREE), '12:8');
@@ -193,12 +193,12 @@ describe('REQ-TF-095 TF-F25 open tokens above hidden ones', () => {
     expect(contentsOf(again)).toEqual(contentsOf(world));
   });
 
-  it('REQ-TF-095 hidden and open rocks of one cell come back in their layers', () => {
+  it('REQ-TF-095 hidden and open boulders of one cell come back in their layers', () => {
     const base = storedBoardOf(silesia());
-    drawRocks(3);
+    drawBoulders(3);
     const world = opened(base);
     hide(world, slots(0)[0]);
-    put(world, FREE, 'rock', 3);
+    put(world, FREE, 'boulder', 3);
 
     const again = reload(world);
 
@@ -206,9 +206,9 @@ describe('REQ-TF-095 TF-F25 open tokens above hidden ones', () => {
     expect(contentsOf(again)).toEqual(contentsOf(world));
   });
 
-  it('REQ-TF-095 a newly drawn tree lies above a hidden played rock', () => {
+  it('REQ-TF-095 a newly drawn tree lies above a hidden played boulder', () => {
     const world = silesia();
-    put(world, FREE, 'rock');
+    put(world, FREE, 'boulder');
     hide(world, 'play:t1');
     const saved = storedBoardOf(world);
     redraw({ [FREE]: 'A' });
@@ -221,16 +221,16 @@ describe('REQ-TF-095 TF-F25 open tokens above hidden ones', () => {
 });
 
 describe('REQ-TF-091 damage stays visible after a redraw', () => {
-  const rock = (id: string) => HexObjectFactory.create(id, 'rock');
+  const boulder = (id: string) => HexObjectFactory.create(id, 'boulder');
   const tree = (id: string) => HexObjectFactory.create(id, 'tree');
 
   it.each([
     {
       name: 'two played tokens that cannot share a cell',
-      tokens: [rock('play:t1'), tree('play:t2')],
+      tokens: [boulder('play:t1'), tree('play:t2')],
     },
-    { name: 'one id twice', tokens: [rock('play:t1'), rock('play:t1')] },
-    { name: 'the id of a drawn token', tokens: [rock(idAt(FREE))] },
+    { name: 'one id twice', tokens: [boulder('play:t1'), boulder('play:t1')] },
+    { name: 'the id of a drawn token', tokens: [boulder(idAt(FREE))] },
   ])('REQ-TF-091 $name is refused', ({ tokens }) => {
     const saved = storedBoardOf(silesia());
     redraw({ [FREE]: 'A' });
@@ -248,8 +248,8 @@ describe('REQ-TF-091 damage stays visible after a redraw', () => {
   });
 
   it('REQ-TF-087 REQ-TF-091 every token has one place and one id after a conflict', () => {
-    const saved = savedWithPlayed('rock', 2);
-    drawRocks(5);
+    const saved = savedWithPlayed('boulder', 2);
+    drawBoulders(5);
     const { map } = opened(saved);
     const ids = GameBoards.ofBoard(map).tokens.idsOn(map);
 

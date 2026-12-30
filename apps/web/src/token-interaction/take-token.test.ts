@@ -33,7 +33,7 @@ vi.mock('@/services/player/player-socket', async () =>
 vi.mock('@/render/use-hex-board', () => ({ useHexBoard: vi.fn() }));
 
 const HERO = 'hero-1';
-const ROCKS = { columnIndex: 7, rowIndex: 6 };
+const BOULDERS = { columnIndex: 7, rowIndex: 6 };
 const BESIDE = { columnIndex: 7, rowIndex: 5 };
 
 let app: App;
@@ -42,7 +42,7 @@ let ring: ToolRing;
 let world: ReturnType<typeof useWorldMapStore>;
 
 const button = () => host.querySelector<HTMLElement>('[data-testid="tool-action-button"]');
-const rocks = () => world.snapshot!.tokens.filter(({ kind }) => kind === 'rock');
+const boulders = () => world.snapshot!.tokens.filter(({ kind }) => kind === 'boulder');
 
 beforeEach(async () => {
   const pinia = createPinia();
@@ -52,8 +52,8 @@ beforeEach(async () => {
   const board = createServerWorldWithoutHero('camping', 'camp', 'seed', HERO, NO_GEAR, game);
   const camp = withTokensLaidOut(board, 'DRAWN');
   for (let count = 0; count < 2; count += 1)
-    croupierOf(camp.map).placeNewToken(camp.map, ROCKS, (id) =>
-      HexObjectFactory.create(id, 'rock'),
+    croupierOf(camp.map).placeNewToken(camp.map, BOULDERS, (id) =>
+      HexObjectFactory.create(id, 'boulder'),
     );
   flipToken(camp.map, 'play:t2');
   fakeStoreWorld(camp);
@@ -77,20 +77,20 @@ afterEach(() => {
   localStorage.clear();
 });
 
-it('REQ-TS-020 REQ-TS-027 the hand takes the shown item and finds no action on the next rock', async () => {
+it('REQ-TS-020 REQ-TS-027 the hand takes the shown item and finds no action on the next boulder', async () => {
   ring.place(`${HERO}:hand:weapon`);
-  ring.aim(ROCKS);
+  ring.aim(BOULDERS);
   await nextTick();
   expect(button()?.dataset.action).toBe('TAKE');
   expect(button()?.textContent?.trim()).toBe(i18n.global.t('itemTooltip.capability.pickup'));
 
   button()!.click();
-  await vi.waitFor(() => expect(rocks()).toHaveLength(1));
+  await vi.waitFor(() => expect(boulders()).toHaveLength(1));
   await nextTick();
 
   expect(sentCommands.map(({ command }) => command)).toMatchObject([
     { type: 'WORLD_INTERACT', payload: { targetId: 'play:t2', action: 'TAKE' } },
   ]);
-  expect(rocks()).toMatchObject([{ id: 'play:t1', face: 'FRONT', options: [] }]);
+  expect(boulders()).toMatchObject([{ id: 'play:t1', face: 'FRONT', options: [] }]);
   expect(button()).toBeNull();
 });

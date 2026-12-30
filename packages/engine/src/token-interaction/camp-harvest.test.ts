@@ -6,7 +6,7 @@ import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { CAMP_LOCATION, LOCATION_KEYS } from '../registry/location-key';
 import { parseCoordinateKey } from '../utils/hex-utils';
 import { writeOutcome } from '../world/back-outcome-test-setup';
-import { COIN_ROCK, HOLLOW_ROCK, shows } from '../world/back-pool-test-setup';
+import { COIN_BOULDER, HOLLOW_BOULDER, shows } from '../world/back-pool-test-setup';
 import { HERO, idsAt, put, silesia } from '../world/drawn-token-test-setup';
 import type * as EnabledTokenKinds from '../world/enabled-token-kinds';
 import { exploreCells } from '../world/exploration-test-setup';
@@ -17,7 +17,7 @@ import { createServerWorld, teleportHero } from '../world/hero-presence-test-set
 import { NO_GEAR } from '../world/hero-sight-test-setup';
 import { tokenOnBoard } from '../world/token-commands';
 import { enter, HAND, take, travelRun } from './back-face-test-setup';
-import { CAVE_ROCK, HOLLOW_TREE, PINE } from './harvest-content-test-setup';
+import { CAVE_BOULDER, HOLLOW_TREE, PINE } from './harvest-content-test-setup';
 import { applied, expectRefused, pile, willOf } from './harvest-play-test-setup';
 import { harvest, offeredTo, toolRun } from './harvest-test-setup';
 import { interactionOptions } from './interaction-options';
@@ -55,9 +55,9 @@ function campPile(kind: THexobjectKey, count = 1) {
 const RESOURCES = [
   { kind: PINE, action: CUT, tool: 'axe', count: 1 },
   { kind: HOLLOW_TREE, action: CUT, tool: 'axe', count: 1 },
-  { kind: COIN_ROCK, action: MINE, tool: 'pickaxe', count: 1 },
-  { kind: HOLLOW_ROCK, action: MINE, tool: 'pickaxe', count: 5 },
-  { kind: CAVE_ROCK, action: MINE, tool: 'pickaxe', count: 3 },
+  { kind: COIN_BOULDER, action: MINE, tool: 'pickaxe', count: 1 },
+  { kind: HOLLOW_BOULDER, action: MINE, tool: 'pickaxe', count: 5 },
+  { kind: CAVE_BOULDER, action: MINE, tool: 'pickaxe', count: 3 },
 ] as const;
 
 describe('REQ-RT-042 REQ-RT-043 no harvest in the camp', () => {
@@ -87,7 +87,7 @@ describe('REQ-RT-042 REQ-RT-043 no harvest in the camp', () => {
   );
 
   it('REQ-RT-043 a refusal keeps an outcome that the token already holds', () => {
-    const { world, ids } = campPile(COIN_ROCK);
+    const { world, ids } = campPile(COIN_BOULDER);
     writeOutcome(world, ids[0], shows('coins'));
     const { run, pickaxe } = toolRun(world);
 
@@ -101,14 +101,14 @@ describe('REQ-RT-042 REQ-RT-043 no harvest in the camp', () => {
 
   it('REQ-RT-042 only the camp takes the tool actions away', () => {
     const offered = LOCATION_KEYS.filter((location) =>
-      [PINE, COIN_ROCK].every((kind) => interactionOptions(kind, SLOTS, location).length === 1),
+      [PINE, COIN_BOULDER].every((kind) => interactionOptions(kind, SLOTS, location).length === 1),
     );
 
     expect(offered).toEqual(LOCATION_KEYS.filter((location) => location !== CAMP_LOCATION));
   });
 
   it('REQ-RT-045 TAKE and ENTER work in the camp as before', () => {
-    const { world, ids } = campPile(COIN_ROCK);
+    const { world, ids } = campPile(COIN_BOULDER);
     flipToken(world.map, ids[0], world.worldSeed);
     const bare = runOf(world);
     expect(offeredTo(bare, ids[0])).toContainEqual([HAND, 'TAKE']);
@@ -125,7 +125,7 @@ describe('REQ-RT-042 REQ-RT-043 no harvest in the camp', () => {
 
 describe('REQ-RT-041 REQ-RT-044 the tool outside the camp', () => {
   it.each([
-    { kind: HOLLOW_ROCK, action: MINE, tool: 'pickaxe', price: 2, count: 5 },
+    { kind: HOLLOW_BOULDER, action: MINE, tool: 'pickaxe', price: 2, count: 5 },
     { kind: HOLLOW_TREE, action: CUT, tool: 'axe', price: 1, count: 1 },
   ] as const)('REQ-RT-041 REQ-RT-044 repeated $action costs $price and keeps the tool', (row) => {
     const { world, ids } = pile(row.kind, row.count);

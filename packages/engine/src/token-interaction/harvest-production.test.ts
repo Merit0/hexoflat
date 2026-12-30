@@ -19,11 +19,11 @@ import { harvest, offeredTo, servedTo, toolRun } from './harvest-test-setup';
 import { actionFor, bareHanded, productionPile } from './production-harvest-test-setup';
 
 const { CUT, MINE } = EHexActionType;
-const ROCK: THexobjectKey = 'rock';
-const PRICE = { tree: 1, rock: 2 } as const;
+const BOULDER: THexobjectKey = 'boulder';
+const PRICE = { tree: 1, boulder: 2 } as const;
 const LEGACY = /amount|maxAmount|quantity|regrow|isAvailable|yields|durability/;
 
-function harvestTop(kind: 'tree' | 'rock', count: number, wanted: string) {
+function harvestTop(kind: 'tree' | 'boulder', count: number, wanted: string) {
   const { world, ids, top } = productionPile(kind, count, wanted);
   const { run, axe, pickaxe } = toolRun(world);
   const tool = kind === 'tree' ? axe : pickaxe;
@@ -31,17 +31,17 @@ function harvestTop(kind: 'tree' | 'rock', count: number, wanted: string) {
   return { world, ids, top, run, outcome, tool, next: after(run, outcome) };
 }
 
-describe('REQ-RT-027 REQ-RT-028 the shipped tree and rock', () => {
-  it('REQ-RT-001 REQ-RT-027 REQ-RT-028 only the tree and the rock can be harvested', () => {
+describe('REQ-RT-027 REQ-RT-028 the shipped tree and boulder', () => {
+  it('REQ-RT-001 REQ-RT-027 REQ-RT-028 only the tree and the boulder can be harvested', () => {
     expect(CONTENT.tree.actions?.[CUT]).toMatchObject({ requiredTool: 'axe', willCost: 1 });
-    expect(CONTENT.rock.actions?.[MINE]).toMatchObject({ requiredTool: 'pickaxe', willCost: 2 });
-    expect(CONTENT.rock.stack).toEqual({ max: 5 });
+    expect(CONTENT.boulder.actions?.[MINE]).toMatchObject({ requiredTool: 'pickaxe', willCost: 2 });
+    expect(CONTENT.boulder.stack).toEqual({ max: 5 });
     const harvestable = Object.values(CONTENT)
       .filter(
         ({ actions, twoSided }) => twoSided && TOOL_ACTIONS.some((action) => actions?.[action]),
       )
       .map(({ hexobjectKey }) => hexobjectKey);
-    expect(harvestable.sort()).toEqual(['rock', 'tree']);
+    expect(harvestable.sort()).toEqual(['boulder', 'tree']);
   });
 
   it('REQ-RT-027 REQ-RT-028 the pools hold the approved weights and no empty back', () => {
@@ -56,7 +56,7 @@ describe('REQ-RT-027 REQ-RT-028 the shipped tree and rock', () => {
     );
     expect(table).toEqual({
       tree: [['wooden-log', 100]],
-      rock: [
+      boulder: [
         ['stone', 75],
         ['diamond', 20],
         ['cave-entrance', 5],
@@ -66,7 +66,7 @@ describe('REQ-RT-027 REQ-RT-028 the shipped tree and rock', () => {
   });
 
   it('REQ-RT-030 no content, token or view of a resource holds an amount', () => {
-    for (const kind of ['tree', 'rock'] as const) {
+    for (const kind of ['tree', 'boulder'] as const) {
       const { world, ids } = pile(kind, 1);
       const { run } = toolRun(world);
       for (const value of [
@@ -83,9 +83,9 @@ describe('REQ-RT-027 REQ-RT-028 the shipped tree and rock', () => {
 describe('REQ-RT-032 the whole life of a shipped resource', () => {
   it.each([
     ['tree', 1, 'wooden-log'],
-    ['rock', 1, 'stone'],
-    ['rock', 5, 'stone'],
-    ['rock', 5, 'diamond'],
+    ['boulder', 1, 'stone'],
+    ['boulder', 5, 'stone'],
+    ['boulder', 5, 'diamond'],
   ] as const)('REQ-RT-032 a %s of a stack of %i shows a %s, and TAKE collects it', (...row) => {
     const [kind, count, item] = row;
     const { world, ids, top, run, outcome, next } = harvestTop(kind, count, item);
@@ -109,7 +109,7 @@ describe('REQ-RT-032 the whole life of a shipped resource', () => {
   });
 
   it('REQ-RT-034 each tool offers only its own action', () => {
-    const { world, top } = productionPile(ROCK, 2, 'stone');
+    const { world, top } = productionPile(BOULDER, 2, 'stone');
     exploreCells(world.map, parseCoordinateKey(TREE));
     const { run, axe, pickaxe } = toolRun(world);
     expect(offeredTo(run, top)).toEqual([[pickaxe, MINE]]);
@@ -135,14 +135,14 @@ describe('REQ-RT-032 the whole life of a shipped resource', () => {
 });
 
 describe('REQ-RT-025 a cave that the pool selects', () => {
-  it('REQ-RT-025 the cave covers the rocks below it', () => {
-    const { ids, next, tool } = harvestTop('rock', 5, 'cave-entrance');
+  it('REQ-RT-025 the cave covers the boulders below it', () => {
+    const { ids, next, tool } = harvestTop('boulder', 5, 'cave-entrance');
 
     expectRefused(next, () => harvest(next, tool, ids.at(-2)!, MINE), 'TOKEN_COVERED');
   });
 
   it('REQ-RT-023 REQ-RT-035 the cave keeps its profile over loads and opens', () => {
-    const { world, top } = harvestTop('rock', 3, 'cave-entrance');
+    const { world, top } = harvestTop('boulder', 3, 'cave-entrance');
     const loaded = reload(reload(world));
     exploreCells(loaded.map, parseCoordinateKey(FREE));
     teleportHero(loaded, parseCoordinateKey(BESIDE));
@@ -156,7 +156,7 @@ describe('REQ-RT-025 a cave that the pool selects', () => {
 describe('REQ-RT-033 a resource under fog', () => {
   it.each([
     ['CUT', 'tree', 1, 'wooden-log'],
-    ['MINE', 'rock', 3, 'stone'],
+    ['MINE', 'boulder', 3, 'stone'],
   ] as const)('REQ-RT-033 %s on a fogged %s is refused and changes nothing', (...row) => {
     const [, kind, count, item] = row;
     const { world, top } = productionPile(kind, count, item);

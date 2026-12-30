@@ -74,9 +74,9 @@ afterEach(() => {
 
 it.each([
   ['tree', 'wooden-log'],
-  ['rock', 'stone'],
-  ['rock', 'diamond'],
-  ['rock', 'cave-entrance'],
+  ['boulder', 'stone'],
+  ['boulder', 'diamond'],
+  ['boulder', 'cave-entrance'],
 ])('REQ-RT-067 a %s turns over once and lies as %s', async (kind, back) => {
   const [token] = pileOf(kind, 1);
   layer.syncTokens([hero, token]);
@@ -109,11 +109,11 @@ it.each([
 });
 
 it('REQ-RT-068 only the top token of five turns and the others stay as they are', async () => {
-  const rocks = pileOf('rock', 5);
-  layer.syncTokens([...rocks, hero]);
+  const boulders = pileOf('boulder', 5);
+  layer.syncTokens([...boulders, hero]);
   const before = [...drawn()];
 
-  layer.syncTokens([...rocks.slice(0, 4), turned(rocks[4], 'stone'), hero]);
+  layer.syncTokens([...boulders.slice(0, 4), turned(boulders[4], 'stone'), hero]);
   expect(drawn().slice(0, 5)).toEqual([...before.slice(0, 4), before[5]]);
   await advance(FLIP_DURATION_MS / 2);
   for (const root of before.slice(0, 4)) expect(root.position).toMatchObject(spot());
@@ -125,32 +125,32 @@ it('REQ-RT-068 only the top token of five turns and the others stay as they are'
 });
 
 it('REQ-RT-069 the taken top token uncovers the next one without a flip', () => {
-  const rocks = pileOf('rock', 2);
-  const shown = [rocks[0], turned(rocks[1], 'stone')];
+  const boulders = pileOf('boulder', 2);
+  const shown = [boulders[0], turned(boulders[1], 'stone')];
   layer.syncTokens(shown);
   const [below] = drawn();
 
-  layer.syncTokens([rocks[0]]);
+  layer.syncTokens([boulders[0]]);
 
   expect(drawn()).toEqual([below]);
-  expect(isTokenFlipping(rocks[0].id)).toBe(false);
+  expect(isTokenFlipping(boulders[0].id)).toBe(false);
 });
 
 it('REQ-RT-070 a board that opens with a turned token shows it without a flip', () => {
-  const [rock] = pileOf('rock', 1);
-  layer.syncTokens([rock], 'silesia');
-  layer.syncTokens([turned(rock, 'stone')], 'silesia-again');
-  expect(isTokenFlipping(rock.id)).toBe(false);
+  const [boulder] = pileOf('boulder', 1);
+  layer.syncTokens([boulder], 'silesia');
+  layer.syncTokens([turned(boulder, 'stone')], 'silesia-again');
+  expect(isTokenFlipping(boulder.id)).toBe(false);
 
   layer.destroy();
   build();
-  layer.syncTokens([turned(rock, 'stone')], 'silesia');
-  expect(isTokenFlipping(rock.id)).toBe(false);
+  layer.syncTokens([turned(boulder, 'stone')], 'silesia');
+  expect(isTokenFlipping(boulder.id)).toBe(false);
   expect(drawn()[0].position).toMatchObject(spot());
 });
 
 it('REQ-RT-071 a token without two sides and an unchanged face never turn', () => {
-  const [front] = pileOf('rock', 1);
+  const [front] = pileOf('boulder', 1);
   const single = { ...hero, id: 'single', kind: 'tree' };
   layer.syncTokens([front, single]);
   const before = [...drawn()];
@@ -162,9 +162,9 @@ it('REQ-RT-071 a token without two sides and an unchanged face never turn', () =
 });
 
 it('REQ-RT-072 a new snapshot during the flip does not start it again', async () => {
-  const [rock] = pileOf('rock', 1);
-  const back = turned(rock, 'stone');
-  layer.syncTokens([rock, hero]);
+  const [boulder] = pileOf('boulder', 1);
+  const back = turned(boulder, 'stone');
+  layer.syncTokens([boulder, hero]);
   layer.syncTokens([back, hero]);
   const { root } = flipOnBoard();
   await advance(FLIP_DURATION_MS / 2);
@@ -178,29 +178,29 @@ it('REQ-RT-072 a new snapshot during the flip does not start it again', async ()
 });
 
 it('REQ-RT-072 a token that leaves or a board that changes ends the flip', async () => {
-  const [rock] = pileOf('rock', 1);
+  const [boulder] = pileOf('boulder', 1);
   for (const [tokens, board] of [
     [[hero], 'silesia'],
     [[hero], 'camping'],
   ] as const) {
-    layer.syncTokens([hero, rock], 'silesia');
-    layer.syncTokens([hero, turned(rock, 'stone')], 'silesia');
+    layer.syncTokens([hero, boulder], 'silesia');
+    layer.syncTokens([hero, turned(boulder, 'stone')], 'silesia');
     await advance(FLIP_DURATION_MS / 3);
 
     layer.syncTokens(tokens, board);
     await settle();
 
     expect(drawn()).toHaveLength(1);
-    expect(isTokenFlipping(rock.id)).toBe(false);
+    expect(isTokenFlipping(boulder.id)).toBe(false);
   }
 });
 
 it('REQ-RT-073 the front stays until the art of the back is ready', async () => {
   let load: () => void = () => {};
   textures.settled.mockReturnValue(new Promise<void>((resolve) => (load = resolve)));
-  const [rock] = pileOf('rock', 1);
-  layer.syncTokens([rock]);
-  layer.syncTokens([turned(rock, 'stone')]);
+  const [boulder] = pileOf('boulder', 1);
+  layer.syncTokens([boulder]);
+  layer.syncTokens([turned(boulder, 'stone')]);
   const { front, back } = flipOnBoard();
 
   await advance(FLIP_DURATION_MS * 2);
@@ -214,13 +214,13 @@ it('REQ-RT-073 the front stays until the art of the back is ready', async () => 
 
 it('REQ-RT-074 reduced motion shows the back at once', () => {
   vi.stubGlobal('matchMedia', () => ({ matches: true }));
-  const [rock] = pileOf('rock', 1);
-  layer.syncTokens([rock]);
+  const [boulder] = pileOf('boulder', 1);
+  layer.syncTokens([boulder]);
   const [front] = drawn();
 
-  layer.syncTokens([turned(rock, 'stone')]);
+  layer.syncTokens([turned(boulder, 'stone')]);
 
-  expect(isTokenFlipping(rock.id)).toBe(false);
+  expect(isTokenFlipping(boulder.id)).toBe(false);
   expect(front.destroyed).toBe(true);
   expect(drawn()).toHaveLength(1);
 });

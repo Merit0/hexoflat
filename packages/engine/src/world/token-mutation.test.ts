@@ -88,8 +88,8 @@ const disabledKinds = (Object.keys(CONTENT) as THexobjectKey[]).filter(
 );
 
 describe('REQ-TF-025 a state change never brings another token definition', () => {
-  it('REQ-TF-025 TF-F14 a rock that becomes disabled coins is refused before the write', () => {
-    const setup = stackOfThree('rock', productionGame());
+  it('REQ-TF-025 TF-F14 a boulder that becomes disabled coins is refused before the write', () => {
+    const setup = stackOfThree('boulder', productionGame());
     const before = stateOf(setup);
 
     const refusal = refusalOf(() => change(setup, ID, HexObjectFactory.create(ID, 'coins')));
@@ -100,8 +100,8 @@ describe('REQ-TF-025 a state change never brings another token definition', () =
     expect(plain(reopened(setup, productionGame())[1])).toEqual(plain(before.stack[1]));
   });
 
-  it.each(disabledKinds)('REQ-TF-025 a rock never becomes the disabled kind %s', (kind) => {
-    const setup = stackOfThree('rock', productionGame());
+  it.each(disabledKinds)('REQ-TF-025 a boulder never becomes the disabled kind %s', (kind) => {
+    const setup = stackOfThree('boulder', productionGame());
     const before = stateOf(setup);
 
     refusalOf(() => change(setup, ID, HexObjectFactory.create(ID, kind)));
@@ -110,39 +110,44 @@ describe('REQ-TF-025 a state change never brings another token definition', () =
   });
 });
 
-const rockWith = (fields: Fields) => (rock: Fields) => ({ ...rock, ...fields });
+const boulderWith = (fields: Fields) => (boulder: Fields) => ({ ...boulder, ...fields });
 const caveWith = (fields: Fields) => (cave: Fields) => ({
   ...cave,
   construction: { ...(cave.construction as object), ...fields },
 });
 
 const REFUSED = [
-  { req: '024', what: 'another id', next: rockWith({ id: 'play:t9' }), reason: 'id' },
-  { req: '024', what: 'the id of a neighbour', next: rockWith({ id: UPPER }), reason: 'id' },
-  { req: '024', what: 'an empty id', next: rockWith({ id: '' }), reason: 'id' },
+  { req: '024', what: 'another id', next: boulderWith({ id: 'play:t9' }), reason: 'id' },
+  { req: '024', what: 'the id of a neighbour', next: boulderWith({ id: UPPER }), reason: 'id' },
+  { req: '024', what: 'an empty id', next: boulderWith({ id: '' }), reason: 'id' },
   {
     req: '024',
     what: 'another enabled kind of the group',
-    next: rockWith({ hexobjectKey: 'tree' }),
+    next: boulderWith({ hexobjectKey: 'tree' }),
     reason: 'hexobjectKey',
   },
   {
     req: '025',
     what: 'an unknown kind',
-    next: rockWith({ hexobjectKey: 'no-such-kind' }),
+    next: boulderWith({ hexobjectKey: 'no-such-kind' }),
     reason: 'hexobjectKey',
   },
-  { req: '024', what: 'another group', next: rockWith({ groupType: 'loot' }), reason: 'groupType' },
+  {
+    req: '024',
+    what: 'another group',
+    next: boulderWith({ groupType: 'loot' }),
+    reason: 'groupType',
+  },
   {
     req: '024',
     what: 'another collision',
-    next: rockWith({ collision: 'none' }),
+    next: boulderWith({ collision: 'none' }),
     reason: 'collision',
   },
   {
     req: '024',
     what: 'another interaction flag',
-    next: rockWith({ isInteractable: false }),
+    next: boulderWith({ isInteractable: false }),
     reason: 'isInteractable',
   },
   {
@@ -152,7 +157,12 @@ const REFUSED = [
     next: caveWith({ lootTableId: 'x' }),
     reason: 'construction.lootTableId',
   },
-  { req: '023', what: 'an unknown field', next: rockWith({ reverse: 'cave' }), reason: 'reverse' },
+  {
+    req: '023',
+    what: 'an unknown field',
+    next: boulderWith({ reverse: 'cave' }),
+    reason: 'reverse',
+  },
   {
     req: '023',
     what: 'an unknown group field',
@@ -160,7 +170,7 @@ const REFUSED = [
     next: caveWith({ wear: 1 }),
     reason: 'construction.wear',
   },
-  { req: '023', what: 'a wrong type', next: rockWith({ quantity: 'two' }), reason: 'quantity' },
+  { req: '023', what: 'a wrong type', next: boulderWith({ quantity: 'two' }), reason: 'quantity' },
   {
     req: '023',
     what: 'a wrong type in the group',
@@ -178,14 +188,14 @@ const REFUSED = [
   {
     req: '023',
     what: 'an invalid nested state',
-    next: rockWith({ container: { ...chest, status: 'open' } }),
+    next: boulderWith({ container: { ...chest, status: 'open' } }),
     reason: 'container.status',
   },
   {
     req: '023',
     what: 'no group state',
     kind: HEXOBJECT_KEYS.CAVE_EXIT,
-    next: rockWith({ construction: undefined }),
+    next: boulderWith({ construction: undefined }),
     reason: 'construction.integrity',
   },
   {
@@ -198,33 +208,33 @@ const REFUSED = [
   {
     req: '026',
     what: 'the removed resource state',
-    next: rockWith({ resource: { amount: 1 } }),
+    next: boulderWith({ resource: { amount: 1 } }),
     reason: 'resource',
   },
   {
     req: '026',
     what: 'the state of another group',
-    next: rockWith({ creature: { hp: 3 } }),
+    next: boulderWith({ creature: { hp: 3 } }),
     reason: 'creature',
   },
   {
     req: '026',
     what: 'the item token of another kind',
-    next: rockWith({ token: testItemToken('hero-1', 'item-1', 'axe') }),
+    next: boulderWith({ token: testItemToken('hero-1', 'item-1', 'axe') }),
     reason: 'the item token differs from the token kind',
   },
   {
     req: '027',
     what: 'a revealed state under another token',
     kind: HEXOBJECT_KEYS.TREE,
-    next: rockWith({ concealed: undefined }),
+    next: boulderWith({ concealed: undefined }),
     reason: 'TOKEN_CELL_TAKEN',
   },
 ];
 
 describe('REQ-TF-022 REQ-TF-027 a refused state change changes nothing', () => {
   it.each(REFUSED)('REQ-TF-$req REQ-TF-027 $what is refused', ({ next, reason, kind }) => {
-    const setup = stackOfThree(kind ?? 'rock');
+    const setup = stackOfThree(kind ?? 'boulder');
     const live = stackOf(setup)[1];
     const before = stateOf(setup);
 
@@ -268,7 +278,7 @@ describe('REQ-TF-022 REQ-TF-027 a refused state change changes nothing', () => {
   });
 
   it('REQ-TF-031 a refusal is no damaged save and names no value of the state', () => {
-    const setup = stackOfThree('rock');
+    const setup = stackOfThree('boulder');
     const secret = {
       ...plain(stackOf(setup)[1]),
       quantity: 'secret-value',
@@ -285,7 +295,7 @@ describe('REQ-TF-022 REQ-TF-027 a refused state change changes nothing', () => {
 describe('REQ-TF-022 nobody writes a placed token past the croupier', () => {
   it('REQ-TF-022 a write into the nested state of a placed token fails and changes nothing', () => {
     const setup = boardWith([
-      HexObjectFactory.create(LOWER, 'rock', { container: structuredClone(chest) }),
+      HexObjectFactory.create(LOWER, 'boulder', { container: structuredClone(chest) }),
     ]);
     const before = stateOf(setup);
     const next = { ...(stackOf(setup)[0] as unknown as Record<string, Fields>) };
@@ -297,7 +307,7 @@ describe('REQ-TF-022 nobody writes a placed token past the croupier', () => {
   });
 
   it('REQ-TF-022 the accepted state shares nothing with the object of the caller', () => {
-    const setup = boardWith([HexObjectFactory.create(LOWER, 'rock')]);
+    const setup = boardWith([HexObjectFactory.create(LOWER, 'boulder')]);
     const next = plain(stackOf(setup)[0]) as Record<string, Fields>;
     next.container = structuredClone(chest);
     change(setup, LOWER, next);
@@ -312,16 +322,16 @@ describe('REQ-TF-022 nobody writes a placed token past the croupier', () => {
   });
 
   it('REQ-TF-024 a change of one token leaves its twins and the content as they are', () => {
-    const setup = stackOfThree('rock');
+    const setup = stackOfThree('boulder');
     const [lower, , upper] = stateOf(setup).stack;
-    const content = structuredClone(CONTENT.rock);
+    const content = structuredClone(CONTENT.boulder);
 
-    change(setup, ID, rockWith({ quantity: 5 })(plain(stackOf(setup)[1])));
+    change(setup, ID, boulderWith({ quantity: 5 })(plain(stackOf(setup)[1])));
 
     expect(stackOf(setup)[0]).toEqual(lower);
     expect(stackOf(setup)[1]).toMatchObject({ id: ID, quantity: 5 });
     expect(stackOf(setup)[2]).toEqual(upper);
-    expect(CONTENT.rock).toEqual(content);
+    expect(CONTENT.boulder).toEqual(content);
   });
 });
 
@@ -359,10 +369,10 @@ describe('REQ-TF-028 REQ-TF-029 an accepted state survives a save and a load', (
   });
 
   it('REQ-TF-029 state without a content value can be taken away', () => {
-    const setup = stackOfThree('rock');
-    change(setup, ID, rockWith({ quantity: 3 })(plain(stackOf(setup)[1])));
+    const setup = stackOfThree('boulder');
+    change(setup, ID, boulderWith({ quantity: 3 })(plain(stackOf(setup)[1])));
 
-    change(setup, ID, rockWith({ quantity: undefined })(plain(stackOf(setup)[1])));
+    change(setup, ID, boulderWith({ quantity: undefined })(plain(stackOf(setup)[1])));
 
     expect(stackOf(setup)[1]).not.toHaveProperty('quantity');
     expect(reopened(setup, testGame()).map(plain)).toEqual(stackOf(setup).map(plain));

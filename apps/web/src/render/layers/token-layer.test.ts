@@ -113,17 +113,17 @@ describe('the token layer', () => {
     expect(drawn()[0]).not.toBe(front);
   });
 
-  it('REQ-TF-079 draws one node for each rock of a stack and drops only the removed one', () => {
-    const rocks = ['', '#1', '#2', '#3', '#4'].map((slot) => ({
+  it('REQ-TF-079 draws one node for each boulder of a stack and drops only the removed one', () => {
+    const boulders = ['', '#1', '#2', '#3', '#4'].map((slot) => ({
       ...tree,
       id: `silesia:5:1${slot}`,
-      kind: 'rock',
+      kind: 'boulder',
     }));
-    layer.syncTokens([hero, ...rocks]);
+    layer.syncTokens([hero, ...boulders]);
     const nodes = [...drawn()];
     expect(nodes).toHaveLength(6);
 
-    layer.syncTokens([hero, ...rocks.slice(0, 4)]);
+    layer.syncTokens([hero, ...boulders.slice(0, 4)]);
 
     expect(drawn()).toEqual(nodes.slice(0, 5));
   });

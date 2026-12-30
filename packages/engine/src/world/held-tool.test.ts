@@ -22,7 +22,7 @@ function item(inventory: InventoryState, key: 'axe' | 'pickaxe') {
 
 function start(
   inventory: InventoryState,
-  target: 'tree' | 'rock' | 'health-bottle',
+  target: 'tree' | 'boulder' | 'health-bottle',
   actionType: EHexActionType,
   toolKey: 'axe' | 'pickaxe' | 'hand',
   itemId?: string,
@@ -78,7 +78,7 @@ describe('the held tool of a world action', () => {
 
   it.each([
     { target: 'tree', action: EHexActionType.CUT, key: 'axe' },
-    { target: 'rock', action: EHexActionType.MINE, key: 'pickaxe' },
+    { target: 'boulder', action: EHexActionType.MINE, key: 'pickaxe' },
   ] as const)('REQ-RT-043 WORLD_ACTION starts no $action with a held $key', (row) => {
     const inventory = emptyInventoryState(HERO);
     const held = item(inventory, row.key);

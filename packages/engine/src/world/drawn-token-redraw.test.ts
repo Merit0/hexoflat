@@ -7,7 +7,7 @@ import {
   CAVE,
   contentsOf,
   TREE,
-  ROCK,
+  BOULDER,
   PORTAL,
   FREE,
   FAR_FREE,
@@ -48,7 +48,7 @@ describe('REQ-TF-045 a new drawing meets saved changes', () => {
   function harvested(): SavedBoard {
     const world = silesia();
     remove(world, TREE);
-    setQuantity(world, ROCK, 1);
+    setQuantity(world, BOULDER, 1);
     return storedBoardOf(world);
   }
 
@@ -59,20 +59,20 @@ describe('REQ-TF-045 a new drawing meets saved changes', () => {
     const world = opened(saved);
 
     expect(tokenAt(world, TREE)).toBeNull();
-    expect(tokenAt(world, ROCK)).toMatchObject({ quantity: 1 });
-    expect(kindsOn(world, FREE)).toEqual(['rock']);
+    expect(tokenAt(world, BOULDER)).toMatchObject({ quantity: 1 });
+    expect(kindsOn(world, FREE)).toEqual(['boulder']);
     expect(storedBoardOf(world).drawnChanges).toEqual(saved.drawnChanges);
   });
 
-  it('REQ-TF-045 the removal of a tree does not take the rock drawn there later', () => {
+  it('REQ-TF-045 the removal of a tree does not take the boulder drawn there later', () => {
     const saved = harvested();
     const warnings: string[] = [];
-    redraw({ [TREE]: 'R', [ROCK]: 'A' });
+    redraw({ [TREE]: 'R', [BOULDER]: 'A' });
 
     const world = opened(saved, { warnings });
 
-    expect(kindsOn(world, TREE)).toEqual(['rock']);
-    expect(tokenAt(world, ROCK)).toEqual(HexObjectFactory.create(idAt(ROCK), 'tree'));
+    expect(kindsOn(world, TREE)).toEqual(['boulder']);
+    expect(tokenAt(world, BOULDER)).toEqual(HexObjectFactory.create(idAt(BOULDER), 'tree'));
     expect(warnings).toHaveLength(2);
     expect(storedBoardOf(world).drawnChanges).toEqual([]);
   });
@@ -110,7 +110,7 @@ describe('REQ-TF-045 a new drawing meets saved changes', () => {
   });
 
   it.each([
-    { name: 'another kind', record: removal(TREE, 'rock') },
+    { name: 'another kind', record: removal(TREE, 'boulder') },
     { name: 'a cell without a drawn token', record: removal(FREE, 'tree') },
   ])('REQ-TF-045 with the same drawing a change of $name is a damaged save', ({ record }) => {
     expect(() => opened(savedWith(record))).toThrow(SaveDocumentInvalidError);
@@ -125,7 +125,7 @@ describe('REQ-TF-045 a new drawing meets saved changes', () => {
 });
 
 describe('REQ-TF-046 the hero is placed on the effective layout', () => {
-  it.each([TREE, ROCK])('REQ-TF-046 the hero stays on the freed cell %s', (cell) => {
+  it.each([TREE, BOULDER])('REQ-TF-046 the hero stays on the freed cell %s', (cell) => {
     const world = silesia();
     remove(world, cell);
     teleportHero(world, parseCoordinateKey(cell));
@@ -136,7 +136,7 @@ describe('REQ-TF-046 the hero is placed on the effective layout', () => {
     expect(kindsOn(again, cell)).toEqual(['hero']);
   });
 
-  it.each([TREE, ROCK])('REQ-TF-046 the return cell %s of an absent hero stays', (cell) => {
+  it.each([TREE, BOULDER])('REQ-TF-046 the return cell %s of an absent hero stays', (cell) => {
     const world = silesia();
     remove(world, cell);
     takeHeroAway(world);
@@ -157,7 +157,7 @@ describe('REQ-TF-046 the hero is placed on the effective layout', () => {
 
     const again = opened(saved);
 
-    expect(kindsOn(again, TREE)).toEqual(['rock']);
+    expect(kindsOn(again, TREE)).toEqual(['boulder']);
     expect(hexDistance(heroCellOf(again)!, parseCoordinateKey(TREE))).toBe(1);
   });
 
@@ -175,13 +175,13 @@ describe('REQ-TF-046 the hero is placed on the effective layout', () => {
 const STACK_AT = parseCoordinateKey(TREE);
 const slot = (index: number) => drawnTokenId(BOARD, STACK_AT, index);
 const drawStack = (instances: number, edits: Record<string, string> = {}): void => {
-  const legend: AuthoredDrawing['legend'] = { S: { hexobjectKey: 'rock', instances } };
+  const legend: AuthoredDrawing['legend'] = { S: { hexobjectKey: 'boulder', instances } };
   redraw({ [TREE]: 'S', ...edits }, legend);
 };
 const record = (index: number, state: object) =>
-  ({ change: 'CHANGED', id: slot(index), hexobjectKey: 'rock', state }) as DrawnTokenChange;
+  ({ change: 'CHANGED', id: slot(index), hexobjectKey: 'boulder', state }) as DrawnTokenChange;
 const taken = (index: number) =>
-  ({ change: 'REMOVED', id: slot(index), hexobjectKey: 'rock' }) as DrawnTokenChange;
+  ({ change: 'REMOVED', id: slot(index), hexobjectKey: 'boulder' }) as DrawnTokenChange;
 const counted = (index: number) => record(index, { quantity: index + 1 });
 
 const adopted = (saved: SavedBoard, warnings: string[] = []) => {
@@ -239,7 +239,7 @@ describe('REQ-TF-061 persistence of several instances of one cell through the cr
   it('REQ-TF-057 a token added to the cell changes no id of the stack', () => {
     const world = coveredStack();
     const placed = croupierOf(world.map).placeNewToken(world.map, STACK_AT, (id) =>
-      HexObjectFactory.create(id, 'rock'),
+      HexObjectFactory.create(id, 'boulder'),
     );
     expect(placed).toMatchObject({ kind: 'PLACED', token: { id: 'play:t1' } });
 
@@ -308,8 +308,8 @@ describe('REQ-TF-059 saved changes of a stack meet another quantity', () => {
     'REQ-TF-060 a saved stack with the drawn id %s is refused',
     (cell) => {
       const saved = storedBoardOf(silesia());
-      const rock = HexObjectFactory.create(idAt(cell), 'rock');
-      const stacks = [...saved.stacks, { at: parseCoordinateKey(FREE), tokens: [rock] }];
+      const boulder = HexObjectFactory.create(idAt(cell), 'boulder');
+      const stacks = [...saved.stacks, { at: parseCoordinateKey(FREE), tokens: [boulder] }];
 
       expect(() => opened({ ...saved, stacks })).toThrow(SaveDocumentInvalidError);
     },
@@ -324,14 +324,14 @@ describe('REQ-TF-077 REQ-TF-078 a visible authored stack is saved and loaded', (
     drawStack(instances);
     return opened(saved);
   }
-  const placeRock = ({ map }: ServerWorld) =>
-    croupierOf(map).placeNewToken(map, STACK_AT, (id) => HexObjectFactory.create(id, 'rock'));
+  const placeBoulder = ({ map }: ServerWorld) =>
+    croupierOf(map).placeNewToken(map, STACK_AT, (id) => HexObjectFactory.create(id, 'boulder'));
 
-  it.each([1, 5])('REQ-TF-068 REQ-TF-077 %i drawn rocks lie openly on one cell', (count) => {
+  it.each([1, 5])('REQ-TF-068 REQ-TF-077 %i drawn boulders lie openly on one cell', (count) => {
     const world = visibleStack(count);
 
     expect(idsAt(world)).toEqual(slots(0, 1, 2, 3, 4).slice(0, count));
-    expect(kindsOn(world, TREE)).toEqual(Array(count).fill('rock'));
+    expect(kindsOn(world, TREE)).toEqual(Array(count).fill('boulder'));
     expect(topOf(world)).toBe(slot(count - 1));
     expect(contentsOf(reload(world))).toEqual(contentsOf(world));
   });
@@ -354,10 +354,10 @@ describe('REQ-TF-077 REQ-TF-078 a visible authored stack is saved and loaded', (
     ]);
   });
 
-  it('REQ-TF-069 REQ-TF-078 played rocks stay above the drawn ones after a load', () => {
+  it('REQ-TF-069 REQ-TF-078 played boulders stay above the drawn ones after a load', () => {
     const world = visibleStack(3);
-    expect([placeRock(world).kind, placeRock(world).kind]).toEqual(['PLACED', 'PLACED']);
-    expect(placeRock(world)).toEqual({ kind: 'REFUSED', code: 'TOKEN_CELL_TAKEN' });
+    expect([placeBoulder(world).kind, placeBoulder(world).kind]).toEqual(['PLACED', 'PLACED']);
+    expect(placeBoulder(world)).toEqual({ kind: 'REFUSED', code: 'TOKEN_CELL_TAKEN' });
     const order = [...slots(0, 1, 2), 'play:t1', 'play:t2'];
     expect(idsAt(world)).toEqual(order);
 
@@ -369,12 +369,12 @@ describe('REQ-TF-077 REQ-TF-078 a visible authored stack is saved and loaded', (
     expect(idsAt(withTokensLaidOut(again, 'DRAWN'))).toEqual(order);
   });
 
-  it('REQ-TF-069 REQ-TF-091 a save with six played rocks is damaged and is not cut to five', () => {
+  it('REQ-TF-069 REQ-TF-091 a save with six played boulders is damaged and is not cut to five', () => {
     const saved = storedBoardOf(silesia());
     const played = (count: number) => ({
       at: parseCoordinateKey(FREE),
       tokens: Array.from({ length: count }, (_, index) =>
-        HexObjectFactory.create(`play:t${index + 1}`, 'rock'),
+        HexObjectFactory.create(`play:t${index + 1}`, 'boulder'),
       ),
     });
     const withPlayed = (count: number) => ({ ...saved, stacks: [...saved.stacks, played(count)] });
@@ -383,7 +383,7 @@ describe('REQ-TF-077 REQ-TF-078 a visible authored stack is saved and loaded', (
     expect(() => opened(withPlayed(6))).toThrow(SaveDocumentInvalidError);
   });
 
-  it('REQ-TF-078 TF-F23 a drawn rock that leaves and returns loads in the drawn order', () => {
+  it('REQ-TF-078 TF-F23 a drawn boulder that leaves and returns loads in the drawn order', () => {
     const world = visibleStack(3);
     const { map } = world;
     croupierOf(map).moveToken(map, slot(0), parseCoordinateKey(FREE));

@@ -32,7 +32,7 @@ describe.skipIf(!inject('dbAvailable'))('REQ-RT-057 the secret cave (real Postgr
     });
 
   async function revealed(count: number) {
-    const found = await heroAt('rock', count, 'cave-entrance');
+    const found = await heroAt('boulder', count, 'cave-entrance');
     await takeQuest(found.player, 'stonebreaker');
     expect(await mine(found.player, found.top)).toMatchObject({ result: 'applied' });
     expect(await questOf(found.player)).toMatchObject({ progress: 1 });
@@ -70,7 +70,7 @@ describe.skipIf(!inject('dbAvailable'))('REQ-RT-057 the secret cave (real Postgr
 
       expect(home).toMatchObject({ result: 'applied', hero: { mapId: player.boardId } });
       expect(home.events.filter(({ type }) => type === 'ENTRANCE_CONSUMED')).toMatchObject([
-        { payload: { tokenId: top, hexobjectKey: 'rock', at: parseCoordinateKey(CELL) } },
+        { payload: { tokenId: top, hexobjectKey: 'boulder', at: parseCoordinateKey(CELL) } },
       ]);
       const after = await boardOf(player);
       expect(tokenOnBoard(after.map, top)).toBeNull();
@@ -81,7 +81,7 @@ describe.skipIf(!inject('dbAvailable'))('REQ-RT-057 the secret cave (real Postgr
     },
   );
 
-  it('REQ-RT-059 the next rock offers MINE after the return', async () => {
+  it('REQ-RT-059 the next boulder offers MINE after the return', async () => {
     const { player, ids, top } = await revealed(5);
     const { exit } = await enterCave(player, top);
     await leave(player, exit);
@@ -97,7 +97,7 @@ describe.skipIf(!inject('dbAvailable'))('REQ-RT-057 the secret cave (real Postgr
     });
   });
 
-  it('REQ-RT-063 one command that is sent twice takes one rock', async () => {
+  it('REQ-RT-063 one command that is sent twice takes one boulder', async () => {
     const { player, ids, top } = await revealed(5);
     const { exit } = await enterCave(player, top);
     const { revision } = (await stateOf(player)).progress!;
@@ -129,7 +129,7 @@ describe.skipIf(!inject('dbAvailable'))('REQ-RT-057 the secret cave (real Postgr
     expect(at(await served(player), CELL).map(({ id }) => id)).toEqual(ids.slice(0, -1));
   });
 
-  it('REQ-RT-063 a refused way in or out keeps the rock', async () => {
+  it('REQ-RT-063 a refused way in or out keeps the boulder', async () => {
     const { player, top } = await revealed(3);
     const will = await play.willOf(player);
     await play.setWill(player, 0);

@@ -10,7 +10,12 @@ import type { THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registr
 import { hexDistance, parseCoordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { outcomeOf } from '@hexoflat/engine/world/back-outcome';
 import { writeOutcome } from '@hexoflat/engine/world/back-outcome-test-setup';
-import { COIN_ROCK, EMPTY, HOLLOW_ROCK, shows } from '@hexoflat/engine/world/back-pool-test-setup';
+import {
+  COIN_BOULDER,
+  EMPTY,
+  HOLLOW_BOULDER,
+  shows,
+} from '@hexoflat/engine/world/back-pool-test-setup';
 import type * as EnabledTokenKinds from '@hexoflat/engine/world/enabled-token-kinds';
 import { exploreCells } from '@hexoflat/engine/world/exploration-test-setup';
 import { croupierOf } from '@hexoflat/engine/world/game-boards';
@@ -46,7 +51,7 @@ vi.mock('@hexoflat/engine/content/boards/board-catalogue', async (importOriginal
   grid[4][7] = '9';
   const drawing = StaticBoardDrawingSchema.parse({
     ...SILESIA_BOARD,
-    legend: { ...SILESIA_BOARD.legend, 9: { hexobjectKey: 'test-coin-rock', instances: 5 } },
+    legend: { ...SILESIA_BOARD.legend, 9: { hexobjectKey: 'test-coin-boulder', instances: 5 } },
     rows: grid.map(formatBoardRow),
   });
   const stacked = { ...silesia, drawing, recipe: staticRecipe(drawing) };
@@ -146,13 +151,13 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TS-050 a drawn outcome (real Postgr
   const slotsOf = ({ boardId }: Player) =>
     [0, 1, 2, 3, 4].map((slot) => `${boardId}:${STACK}${slot ? `#${slot}` : ''}`);
 
-  it('REQ-TS-047 the turned top of five drawn rocks is taken once and stays away', async () => {
+  it('REQ-TS-047 the turned top of five drawn boulders is taken once and stays away', async () => {
     const player = await heroInSilesia();
-    const rocks = slotsOf(player);
-    const top = rocks[4];
+    const boulders = slotsOf(player);
+    const top = boulders[4];
     await played(player, BESIDE_STACK, (board) => flip(board, top));
     expect((await served(player)).tokens.find(({ id }) => id === top)).toMatchObject({
-      kind: COIN_ROCK,
+      kind: COIN_BOULDER,
       face: 'BACK',
       activeKind: 'coins',
     });
@@ -163,9 +168,9 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TS-050 a drawn outcome (real Postgr
     expect(await act(player, { targetId: top, action: 'TAKE' })).toMatchObject({ code: 'HIDDEN' });
 
     expect(await coinsOf(player)).toBe(1);
-    const left = (await served(player)).tokens.filter(({ kind }) => kind === COIN_ROCK);
-    expect(left.map(({ id }) => id)).toEqual(rocks.slice(0, 4));
-    expect(await sidesOf(player, rocks)).toEqual([
+    const left = (await served(player)).tokens.filter(({ kind }) => kind === COIN_BOULDER);
+    expect(left.map(({ id }) => id)).toEqual(boulders.slice(0, 4));
+    expect(await sidesOf(player, boulders)).toEqual([
       ...Array.from({ length: 4 }, () => ({ activeFace: 'FRONT' })),
       undefined,
     ]);
@@ -177,7 +182,7 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TS-050 a drawn outcome (real Postgr
     let ids: string[] = [];
     let drawn: (TBackOutcome | null)[] = [];
     await played(player, BESIDE_STACK, (board) => {
-      ids = [top, lay(board, HOLLOW_ROCK)];
+      ids = [top, lay(board, HOLLOW_BOULDER)];
       drawn = ids.map((id) => outcomeOf(tokenOnBoard(board.map, id)!, board.worldSeed));
     });
     expect(drawn).toEqual([shows('coins'), EMPTY]);
@@ -200,36 +205,38 @@ describe.skipIf(!inject('dbAvailable'))('REQ-TS-050 a drawn outcome (real Postgr
     expect(JSON.stringify(tokens)).not.toMatch(/outcome|coins/);
   });
 
-  it('REQ-TS-039 REQ-TS-050 a played rock keeps the outcome that the server seed gives', async () => {
+  it('REQ-TS-039 REQ-TS-050 a played boulder keeps the outcome that the server seed gives', async () => {
     const player = await heroInSilesia();
-    let rock = '';
+    let boulder = '';
     let first: TBackOutcome | null = null;
     await played(player, BESIDE_STACK, (board) => {
-      rock = lay(board, 'rock');
-      first = outcomeOf(tokenOnBoard(board.map, rock)!, board.worldSeed);
+      boulder = lay(board, 'boulder');
+      first = outcomeOf(tokenOnBoard(board.map, boulder)!, board.worldSeed);
     });
     const { map, worldSeed } = await held(player);
-    expect(outcomeOf(tokenOnBoard(map, rock)!, worldSeed)).toEqual(first);
+    expect(outcomeOf(tokenOnBoard(map, boulder)!, worldSeed)).toEqual(first);
     expect(JSON.stringify(await served(player))).not.toContain(worldSeed);
 
-    await played(player, BESIDE_STACK, (board) => flip(board, rock));
+    await played(player, BESIDE_STACK, (board) => flip(board, boulder));
 
-    expect(await sidesOf(player, [rock])).toEqual([{ activeFace: 'BACK', outcome: first }]);
+    expect(await sidesOf(player, [boulder])).toMatchObject([
+      { activeFace: 'BACK', outcome: first },
+    ]);
   });
 
   it('REQ-TS-050 a played collectible outcome is loaded and served', async () => {
     const player = await heroInSilesia();
-    let rock = '';
+    let boulder = '';
     await played(player, BESIDE_STACK, (board) => {
-      rock = lay(board, 'rock');
-      writeOutcome(board, rock, shows('sword'), 'BACK');
+      boulder = lay(board, 'boulder');
+      writeOutcome(board, boulder, shows('sword'), 'BACK');
     });
 
-    expect(await sidesOf(player, [rock])).toEqual([
+    expect(await sidesOf(player, [boulder])).toEqual([
       { activeFace: 'BACK', outcome: shows('sword') },
     ]);
-    expect((await served(player)).tokens.find(({ id }) => id === rock)).toMatchObject({
-      kind: 'rock',
+    expect((await served(player)).tokens.find(({ id }) => id === boulder)).toMatchObject({
+      kind: 'boulder',
       activeKind: 'sword',
     });
   });

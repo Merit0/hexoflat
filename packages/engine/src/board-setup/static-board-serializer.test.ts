@@ -27,7 +27,7 @@ describe('static board serializer', () => {
       dimension: EDimension.EARTH,
       background: '',
       legend: {
-        Z: { hexobjectKey: 'rock' as const },
+        Z: { hexobjectKey: 'boulder' as const },
         A: { hexobjectKey: 'tree' as const },
         Q: { hexobjectKey: 'chest' as const },
       },

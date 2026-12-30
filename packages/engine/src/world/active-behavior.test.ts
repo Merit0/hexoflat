@@ -33,7 +33,7 @@ import { behaviorOn, boardCellsWithTokens, tokenOnBoard } from './token-commands
 import { flipToken } from './token-flip';
 import { TokenStateRefusedError } from './token-mutation';
 import { savedTokenOf, savedTokenSchema } from './token-state';
-import { BOULDER, EGG, FEATHER, TWO_WAY_GATE } from './two-sided-test-setup';
+import { CAIRN, EGG, FEATHER, TWO_WAY_GATE } from './two-sided-test-setup';
 import { hydrateToken } from './hydrate-token';
 
 vi.mock('../content/content-map', async (importOriginal) => {
@@ -72,7 +72,7 @@ describe('REQ-TS-018 one place names the active behavior', () => {
 
   it.each([
     ['tree', 'cave-entrance'],
-    ['rock', 'coins'],
+    ['boulder', 'coins'],
     [EGG, 'coins'],
     [TWO_WAY_GATE, 'cave-entrance'],
   ])('REQ-TS-018 REQ-TS-033 a turned %s acts as a new %s', (front, back) => {
@@ -93,13 +93,14 @@ describe('REQ-TS-018 one place names the active behavior', () => {
     const sources = ['./active-behavior.ts', '../token-interaction/interact.ts'].map((path) =>
       readFileSync(new URL(path, import.meta.url), 'utf8'),
     );
-    for (const source of sources) expect(source).not.toMatch(/HEXOBJECT_KEYS|rock|tree|coins|cave/);
+    for (const source of sources)
+      expect(source).not.toMatch(/HEXOBJECT_KEYS|boulder|tree|coins|cave/);
   });
 });
 
 describe('REQ-TS-019 a turned token stays the same physical token', () => {
   it('REQ-TS-019 the identity, the place, the order and the registry stay', () => {
-    const map = board('rock', 'rock', 'rock');
+    const map = board('boulder', 'boulder', 'boulder');
     const { tokens } = GameBoards.ofBoard(map);
     const identity = () =>
       tokens
@@ -111,7 +112,7 @@ describe('REQ-TS-019 a turned token stays the same physical token', () => {
 
     expect({ identity: identity(), size: tokens.size, ids: tokens.ids() }).toEqual(before);
     expect(behaviorOn(map, { coordinates: AT })).toMatchObject({ id: 't2', hexobjectKey: 'coins' });
-    expect(tokens.get('t2')).toMatchObject({ hexobjectKey: 'rock', groupType: 'resource' });
+    expect(tokens.get('t2')).toMatchObject({ hexobjectKey: 'boulder', groupType: 'resource' });
   });
 });
 
@@ -143,7 +144,7 @@ describe('REQ-TS-025 the state of the back', () => {
     ['a content lock', 'tree', { construction: { isLocked: true } }],
     ['another group', 'tree', { loot: { amount: 9 } }],
     ['no group', 'tree', {}],
-    ['a back without state', 'rock', SCHEME],
+    ['a back without state', 'boulder', SCHEME],
   ])('REQ-TS-025 %s is refused at the change, at the entry and at the load', (_, kind, back) => {
     const map = board(kind);
     const twoSided = { activeFace: 'BACK', back };
@@ -176,7 +177,7 @@ describe('REQ-TS-028 the physical kind decides who may stand', () => {
 
   it('REQ-TS-028 a light back never opens the cell of a solid token', () => {
     expect(passable(board(FEATHER))).toBe(true);
-    for (const kinds of [[BOULDER], [BOULDER, BOULDER, BOULDER]]) {
+    for (const kinds of [[CAIRN], [CAIRN, CAIRN, CAIRN]]) {
       const map = board(...kinds);
       expect(passable(map)).toBe(false);
 
@@ -188,7 +189,7 @@ describe('REQ-TS-028 the physical kind decides who may stand', () => {
   });
 
   it('REQ-TS-028 the cell opens only after the last solid token leaves', () => {
-    const map = board(BOULDER, BOULDER);
+    const map = board(CAIRN, CAIRN);
     flipToken(map, 't1');
 
     croupierOf(map).removeToken(map, 't1');
@@ -197,21 +198,21 @@ describe('REQ-TS-028 the physical kind decides who may stand', () => {
     expect(passable(map)).toBe(true);
   });
 
-  it('REQ-TS-027 a turned rock takes another rock and refuses a coin and a hero', () => {
-    const map = board('rock');
+  it('REQ-TS-027 a turned boulder takes another boulder and refuses a coin and a hero', () => {
+    const map = board('boulder');
     flipToken(map, 't0');
     const croupier = croupierOf(map);
     const taken = { kind: 'REFUSED', code: 'TOKEN_CELL_TAKEN' };
 
     expect(croupier.placeToken(map, AT, token('coins', 'coin'))).toEqual(taken);
     expect(croupier.placeHero(map, AT, 'hero-1')).toEqual(taken);
-    expect(croupier.placeToken(map, AT, token('rock', 'rock'))).toEqual({ kind: 'PLACED' });
+    expect(croupier.placeToken(map, AT, token('boulder', 'boulder'))).toEqual({ kind: 'PLACED' });
     expect(boardCellsWithTokens(map).stackAt({ coordinates: AT })).toHaveLength(2);
   });
 });
 
 describe('REQ-TS-026 a content check of the back', () => {
-  const { tree, rock, coins } = CONTENT;
+  const { tree, boulder, coins } = CONTENT;
   const cave = CONTENT['cave-entrance'];
   const back = (hexobjectKey: string) => ({
     back: { type: 'TOKEN' as const, hexobjectKey: hexobjectKey as THexobjectKey },
@@ -219,7 +220,7 @@ describe('REQ-TS-026 a content check of the back', () => {
   const kinds = (entries: Record<string, object>) => entries as unknown as TContentCatalogue;
   const codesOf = (entries: Record<string, object>, enabled: string[] = []) =>
     backFaceFailures(kinds(entries), new Set(enabled)).map((failure) => failure.split(':')[0]);
-  const front = { ...rock, twoSided: back('coins') };
+  const front = { ...boulder, twoSided: back('coins') };
 
   it('REQ-TS-026 shipped content passes', async () => {
     const shipped = await vi.importActual<typeof ContentMap>('../content/content-map');
@@ -227,47 +228,47 @@ describe('REQ-TS-026 a content check of the back', () => {
   });
 
   it('REQ-TS-017 REQ-TS-026 an item and a gate are good backs', () => {
-    expect(codesOf({ rock: front, coins }, ['rock', 'coins'])).toEqual([]);
+    expect(codesOf({ boulder: front, coins }, ['boulder', 'coins'])).toEqual([]);
     expect(
       codesOf({ tree: { ...tree, twoSided: back('cave-entrance') }, 'cave-entrance': cave }),
     ).toEqual([]);
   });
 
   it.each<[string, Record<string, object>, string[]]>([
-    ['BACK_UNKNOWN_KIND', { rock: front }, []],
-    ['BACK_IS_ITSELF', { rock: { ...rock, twoSided: back('rock') } }, []],
-    ['BACK_HAS_NO_ACTION', { rock: front, coins: { ...coins, actions: undefined } }, []],
+    ['BACK_UNKNOWN_KIND', { boulder: front }, []],
+    ['BACK_IS_ITSELF', { boulder: { ...boulder, twoSided: back('boulder') } }, []],
+    ['BACK_HAS_NO_ACTION', { boulder: front, coins: { ...coins, actions: undefined } }, []],
     [
       'BACK_HAS_NO_ACTION',
-      { rock: { ...rock, twoSided: back('fireplace') }, fireplace: CONTENT.fireplace },
+      { boulder: { ...boulder, twoSided: back('fireplace') }, fireplace: CONTENT.fireplace },
       [],
     ],
     [
       'BACK_ACTION_UNSUPPORTED',
       {
-        rock: { ...rock, twoSided: back('hero-portal-endpoint') },
+        boulder: { ...boulder, twoSided: back('hero-portal-endpoint') },
         'hero-portal-endpoint': {
           ...CONTENT['hero-portal-endpoint'],
         },
       },
       [],
     ],
-    ['BACK_ACTION_UNSUPPORTED', { [BOULDER]: CONTENT[BOULDER], [FEATHER]: CONTENT[FEATHER] }, []],
-    ['BACK_DISABLED', { rock: front, coins }, ['rock']],
+    ['BACK_ACTION_UNSUPPORTED', { [CAIRN]: CONTENT[CAIRN], [FEATHER]: CONTENT[FEATHER] }, []],
+    ['BACK_DISABLED', { boulder: front, coins }, ['boulder']],
     [
       'BACK_FOREIGN_DIMENSION',
-      { rock: front, coins: { ...coins, dimension: 'heaven', sharedWith: undefined } },
+      { boulder: front, coins: { ...coins, dimension: 'heaven', sharedWith: undefined } },
       [],
     ],
-    ['BACK_BLOCKS_OPEN_FRONT', { rock: { ...front, collision: 'none' }, coins }, []],
+    ['BACK_BLOCKS_OPEN_FRONT', { boulder: { ...front, collision: 'none' }, coins }, []],
   ])('REQ-TS-026 %s', (code, entries, enabled) => {
     expect(codesOf(entries, enabled)).toEqual([code]);
   });
 
   it('REQ-TS-026 a cycle and a chain of two-sided kinds are refused', () => {
-    const ring = { rock: front, coins: { ...coins, twoSided: back('rock') } };
+    const ring = { boulder: front, coins: { ...coins, twoSided: back('boulder') } };
     const chain = {
-      rock: front,
+      boulder: front,
       coins: { ...coins, twoSided: back('cave-entrance') },
       'cave-entrance': cave,
     };
@@ -277,9 +278,9 @@ describe('REQ-TS-026 a content check of the back', () => {
   });
 
   it('REQ-TS-026 a game without the back kind takes no such token', () => {
-    const map = testBoard({ width: 4, height: 4 }, testGameOfKinds('rock'));
+    const map = testBoard({ width: 4, height: 4 }, testGameOfKinds('boulder'));
 
-    expect(croupierOf(map).placeToken(map, AT, token('rock'))).toEqual({
+    expect(croupierOf(map).placeToken(map, AT, token('boulder'))).toEqual({
       kind: 'REFUSED',
       tokenKind: 'coins',
     });
@@ -292,23 +293,23 @@ describe('REQ-TS-029 what the client learns about a back', () => {
 
   it('REQ-TS-029 a front names no back, a turned token names both kinds', () => {
     const world = silesia();
-    put(world, FREE, 'rock', 2);
+    put(world, FREE, 'boulder', 2);
     exploreCells(world.map, parseCoordinateKey(FREE));
     expect(JSON.stringify(views(world))).not.toMatch(/coins|activeKind/);
 
     flipToken(world.map, 'play:t2');
 
     const [lower, top] = views(world);
-    expect(lower).toMatchObject({ kind: 'rock', face: 'FRONT', options: [] });
+    expect(lower).toMatchObject({ kind: 'boulder', face: 'FRONT', options: [] });
     expect(lower).not.toHaveProperty('activeKind');
-    expect(top).toMatchObject({ kind: 'rock', face: 'BACK', activeKind: 'coins' });
+    expect(top).toMatchObject({ kind: 'boulder', face: 'BACK', activeKind: 'coins' });
     expect(top.options.map(({ action }) => action)).toEqual(['TAKE', 'TAKE']);
   });
 
   it('REQ-TS-029 fog hides the turned token and its event, and an event names no kind', () => {
     const world = silesia();
     const { map } = world;
-    put(world, FREE, 'rock');
+    put(world, FREE, 'boulder');
     exploreCells(map, parseCoordinateKey(FREE));
     const { tokenEvents } = GameBoards.ofBoard(map);
     const sentBy = (play: () => void) => {
@@ -318,17 +319,17 @@ describe('REQ-TS-029 what the client learns about a back', () => {
       play();
       return projectTokenEvents(tokenEvents.drain(), before, spots());
     };
-    const [rock] = played(1);
+    const [boulder] = played(1);
 
-    expect(sentBy(() => flipToken(map, rock))).toEqual([
+    expect(sentBy(() => flipToken(map, boulder))).toEqual([
       {
         type: 'TOKEN_STATE_CHANGED',
-        payload: { boardId: map.id, tokenId: rock, at: parseCoordinateKey(FREE) },
+        payload: { boardId: map.id, tokenId: boulder, at: parseCoordinateKey(FREE) },
       },
     ]);
     hideCells(map, parseCoordinateKey(FREE));
     expect(views(world)).toEqual([]);
-    expect(sentBy(() => flipToken(map, rock))).toEqual([]);
-    expect(idsAt(world, FREE)).toEqual([rock]);
+    expect(sentBy(() => flipToken(map, boulder))).toEqual([]);
+    expect(idsAt(world, FREE)).toEqual([boulder]);
   });
 });

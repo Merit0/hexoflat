@@ -22,7 +22,7 @@ function showsCave({ map }: ServerWorld, id: string, seed: string): boolean {
 }
 
 export function minedCave(count: number, caves = 1) {
-  const { world: board, ids } = pile('rock', count);
+  const { world: board, ids } = pile('boulder', count);
   const hollow = ids.slice(-caves);
   const worldSeed = Array.from({ length: SEED_LIMIT }, (_, turn) => `secret-${turn}`).find((seed) =>
     hollow.every((id) => showsCave(board, id, seed)),

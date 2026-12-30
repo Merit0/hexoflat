@@ -19,7 +19,7 @@ import { ALL_QUESTS } from './all-quests';
 import { event, progressWith } from './quest-test-setup';
 
 const { MINE } = EHexActionType;
-const QUEST_OF = { tree: 'woodcutter', rock: 'stonebreaker' } as const;
+const QUEST_OF = { tree: 'woodcutter', boulder: 'stonebreaker' } as const;
 
 function counter(...questIds: string[]) {
   const progress = progressWith(50);
@@ -41,20 +41,20 @@ describe('REQ-RT-050 REQ-RT-051 a quest counts successful harvests', () => {
     });
     expect(ALL_QUESTS.stonebreaker.objective).toMatchObject({
       event: 'RESOURCE_HARVESTED',
-      where: { action: 'MINE', hexobjectKey: 'rock' },
+      where: { action: 'MINE', hexobjectKey: 'boulder' },
       target: 8,
     });
   });
 
   it.each([
     ['tree', 'wooden-log', [1, 0]],
-    ['rock', 'stone', [0, 1]],
-    ['rock', 'diamond', [0, 1]],
+    ['boulder', 'stone', [0, 1]],
+    ['boulder', 'diamond', [0, 1]],
   ] as const)('REQ-RT-051 a %s that shows a %s counts once, its TAKE does not', (...row) => {
     const [kind, item, expected] = row;
     const { world, top } = productionPile(kind, 1, item);
     const { run, axe, pickaxe } = toolRun(world);
-    const { count } = counter(QUEST_OF.tree, QUEST_OF.rock);
+    const { count } = counter(QUEST_OF.tree, QUEST_OF.boulder);
 
     const outcome = applied(harvest(run, kind === 'tree' ? axe : pickaxe, top, actionFor(kind)));
     expect(count(outcome.events)).toEqual(expected);
@@ -64,9 +64,9 @@ describe('REQ-RT-050 REQ-RT-051 a quest counts successful harvests', () => {
   });
 
   it('REQ-RT-051 a cave counts once, its ENTER and its return do not', () => {
-    const { world, top } = productionPile('rock', 3, 'cave-entrance');
+    const { world, top } = productionPile('boulder', 3, 'cave-entrance');
     const { run, pickaxe } = toolRun(world);
-    const { count } = counter(QUEST_OF.rock);
+    const { count } = counter(QUEST_OF.boulder);
     const outcome = applied(harvest(run, pickaxe, top, MINE));
     expect(count(outcome.events)).toEqual([1]);
 
@@ -78,35 +78,35 @@ describe('REQ-RT-050 REQ-RT-051 a quest counts successful harvests', () => {
   });
 
   it('REQ-RT-051 a refused harvest, a foreign target and another action do not count', () => {
-    const { world, ids } = pile('rock', 2);
+    const { world, ids } = pile('boulder', 2);
     const { run, axe, pickaxe } = toolRun(world);
-    const { count } = counter(QUEST_OF.tree, QUEST_OF.rock);
+    const { count } = counter(QUEST_OF.tree, QUEST_OF.boulder);
     expectRefused(run, () => harvest(run, axe, ids[1], MINE), 'INVALID_ACTION');
     expect(count(harvest(run, pickaxe, ids[0], MINE).events)).toEqual([0, 0]);
     for (const payload of [
       { action: 'MINE', hexobjectKey: 'tree' },
-      { action: 'CUT', hexobjectKey: 'rock' },
-      { action: 'TAKE', hexobjectKey: 'rock' },
+      { action: 'CUT', hexobjectKey: 'boulder' },
+      { action: 'TAKE', hexobjectKey: 'boulder' },
     ])
       expect(count([event('RESOURCE_HARVESTED', payload)])).toEqual([0, 0]);
-    expect(count([event('TOKEN_STATE_CHANGED', { action: 'MINE', hexobjectKey: 'rock' })])).toEqual(
-      [0, 0],
-    );
+    expect(
+      count([event('TOKEN_STATE_CHANGED', { action: 'MINE', hexobjectKey: 'boulder' })]),
+    ).toEqual([0, 0]);
   });
 
   it('REQ-RT-051 an empty back of a fixture counts once', () => {
-    const payload = { action: 'MINE', hexobjectKey: 'rock', outcome: { type: 'EMPTY' } };
-    expect(counter(QUEST_OF.rock).count([event('RESOURCE_HARVESTED', payload)])).toEqual([1]);
+    const payload = { action: 'MINE', hexobjectKey: 'boulder', outcome: { type: 'EMPTY' } };
+    expect(counter(QUEST_OF.boulder).count([event('RESOURCE_HARVESTED', payload)])).toEqual([1]);
   });
 
-  it('REQ-RT-052 five rocks give five steps and eight make the quest ready', () => {
-    const { world } = pile('rock', 0);
-    const { count, active } = counter(QUEST_OF.rock);
+  it('REQ-RT-052 five boulders give five steps and eight make the quest ready', () => {
+    const { world } = pile('boulder', 0);
+    const { count, active } = counter(QUEST_OF.boulder);
     const { run, pickaxe } = toolRun(world, 50);
     let current: WorldRun = run;
-    const rock: THexobjectKey = 'rock';
+    const boulder: THexobjectKey = 'boulder';
     const steps = Array.from({ length: 8 }, () => {
-      put(world, FREE, rock);
+      put(world, FREE, boulder);
       const [id] = idsAt(world, FREE);
       const outcome = applied(harvest(current, pickaxe, id, MINE));
       current = after(current, outcome);

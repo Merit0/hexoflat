@@ -32,7 +32,7 @@ vi.mock('./enabled-token-kinds', () => {
   const items = ['wooden-log', 'stone', 'diamond'];
   return {
     DRAWN_TOKEN_KINDS: new Set(drawn),
-    ENABLED_TOKEN_KINDS: new Set(['hero', 'tree', 'rock', ...items, ...drawn]),
+    ENABLED_TOKEN_KINDS: new Set(['hero', 'tree', 'boulder', ...items, ...drawn]),
   };
 });
 
@@ -265,10 +265,10 @@ describe('REQ-GATE-043 the replacement stands in the place of the portal', () =>
   });
 
   it('REQ-GATE-043 an entry without a replacement keeps its drawn token', () => {
-    const drawing = { rows: ['A'], legend: { A: { hexobjectKey: 'rock' } } };
+    const drawing = { rows: ['A'], legend: { A: { hexobjectKey: 'boulder' } } };
 
     expect(layoutOfDrawing(drawing, 'wood', 'REPLACEMENT')).toMatchObject([
-      { token: { hexobjectKey: 'rock' } },
+      { token: { hexobjectKey: 'boulder' } },
     ]);
   });
 });
@@ -277,8 +277,8 @@ describe('REQ-GATE-044 a drawn token of another kind stays off the board', () =>
   it.each([
     { kind: 'tree', at: { columnIndex: 5, rowIndex: 5 }, choice: 'DRAWN' },
     { kind: 'tree', at: { columnIndex: 5, rowIndex: 5 }, choice: 'REPLACEMENT' },
-    { kind: 'rock', at: { columnIndex: 10, rowIndex: 2 }, choice: 'DRAWN' },
-    { kind: 'rock', at: { columnIndex: 10, rowIndex: 2 }, choice: 'REPLACEMENT' },
+    { kind: 'boulder', at: { columnIndex: 10, rowIndex: 2 }, choice: 'DRAWN' },
+    { kind: 'boulder', at: { columnIndex: 10, rowIndex: 2 }, choice: 'REPLACEMENT' },
   ] as const)('REQ-GATE-044 with $choice the $kind that silesia draws does not lie', (row) => {
     const [, silesia] = PORTALS;
 
@@ -329,7 +329,7 @@ describe('REQ-GATE-046 the replacement of a portal', async () => {
 describe('REQ-CAVE-001 the cave entrance stands on its drawn cell', () => {
   const CASES = CAVES.flatMap((cave) => [
     { ...cave, choice: 'DRAWN' as const, stands: 'cave-entrance' },
-    { ...cave, choice: 'REPLACEMENT' as const, stands: 'rock' },
+    { ...cave, choice: 'REPLACEMENT' as const, stands: 'boulder' },
   ]);
 
   it.each(CASES)('REQ-CAVE-001 with $choice a $stands stands on $board', (row) => {

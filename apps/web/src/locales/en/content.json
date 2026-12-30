@@ -30,15 +30,20 @@
       "subtitle": "Material",
       "description": "A log of the tree that you cut. Take it with a free hand."
     },
+    "boulder": {
+      "title": "Boulder",
+      "subtitle": "Can be mined",
+      "description": "A heavy boulder. Break it with a pickaxe."
+    },
     "stone": {
       "title": "Stone",
       "subtitle": "Material",
-      "description": "A stone from the rock that you mined. Take it with a free hand."
+      "description": "A stone from the boulder that you mined. Take it with a free hand."
     },
     "diamond": {
       "title": "Diamond",
       "subtitle": "Treasure",
-      "description": "A rare diamond that the rock held inside. Take it with a free hand."
+      "description": "A rare diamond that the boulder held inside. Take it with a free hand."
     },
     "heavenPortal": {
       "title": "Heaven Gate",

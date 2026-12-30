@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import type * as BackPools from '@hexoflat/engine/content/back-pools.content';
 import type * as ContentMap from '@hexoflat/engine/content/content-map';
 import { HOLLOW_TREE } from '@hexoflat/engine/token-interaction/harvest-content-test-setup';
-import { HOLLOW_ROCK } from '@hexoflat/engine/world/back-pool-test-setup';
+import { HOLLOW_BOULDER } from '@hexoflat/engine/world/back-pool-test-setup';
 import type * as EnabledTokenKinds from '@hexoflat/engine/world/enabled-token-kinds';
 import { i18n } from '@/i18n';
 import { sentCommands } from '@/test-support/fake-player-server';
@@ -32,7 +32,7 @@ const { toolOver } = toolRingOverPile();
 
 const ROWS = [
   { kind: HOLLOW_TREE, tool: 'axe', action: 'CUT', text: 'cut', count: 1 },
-  { kind: HOLLOW_ROCK, tool: 'pickaxe', action: 'MINE', text: 'mine', count: 2 },
+  { kind: HOLLOW_BOULDER, tool: 'pickaxe', action: 'MINE', text: 'mine', count: 2 },
 ] as const;
 it.each(ROWS)('REQ-RT-018 the $tool shows $action and turns one token over', async (row) => {
   const { action, text, count } = row;

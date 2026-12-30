@@ -44,5 +44,5 @@ export function drawnAsBefore(): void {
   vi.restoreAllMocks();
 }
 
-export const drawRocks = (instances: number, cell = FREE) =>
-  redraw({ [cell]: 'S' }, { S: { hexobjectKey: 'rock', instances } });
+export const drawBoulders = (instances: number, cell = FREE) =>
+  redraw({ [cell]: 'S' }, { S: { hexobjectKey: 'boulder', instances } });

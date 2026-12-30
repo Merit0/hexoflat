@@ -36,17 +36,17 @@ vi.mock('@hexoflat/engine/content/boards/board-catalogue', async (importOriginal
   grid[8][8] = 'A';
   const drawing = StaticBoardDrawingSchema.parse({
     ...SILESIA_BOARD,
-    legend: { ...SILESIA_BOARD.legend, 9: { hexobjectKey: 'rock', instances: 5 } },
+    legend: { ...SILESIA_BOARD.legend, 9: { hexobjectKey: 'boulder', instances: 5 } },
     rows: grid.map(formatBoardRow),
   });
   const redrawn = { ...silesia, drawing, recipe: staticRecipe(drawing) };
   return { ...original, BOARD_CATALOGUE: { ...original.BOARD_CATALOGUE, silesia: redrawn } };
 });
 
-const NEW_ROCKS = '7:4';
+const NEW_BOULDERS = '7:4';
 const NEW_TREE = '8:8';
 const OLD_TREE = '5:5';
-const OLD_ROCK = '10:2';
+const OLD_BOULDER = '10:2';
 const BESIDE_GATE = '8:5';
 const SILESIA_GATE = '9:5';
 const CAMP_GATE = '7:4';
@@ -82,7 +82,7 @@ describe.skipIf(!inject('dbAvailable'))(
     async function played(player: Player, play: Play = () => undefined, at = BESIDE_GATE) {
       const board = await held(player);
       play(board);
-      exploreCells(board.map, ...[NEW_ROCKS, NEW_TREE, OLD_TREE].map(parseCoordinateKey));
+      exploreCells(board.map, ...[NEW_BOULDERS, NEW_TREE, OLD_TREE].map(parseCoordinateKey));
       await storeHeroOn(kit.db, player, board, parseCoordinateKey(at));
     }
 
@@ -109,7 +109,7 @@ describe.skipIf(!inject('dbAvailable'))(
       };
 
     const slots = ({ boardId }: Player, ...indexes: number[]) =>
-      indexes.map((index) => `${boardId}:${NEW_ROCKS}${index ? `#${index}` : ''}`);
+      indexes.map((index) => `${boardId}:${NEW_BOULDERS}${index ? `#${index}` : ''}`);
 
     async function savedBeforeRedraw(play: Play): Promise<Player> {
       const { userId, heroId } = await kit.newPlayer();
@@ -124,7 +124,7 @@ describe.skipIf(!inject('dbAvailable'))(
       });
       const kept = (await changesOf(player)).filter(({ id }) => !added.includes(id));
       const boards = kept.length ? { [boardId]: kept } : {};
-      await write(player, CHANGES, { format: 'drawn-tokens-v2', boards });
+      await write(player, CHANGES, { format: 'drawn-tokens-v3', boards });
       const key = `srv-world:${boardId}`;
       const document = JSON.parse((await read(player, key))!) as object;
       await write(player, key, { ...document, drawingHash: 'drawn-before' });
@@ -157,12 +157,12 @@ describe.skipIf(!inject('dbAvailable'))(
       });
     }
 
-    it('REQ-TF-083 REQ-TF-086 two played rocks stay and three of five drawn ones fit', async () => {
-      const player = await savedBeforeRedraw(put(NEW_ROCKS, 'rock', 2));
+    it('REQ-TF-083 REQ-TF-086 two played boulders stay and three of five drawn ones fit', async () => {
+      const player = await savedBeforeRedraw(put(NEW_BOULDERS, 'boulder', 2));
 
       const first = await served(player);
 
-      const ids = idsAt(first, NEW_ROCKS);
+      const ids = idsAt(first, NEW_BOULDERS);
       expect(ids.slice(0, 3)).toEqual(slots(player, 0, 1, 2));
       expect(ids.slice(3)).toEqual([
         expect.stringMatching(/^play:/),
@@ -174,13 +174,13 @@ describe.skipIf(!inject('dbAvailable'))(
       await played(player);
 
       expect(await changesOf(player)).toEqual(
-        slots(player, 3, 4).map((id) => ({ change: 'DEFERRED', id, hexobjectKey: 'rock' })),
+        slots(player, 3, 4).map((id) => ({ change: 'DEFERRED', id, hexobjectKey: 'boulder' })),
       );
-      expect(idsAt(await served(player), NEW_ROCKS)).toEqual(ids);
+      expect(idsAt(await served(player), NEW_BOULDERS)).toEqual(ids);
     });
 
     it('REQ-TF-088 a freed cell stays free over many saves of the same drawing', async () => {
-      const player = await savedBeforeRedraw(put(NEW_TREE, 'rock'));
+      const player = await savedBeforeRedraw(put(NEW_TREE, 'boulder'));
       const [stone] = idsAt(await served(player), NEW_TREE);
       expect(stone).toMatch(/^play:/);
       await played(player, cut(stone));
@@ -198,10 +198,10 @@ describe.skipIf(!inject('dbAvailable'))(
     it('REQ-TF-084 REQ-TF-093 progress survives the redraw, a trip and a return', async () => {
       const player = await savedBeforeRedraw((board) => {
         const { map } = board;
-        const rock = tokenOnBoard(map, `${map.id}:${OLD_ROCK}`)!;
+        const boulder = tokenOnBoard(map, `${map.id}:${OLD_BOULDER}`)!;
         cut(`${map.id}:${OLD_TREE}`)(board);
-        croupierOf(map).changeTokenState(map, rock.id, { ...rock, quantity: 2 });
-        put(NEW_TREE, 'rock')(board);
+        croupierOf(map).changeTokenState(map, boulder.id, { ...boulder, quantity: 2 });
+        put(NEW_TREE, 'boulder')(board);
       });
       const { boardId } = player;
       const before = await served(player);
@@ -215,7 +215,7 @@ describe.skipIf(!inject('dbAvailable'))(
       expect(idsAt(after, OLD_TREE)).toEqual([]);
       expect(idsAt(after, NEW_TREE)).toEqual(idsAt(before, NEW_TREE));
       expect(idsAt(after, NEW_TREE)).toEqual([expect.stringMatching(/^play:/)]);
-      expect(tokenOnBoard((await held(player)).map, `${boardId}:${OLD_ROCK}`)).toMatchObject({
+      expect(tokenOnBoard((await held(player)).map, `${boardId}:${OLD_BOULDER}`)).toMatchObject({
         quantity: 2,
       });
       expect((await changesOf(player)).map(({ change }) => change).sort()).toEqual([
@@ -240,28 +240,28 @@ describe.skipIf(!inject('dbAvailable'))(
       expect(servedHeroCell(snapshot)).not.toEqual(parseCoordinateKey(NEW_TREE));
     });
 
-    it('REQ-TF-095 a tree above a hidden drawn rock is served and the rock is not', async () => {
+    it('REQ-TF-095 a tree above a hidden drawn boulder is served and the boulder is not', async () => {
       const player = await savedBeforeRedraw((board) => {
         const { map } = board;
-        const id = `${map.id}:${OLD_ROCK}`;
-        const rock = tokenOnBoard(map, id)!;
-        croupierOf(map).changeTokenState(map, id, { ...rock, concealed: true });
-        put(OLD_ROCK, 'tree')(board);
-        exploreCells(map, parseCoordinateKey(OLD_ROCK));
+        const id = `${map.id}:${OLD_BOULDER}`;
+        const boulder = tokenOnBoard(map, id)!;
+        croupierOf(map).changeTokenState(map, id, { ...boulder, concealed: true });
+        put(OLD_BOULDER, 'tree')(board);
+        exploreCells(map, parseCoordinateKey(OLD_BOULDER));
       });
       await played(player);
 
       const snapshot = await served(player);
 
-      expect(idsAt(snapshot, OLD_ROCK)).toEqual([expect.stringMatching(/^play:/)]);
-      expect(JSON.stringify(snapshot)).not.toContain(`${player.boardId}:${OLD_ROCK}`);
+      expect(idsAt(snapshot, OLD_BOULDER)).toEqual([expect.stringMatching(/^play:/)]);
+      expect(JSON.stringify(snapshot)).not.toContain(`${player.boardId}:${OLD_BOULDER}`);
       const { map } = await held(player);
-      const stack = boardCellsWithTokens(map).stackAt(map.tileAt(parseCoordinateKey(OLD_ROCK))!);
-      expect(stack.map(({ hexobjectKey }) => hexobjectKey)).toEqual(['rock', 'tree']);
+      const stack = boardCellsWithTokens(map).stackAt(map.tileAt(parseCoordinateKey(OLD_BOULDER))!);
+      expect(stack.map(({ hexobjectKey }) => hexobjectKey)).toEqual(['boulder', 'tree']);
     });
 
     it('REQ-TF-091 two played tokens that cannot share a cell stay a damaged save', async () => {
-      const player = await savedBeforeRedraw(put(NEW_TREE, 'rock'));
+      const player = await savedBeforeRedraw(put(NEW_TREE, 'boulder'));
       const stacks = JSON.parse((await read(player, 'srv-placement'))!) as {
         boards: Record<string, Record<string, { id: string; hexobjectKey: string }[]>>;
       };

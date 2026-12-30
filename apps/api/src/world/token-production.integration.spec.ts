@@ -32,8 +32,8 @@ describe.skipIf(!inject('dbAvailable'))('REQ-RT-035 shipped resources (real Post
 
   it.each([
     ['tree', 1, 'wooden-log', 1],
-    ['rock', 5, 'stone', 2],
-    ['rock', 3, 'diamond', 2],
+    ['boulder', 5, 'stone', 2],
+    ['boulder', 3, 'diamond', 2],
   ] as const)(
     'REQ-RT-032 REQ-RT-035 a %s of a stack of %i gives one %s after a trip',
     async (kind, count, item, price) => {
@@ -66,7 +66,7 @@ describe.skipIf(!inject('dbAvailable'))('REQ-RT-035 shipped resources (real Post
   );
 
   it('REQ-RT-026 a saved cave with an unknown profile refuses ENTER and writes nothing', async () => {
-    const { player, top } = await heroAt('rock', 2, 'cave-entrance');
+    const { player, top } = await heroAt('boulder', 2, 'cave-entrance');
     await mine(player, top);
     const board = await boardOf(player);
     const token = tokenOnBoard(board.map, top)!;
@@ -87,7 +87,7 @@ describe.skipIf(!inject('dbAvailable'))('REQ-RT-035 shipped resources (real Post
 
   it.each([
     ['CUT', 'tree', 'wooden-log', cut],
-    ['MINE', 'rock', 'stone', mine],
+    ['MINE', 'boulder', 'stone', mine],
   ] as const)('REQ-RT-033 %s on a fogged %s writes nothing', async (_a, kind, item, harvest) => {
     const { player, top } = await heroAt(kind, 1, item);
     const board = await boardOf(player);
@@ -119,7 +119,7 @@ describe.skipIf(!inject('dbAvailable'))('REQ-RT-035 shipped resources (real Post
   });
 
   it('REQ-RT-051 REQ-RT-052 a quest counts one harvest once: no replay, refusal or TAKE', async () => {
-    const { player, top } = await heroAt('rock', 2, 'stone');
+    const { player, top } = await heroAt('boulder', 2, 'stone');
     await takeQuest(player, 'stonebreaker');
     const { revision } = (await stateOf(player)).progress!;
     const command = { commandId: randomUUID(), expectedRevision: revision };
@@ -136,15 +136,15 @@ describe.skipIf(!inject('dbAvailable'))('REQ-RT-035 shipped resources (real Post
     expect(await questOf(player)).toMatchObject({ progress: 1, state: 'active' });
   });
 
-  it('REQ-RT-051 REQ-RT-052 five rocks give exactly five steps, one tree gives one', async () => {
-    const { player: miner } = await heroAt('rock', 1, 'stone');
+  it('REQ-RT-051 REQ-RT-052 five boulders give exactly five steps, one tree gives one', async () => {
+    const { player: miner } = await heroAt('boulder', 1, 'stone');
     await takeQuest(miner, 'stonebreaker');
     for (let step = 1; step <= 5; step += 1) {
       const board = await boardOf(miner);
       for (const { id } of at(await served(miner), CELL))
         if (step > 1) croupierOf(board.map).removeToken(board.map, id);
       const [id] =
-        step > 1 ? lay(board, 'rock', 1, CELL) : at(await served(miner), CELL).map((t) => t.id);
+        step > 1 ? lay(board, 'boulder', 1, CELL) : at(await served(miner), CELL).map((t) => t.id);
       await storeHeroOn(kit().db, miner, board, parseCoordinateKey(BESIDE));
       expect(await mine(miner, id)).toMatchObject({ result: 'applied' });
       expect(await questOf(miner)).toMatchObject({ progress: step });
