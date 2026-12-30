@@ -28,6 +28,13 @@ describe('terrainLook', () => {
     });
   });
 
+  it('REQ-RT-082 paints stone with the grey stone hex and no sprite', () => {
+    expect(terrainLook('stone')).toEqual({
+      background: '/hex-assets/board-hexes/stone-hex.png',
+      sprite: null,
+    });
+  });
+
   it('only points at sprite files that exist in public/', () => {
     for (const id of CELL_TYPE_IDS) {
       const look = terrainLook(id);

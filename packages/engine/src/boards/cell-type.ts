@@ -9,6 +9,7 @@ export const CELL_TYPE_IDS = Object.freeze([
   'moss',
   'crystal',
   'marble',
+  'stone',
 ] as const);
 export type CellTypeId = (typeof CELL_TYPE_IDS)[number];
 

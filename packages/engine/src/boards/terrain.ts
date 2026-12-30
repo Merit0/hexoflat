@@ -82,6 +82,13 @@ export const TERRAIN = {
     fill: 'ground',
     tableRule: 'A golden marble tile: open floor, a figure walks through it as usual.',
   },
+  stone: {
+    symbol: '&',
+    passable: true,
+    alwaysVisible: false,
+    fill: 'ground',
+    tableRule: 'A grey stone tile: open floor, a figure walks through it as usual.',
+  },
 } satisfies Record<CellTypeId, TerrainDefinition>;
 
 export const TERRAIN_SYMBOLS: readonly string[] = CELL_TYPE_IDS.flatMap(
