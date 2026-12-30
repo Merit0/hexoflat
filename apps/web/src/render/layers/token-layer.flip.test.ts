@@ -117,6 +117,7 @@ it('REQ-RT-068 only the top token of five turns and the others stay as they are'
   expect(drawn().slice(0, 5)).toEqual([...before.slice(0, 4), before[5]]);
   await advance(FLIP_DURATION_MS / 2);
   for (const root of before.slice(0, 4)) expect(root.position).toMatchObject(spot());
+  expect(before.slice(0, 4).map(({ visible }) => visible)).toEqual([false, false, false, true]);
   await advance(FLIP_DURATION_MS);
 
   expect(drawn()).toHaveLength(6);
@@ -133,6 +134,7 @@ it('REQ-RT-069 the taken top token uncovers the next one without a flip', () => 
   layer.syncTokens([boulders[0]]);
 
   expect(drawn()).toEqual([below]);
+  expect(below.visible).toBe(true);
   expect(isTokenFlipping(boulders[0].id)).toBe(false);
 });
 

@@ -3125,7 +3125,7 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
         "weightKG": 1,
       },
     },
-    "spritePath": "/hex-assets/items/base/_placeholder.png",
+    "spritePath": "/hex-assets/hex-resources/log-token.png",
     "tileBackground": undefined,
   },
   "prototype": {
@@ -3148,7 +3148,7 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
         "weightKG": 1,
       },
     },
-    "spritePath": "/hex-assets/items/base/_placeholder.png",
+    "spritePath": "/hex-assets/hex-resources/log-token.png",
     "tileBackground": undefined,
   },
   "tags": [],

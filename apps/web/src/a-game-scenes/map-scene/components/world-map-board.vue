@@ -35,9 +35,9 @@
       <effort-step-panel />
     </div>
     <hex-info-popover
-      :view="hoveredCard"
+      :view="hovered?.card ?? null"
       :anchor="cardAnchor"
-      :hover-key="hoveredToken?.id ?? null"
+      :hover-key="hovered?.key ?? null"
     />
     <component :is="editor?.StaticBoardEditorPanel" v-if="editor?.store.isEditing" />
   </div>
@@ -61,14 +61,15 @@ import { useOverlayStore } from '@/stores/overlay-store';
 import BoardOverlayLayer from '@/components/gui/board/board-overlay-layer.vue';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
-import { shownKindOf } from '@hexoflat/engine/world/server-world';
 import { useToolRing } from '@/tool-ring/tool-ring';
 import { useToolRingInput } from '@/tool-ring/use-tool-ring-input';
 import ToolHexTile from '@/tool-ring/tool-hex-tile.vue';
 import TokenActionButton from '@/token-interaction/token-action-button.vue';
+import { depletedResourcesOf } from '@/services/world/depleted-resources';
+import { stackOf } from '@/services/world/token-stack';
 import { isTokenFlipping } from '@/services/world/token-flips';
 import { useTokenInteraction } from '@/token-interaction/use-token-interaction';
-import { tokenCardOf, type TokenCardTexts } from '@/token-card/token-card';
+import { boardTokenCardOf, depletedCardOf, type TokenCardTexts } from '@/token-card/token-card';
 import HexInfoPopover from '@/token-card/hex-info-popover.vue';
 import { useTokenHover } from '@/token-card/use-token-hover';
 import EffortStepPanel from './effort-step-panel.vue';
@@ -91,22 +92,26 @@ const { offered, interact, isToolHidden } = useTokenInteraction({
 });
 const hover = useTokenHover({
   board: toRef(props, 'snapshot'),
+  covered: computed(() => shownTool.value?.cell ?? null),
   isPanelOpen: computed(() => knowledgePanelMode.value !== null || overlay.stack.length > 0),
-});
-const hoveredToken = computed(() => {
-  const token = hover.token.value;
-  if (token && isTokenFlipping(token.id)) return null;
-  const covered = shownTool.value?.cell;
-  if (!token || !covered) return token;
-  return coordinateKey(token.coordinates) === coordinateKey(covered) ? null : token;
 });
 const cardTexts: TokenCardTexts = {
   t: (key, params) => i18n.t(key, params ?? {}),
   te: (key) => i18n.te(key),
 };
-const hoveredCard = computed(
-  () => hoveredToken.value && tokenCardOf(shownKindOf(hoveredToken.value), cardTexts),
-);
+const depleted = computed(() => props.snapshot && depletedResourcesOf(props.snapshot));
+const hovered = computed(() => {
+  const { cell, token } = hover;
+  if (!cell.value) return null;
+  if (token.value) {
+    if (isTokenFlipping(token.value.id)) return null;
+    const stack = stackOf(props.snapshot?.tokens ?? [], token.value);
+    return { key: token.value.id, card: boardTokenCardOf(token.value, stack.length, cardTexts) };
+  }
+  const key = coordinateKey(cell.value);
+  const kind = depleted.value?.get(key);
+  return kind ? { key, card: depletedCardOf(kind, cardTexts) } : null;
+});
 const handSlots = useHandSlots();
 const shownSprite = computed(() => {
   const token = handSlots.value.find(({ id }) => id === shownTool.value?.toolId);
@@ -162,9 +167,10 @@ const centreOf = (cell: Readonly<IHexCoordinates>) =>
 useToolRingInput({ ring, surface: containerRef, centreOf });
 
 const cardAnchor = computed(() => {
-  if (!hoveredToken.value || !containerRef.value) return null;
+  const cell = hover.cell.value;
+  if (!cell || !containerRef.value) return null;
   const { left, top } = containerRef.value.getBoundingClientRect();
-  const { x, y } = centreOf(hoveredToken.value.coordinates);
+  const { x, y } = centreOf(cell);
   const halfTile = screenTileSize.value.h / 2;
   return { centerX: left + x, top: top + y - halfTile, bottom: top + y + halfTile };
 });

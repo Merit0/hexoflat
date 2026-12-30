@@ -6,7 +6,12 @@ import type { TContentEntries, TContentEntry } from './content-schema';
 
 const PLACEHOLDER_SPRITE = '/hex-assets/items/base/_placeholder.png';
 
-function harvestedItem(hexobjectKey: TCodeHexobjectKey, texts: string, weightKG: number) {
+function harvestedItem(
+  hexobjectKey: TCodeHexobjectKey,
+  texts: string,
+  weightKG: number,
+  spritePath: string = PLACEHOLDER_SPRITE,
+) {
   return {
     hexobjectKey,
     dimension: EDimension.EARTH,
@@ -18,7 +23,7 @@ function harvestedItem(hexobjectKey: TCodeHexobjectKey, texts: string, weightKG:
     subtitle: `${texts}.subtitle`,
     description: `${texts}.description`,
     collision: EHexCollision.SOLID,
-    spritePath: PLACEHOLDER_SPRITE,
+    spritePath,
     actions: {
       [EHexActionType.TAKE]: {
         label: 'content.token.take.label',
@@ -36,7 +41,12 @@ function harvestedItem(hexobjectKey: TCodeHexobjectKey, texts: string, weightKG:
 }
 
 export const HARVESTED_ITEM_CONTENT = {
-  [HEXOBJECT_KEYS.WOODEN_LOG]: harvestedItem(HEXOBJECT_KEYS.WOODEN_LOG, 'content.woodenLog', 1),
+  [HEXOBJECT_KEYS.WOODEN_LOG]: harvestedItem(
+    HEXOBJECT_KEYS.WOODEN_LOG,
+    'content.woodenLog',
+    1,
+    '/hex-assets/hex-resources/log-token.png',
+  ),
   [HEXOBJECT_KEYS.STONE]: harvestedItem(HEXOBJECT_KEYS.STONE, 'content.stone', 1),
   [HEXOBJECT_KEYS.DIAMOND]: harvestedItem(HEXOBJECT_KEYS.DIAMOND, 'content.diamond', 0.1),
 } satisfies TContentEntries;

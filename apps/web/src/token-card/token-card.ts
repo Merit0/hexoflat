@@ -4,10 +4,12 @@ import { CONTENT } from '@hexoflat/engine/content/content-map';
 import type { TContentDefinition } from '@hexoflat/engine/content/content-schema';
 import type { TLightName } from '@hexoflat/engine/content/token-type-rules';
 import { HAND_ACTIONS, type HandAction } from '@hexoflat/engine/enums/hex-action-type';
-import type { THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
+import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { tokenTypeTextKey } from '@hexoflat/engine/tokens/factory/description-builder';
+import { shownKindOf } from '@hexoflat/engine/world/server-world';
 import type { TIconName } from '@/components/gui/icons/item-icons';
 import { getObjectLightName, getObjectTokenType, LIGHT_NAME_COLOR } from '@/render/light';
+import type { BoardSnapshot } from '@/services/world/board-snapshot';
 import { tokenLookOf } from './token-card-look';
 
 export interface TokenCardTexts {
@@ -37,9 +39,11 @@ interface TokenCardStat {
 export interface TokenCard extends TokenCardSeal {
   readonly key: THexobjectKey;
   readonly title: string;
+  readonly count: number | null;
   readonly kind: string;
   readonly subtitle: string | null;
   readonly description: string | null;
+  readonly beneath: string | null;
   readonly note: string | null;
   readonly icon: TIconName | null;
   readonly accent: string;
@@ -118,7 +122,9 @@ export function tokenCardOf(kind: string, texts: TokenCardTexts): TokenCard {
     key,
     ...headingOf(content, texts),
     title: contentText(texts, content.title),
+    count: null,
     description: content.description ? contentText(texts, content.description) : null,
+    beneath: null,
     note: noteOf(content, texts),
     icon,
     accent: tokenType?.color ?? accent,
@@ -126,5 +132,35 @@ export function tokenCardOf(kind: string, texts: TokenCardTexts): TokenCard {
     ...sealOf(content),
     stats: statsOf(content, texts),
     actions: actionsOf(content, texts),
+  };
+}
+
+const isBoulder = (kind: string) => kind === HEXOBJECT_KEYS.BOULDER;
+
+function beneathOf(kind: string, n: number, { t }: TokenCardTexts): string | null {
+  if (!n) return null;
+  return isBoulder(kind) ? t('hexInfo.beneath.boulder', { n }) : t('hexInfo.beneath.other', { n });
+}
+
+export function boardTokenCardOf(
+  token: BoardSnapshot['tokens'][number],
+  stackSize: number,
+  texts: TokenCardTexts,
+): TokenCard {
+  const card = tokenCardOf(shownKindOf(token), texts);
+  if (!stackSize) return card;
+  if (token.face !== 'BACK') return { ...card, count: stackSize };
+  return { ...card, beneath: beneathOf(token.kind, stackSize - 1, texts) };
+}
+
+export function depletedCardOf(kind: string, texts: TokenCardTexts): TokenCard {
+  return {
+    ...tokenCardOf(kind, texts),
+    count: 0,
+    subtitle: null,
+    description: isBoulder(kind)
+      ? texts.t('hexInfo.depleted.boulder')
+      : texts.t('hexInfo.depleted.other'),
+    actions: [],
   };
 }

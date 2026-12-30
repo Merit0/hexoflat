@@ -17,7 +17,7 @@ import {
   type BoardSnapshot,
 } from '@/services/world/board-snapshot';
 import { useOverlayStore } from '@/stores/overlay-store';
-import { heroTokenAt } from '@/test-support/board-fixtures';
+import { heroTokenAt, tokenPileAt } from '@/test-support/board-fixtures';
 import { createToolRing, TOOL_RING, type ToolRing } from '@/tool-ring/tool-ring';
 
 vi.mock('@/services/player/player-socket', async () =>
@@ -126,6 +126,79 @@ describe('the hover opens the card', () => {
     await hover(EMPTY_CELL);
 
     await vi.waitFor(() => expect(card()).toBeNull());
+  });
+});
+
+describe('the card of a stack', () => {
+  const MOUNTAIN = { columnIndex: 7, rowIndex: 0 };
+  const count = () => find('hex-info-count')?.textContent;
+  const beneath = () => find('hex-info-beneath')?.textContent?.trim();
+  const show = async (tokens: BoardSnapshot['tokens']) => {
+    snapshot.value = { ...snapshot.value!, tokens };
+    await nextTick();
+  };
+  const settled = (assert: () => void) => vi.waitFor(assert);
+
+  it('REQ-RT-107 the count follows the boulders that TAKE leaves', async () => {
+    const boulders = tokenPileAt('boulder', 5, EMPTY_CELL);
+    await show(boulders);
+    await hover(EMPTY_CELL);
+    for (const left of [5, 4, 3, 2, 1]) {
+      await show(boulders.slice(0, left));
+      await settled(() =>
+        expect(document.querySelectorAll('[data-testid="hex-info-count"]')).toHaveLength(1),
+      );
+      expect([title(), count(), beneath()]).toEqual(['Boulder', `×${left}`, undefined]);
+    }
+  });
+
+  it.each([
+    { activeKind: 'diamond', name: 'Diamond', action: 'Free' },
+    { activeKind: 'cave-entrance', name: 'Cave Entrance', action: '2 Will' },
+  ])('REQ-RT-108 the back $activeKind has its own title and no count', async (row) => {
+    const boulders = tokenPileAt('boulder', 5, EMPTY_CELL);
+    await show([...boulders.slice(0, 4), { ...boulders[4], face: 'BACK', ...row }]);
+    await hover(EMPTY_CELL);
+
+    expect([title(), count(), beneath()]).toEqual([row.name, undefined, 'Boulders beneath: 4']);
+    expect(find('hex-info-action-cost')?.textContent?.trim()).toBe(row.action);
+
+    i18n.global.locale.value = 'uk';
+    await nextTick();
+    expect(beneath()).toBe('Валунів під ним: 4');
+  });
+
+  it('REQ-RT-108 the last turned boulder has nothing beneath', async () => {
+    const [boulder] = tokenPileAt('boulder', 1, EMPTY_CELL);
+    await show([{ ...boulder, face: 'BACK', activeKind: 'diamond' }]);
+    await hover(EMPTY_CELL);
+
+    expect([title(), count(), beneath()]).toEqual(['Diamond', undefined, undefined]);
+  });
+
+  it('REQ-RT-109 a tree shows no count', async () => {
+    await show(tokenPileAt('tree', 1, EMPTY_CELL));
+    await hover(EMPTY_CELL);
+
+    expect([title(), count()]).toEqual(['Tree', undefined]);
+  });
+
+  it('REQ-RT-114 a depleted mountain shows a muted zero and offers nothing', async () => {
+    const silesia = boardOf('silesia');
+    const cell = { coordinates: MOUNTAIN, cellType: 'mountain', mapConnector: null } as const;
+    snapshot.value = {
+      ...silesia,
+      tokens: [],
+      cells: [{ kind: 'revealed', background: '/ground.png', ...cell }],
+    };
+    await nextTick();
+    await hover(MOUNTAIN);
+
+    expect([title(), count()]).toEqual(['Boulder', '×0']);
+    expect(find('hex-info-count')?.classList).toContain('is-depleted');
+    expect(card()?.textContent).toContain('The boulders are gone.');
+    expect(card()?.textContent).not.toContain('Can be mined');
+    expect(find('hex-info-action-cost')).toBeNull();
   });
 });
 

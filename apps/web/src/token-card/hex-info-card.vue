@@ -2,7 +2,16 @@
   <div class="card">
     <header class="card__head">
       <div class="card__titles">
-        <h4 class="card__title" data-testid="hex-info-title">{{ view.title }}</h4>
+        <div class="card__heading">
+          <h4 class="card__title" data-testid="hex-info-title">{{ view.title }}</h4>
+          <span
+            v-if="view.count !== null"
+            class="card__count"
+            :class="{ 'is-depleted': view.count === 0 }"
+            data-testid="hex-info-count"
+            >×{{ view.count }}</span
+          >
+        </div>
         <span v-if="view.kind" class="card__kind" data-testid="hex-info-kind">{{ view.kind }}</span>
         <span v-if="subtitle" class="card__subtitle">{{ subtitle }}</span>
       </div>
@@ -19,6 +28,9 @@
     </div>
 
     <p v-if="view.description" class="card__flavor">{{ view.description }}</p>
+    <p v-if="view.beneath" class="card__beneath" data-testid="hex-info-beneath">
+      {{ view.beneath }}
+    </p>
     <p v-if="view.note" class="card__flavor" data-testid="hex-info-note">{{ view.note }}</p>
 
     <section v-if="view.sealed" class="card__readout" data-testid="hex-info-readout">
@@ -118,7 +130,15 @@ const rows = computed(() =>
   justify-items: center;
   gap: 6px;
 }
+.card__heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+}
 .card__title {
+  min-width: 0;
   margin: 0;
   color: #f1d9a4;
   font-family: 'Alegreya SC', var(--font-main, serif), serif;
@@ -128,6 +148,26 @@ const rows = computed(() =>
   text-align: center;
   text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
   overflow-wrap: anywhere;
+}
+.card__count {
+  flex: none;
+  color: #86e38e;
+  font-family: 'Alegreya Sans', var(--font-main, serif), sans-serif;
+  font-size: 1.15rem;
+  font-variant-numeric: lining-nums;
+  font-weight: 800;
+  line-height: 1.05;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+  white-space: nowrap;
+}
+.card__count.is-depleted {
+  color: #9a968e;
+}
+.card__beneath {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-align: center;
 }
 .card__kind {
   padding: 2px 12px;

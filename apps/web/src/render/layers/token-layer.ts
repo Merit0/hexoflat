@@ -13,6 +13,7 @@ import { easeOutCubic, runTween, type Tween } from '@/render/tween';
 import { textureSettled } from '@/render/texture-cache';
 import { createTokenFlip, prefersReducedMotion, type TokenFlip } from '@/render/token-flip';
 import type { BoardSnapshot } from '@/services/world/board-snapshot';
+import { coveredTokenIds } from '@/services/world/token-stack';
 import { trackTokenFlip } from '@/services/world/token-flips';
 
 const MOVE_DURATION_MS = 180;
@@ -159,8 +160,10 @@ export function createTokenLayer(worldContainer: Container): TokenLayer {
     const present = new Set(tokens.map(({ id }) => id));
     for (const [id, node] of nodes) if (!present.has(id)) dropNode(id, node);
     order = tokens.map(({ id }) => id);
+    const covered = coveredTokenIds(tokens);
     for (const view of tokens) {
       const { root } = nodeOf(view).token;
+      root.visible = !covered.has(view.id);
       const { x, y } = calcHexPixelPosition(view, w, h);
       const flip = flips.get(view.id)?.flip;
       if (flip) {

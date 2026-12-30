@@ -34,6 +34,14 @@
     "hints": {
       "chestLoot": "Loot scatters onto the free places around it; in cramped surroundings some of it is lost."
     },
+    "beneath": {
+      "boulder": "Boulders beneath: {n}",
+      "other": "Tokens beneath: {n}"
+    },
+    "depleted": {
+      "boulder": "The boulders are gone. The rock wall still bars the way.",
+      "other": "Nothing is left here, and the way is still barred."
+    },
     "actions": "Actions",
     "free": "Free",
     "will": "{n} Will",
