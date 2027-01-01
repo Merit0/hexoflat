@@ -15,27 +15,27 @@ function isObjectInSight(token: THexobject): boolean {
   return !token.concealed && token.groupType !== EHexobjectGroup.HERO;
 }
 
-export function tokenOn(map: HexMapModel, tile: TokenCell): THexobject | null {
+export function tokenOn(map: HexMapModel, tile: TokenCell): Readonly<THexobject> | null {
   const stack = TokenRegistry.required(map).stackAt(map, tile.coordinates);
   return stack.findLast(isObjectInSight) ?? null;
 }
 
-export function behaviorOn(map: HexMapModel, tile: TokenCell): THexobject | null {
+export function behaviorOn(map: HexMapModel, tile: TokenCell): Readonly<THexobject> | null {
   const token = tokenOn(map, tile);
   return token && activeBehaviorOf(token);
 }
 
-export function visibleTokensOn(map: HexMapModel, tile: TokenCell): THexobject[] {
+export function visibleTokensOn(map: HexMapModel, tile: TokenCell): Readonly<THexobject>[] {
   const stack = TokenRegistry.required(map).stackAt(map, tile.coordinates);
   return stack.filter(isObjectInSight);
 }
 
-export function concealedTokenOn(map: HexMapModel, tile: TokenCell): THexobject | null {
+export function concealedTokenOn(map: HexMapModel, tile: TokenCell): Readonly<THexobject> | null {
   const stack = TokenRegistry.required(map).stackAt(map, tile.coordinates);
   return stack.findLast(({ concealed }) => concealed) ?? null;
 }
 
-export function bottomTokenOn(map: HexMapModel, tile: TokenCell): THexobject | null {
+export function bottomTokenOn(map: HexMapModel, tile: TokenCell): Readonly<THexobject> | null {
   return TokenRegistry.required(map).stackAt(map, tile.coordinates)[0] ?? null;
 }
 
@@ -43,16 +43,16 @@ export function tokenIdOn(map: HexMapModel, tile: TokenCell): string | null {
   return tokenOn(map, tile)?.id ?? null;
 }
 
-export function tokenAtHex(map: HexMapModel, at: IHexCoordinates): THexobject | null {
+export function tokenAtHex(map: HexMapModel, at: IHexCoordinates): Readonly<THexobject> | null {
   return tokenOn(map, { coordinates: at });
 }
 
-export function tokenOnBoard(map: HexMapModel, id: string): THexobject | null {
+export function tokenOnBoard(map: HexMapModel, id: string): Readonly<THexobject> | null {
   const registry = TokenRegistry.required(map);
   return registry.holds(map, id) ? registry.get(id) : null;
 }
 
-export function accessibleTokenOf(map: HexMapModel, id: string): THexobject | null {
+export function accessibleTokenOf(map: HexMapModel, id: string): Readonly<THexobject> | null {
   const token = tokenOnBoard(map, id);
   if (!token || token.concealed) return null;
   const registry = TokenRegistry.required(map);
@@ -84,7 +84,7 @@ export function boardCellsWithTokens(
   };
 }
 
-export function tokensOnBoard(map: HexMapModel): THexobject[] {
+export function tokensOnBoard(map: HexMapModel): Readonly<THexobject>[] {
   const registry = TokenRegistry.required(map);
   return registry.idsOn(map).map((id) => registry.get(id)!);
 }

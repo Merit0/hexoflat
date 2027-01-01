@@ -79,15 +79,22 @@ function targetOf(
   }
 }
 
+export function transitionOriginRefusal(
+  { from }: TransitionContract,
+  locationKey: LocationKey,
+): 'DIMENSION_RELATION_FORBIDDEN' | null {
+  const role = boardRoleOf(locationKey);
+  return role && from.includes(role) ? null : 'DIMENSION_RELATION_FORBIDDEN';
+}
+
 export function resolveTransition(
   gate: THexobject | null,
   ctx: TransitionContext,
 ): ResolvedTransition {
   const contract = transitionContractOf(gate);
   if (!contract) return { ok: false, code: 'NOT_A_GATE' };
-  const role = boardRoleOf(ctx.locationKey);
-  if (!role || !contract.from.includes(role))
-    return { ok: false, code: 'DIMENSION_RELATION_FORBIDDEN' };
+  const forbidden = transitionOriginRefusal(contract, ctx.locationKey);
+  if (forbidden) return { ok: false, code: forbidden };
   return { ok: true, contract, ...targetOf(contract, ctx) };
 }
 

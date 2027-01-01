@@ -89,7 +89,7 @@ export class GameBoards {
     return this.boards.get(id) ?? null;
   }
 
-  tokenById(id: string): THexobject | null {
+  tokenById(id: string): Readonly<THexobject> | null {
     return this.tokens.get(id);
   }
 

@@ -8,7 +8,7 @@ import type { RandomNumberGenerator } from '../utils/random';
 import { activeBehaviorOf } from './active-behavior';
 import { actorMayStandOn } from './actor-stand';
 
-type StackLookup = (cell: BoardCell) => readonly THexobject[];
+type StackLookup = (cell: BoardCell) => readonly Readonly<THexobject>[];
 
 export interface TokenCells<T extends BoardCell = BoardCell> extends CellsWithOccupancy<T> {
   readonly stackAt: StackLookup;
@@ -25,7 +25,7 @@ export function tokenCellsOf<T extends BoardCell>(
   };
 }
 
-export function visibleTokenAt(cell: BoardCell, board: TokenCells): THexobject | null {
+export function visibleTokenAt(cell: BoardCell, board: TokenCells): Readonly<THexobject> | null {
   return board.stackAt(cell).findLast((token) => !token.concealed) ?? null;
 }
 

@@ -12,7 +12,7 @@ import type HexMapModel from './models/hex-map-model';
 import { behaviorOn } from '../world/token-commands';
 
 export function objectActionDestination(
-  object: THexobject | null | undefined,
+  object: Pick<THexobject, 'hexobjectKey'> | null | undefined,
   action: EHexActionType,
 ): ActionDestination | null {
   if (!object) return null;

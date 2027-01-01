@@ -7,6 +7,7 @@ import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils
 import { mintItem } from '@hexoflat/engine/inventory/inventory-state';
 import { outcomeOf } from '@hexoflat/engine/world/back-outcome';
 import { canEnter, HERO_ARRIVAL } from '@hexoflat/engine/world/cell-entry';
+import { croupierOf } from '@hexoflat/engine/world/game-boards';
 import type { ClientWorldSnapshot } from '@hexoflat/engine/world/server-world';
 import { boardCellsWithTokens, tokensOnBoard } from '@hexoflat/engine/world/token-commands';
 import { TokenRegistry } from '@hexoflat/engine/world/token-registry';
@@ -16,6 +17,8 @@ import { harvestPlay, type Player } from './harvest-play-kit';
 import { findStoredWorld, onHeldMap, placeHeroIn, storeHeroOn } from './world-test-support';
 
 const { TAKE, ENTER } = EHexActionType;
+const DRAW_LIMIT = 2000;
+const FREE_SERIAL = 1000;
 
 const wallsOf = ({ map }: ServerWorld) =>
   map.cells
@@ -36,7 +39,7 @@ function givesOnlyItems({ worldSeed }: ServerWorld, stack: readonly THexobject[]
 
 describe.skipIf(!inject('dbAvailable'))('the boundary of a delve (real Postgres)', () => {
   const play = harvestPlay();
-  const { kit, world, boardOf, act, mine, at, served, emptyHands, giveTools } = play;
+  const { kit, world, stateOf, boardOf, act, mine, at, served, emptyHands, giveTools, lay } = play;
 
   async function heroInDelve(): Promise<Player> {
     const { userId, heroId } = await kit().newPlayer();
@@ -94,6 +97,59 @@ describe.skipIf(!inject('dbAvailable'))('the boundary of a delve (real Postgres)
     const view = (await world().snapshot(player.userId, player.heroId)) as ClientWorldSnapshot;
     expect(view.descriptor).toMatchObject({ params: { boundaryKind: 'boulder' } });
     expect(view.reach.some(({ at: step }) => coordinateKey(step) === cell)).toBe(false);
+  });
+
+  async function besideCave(player: Player): Promise<{ cell: string; top: string }> {
+    const board = await boardOf(player);
+    const { map } = board;
+    const { cell, coordinates, floor } = wallsOf(board)
+      .map((wall) => ({
+        ...wall,
+        floor: getHexNeighbors(wall.coordinates).find((near) =>
+          canEnter(map.tileAt(near), HERO_ARRIVAL, boardCellsWithTokens(map)),
+        ),
+      }))
+      .find((wall) => wall.floor)!;
+    const topOf = () => TokenRegistry.required(map).stackAt(map, coordinates).at(-1)!;
+    const showsCave = () => {
+      const outcome = outcomeOf(topOf(), board.worldSeed);
+      return outcome?.type === 'TOKEN' && outcome.hexobjectKey === 'cave-entrance';
+    };
+    croupierOf(map).restoreTokenSerial(FREE_SERIAL);
+    for (let turn = 0; turn < DRAW_LIMIT && !showsCave(); turn += 1) {
+      croupierOf(map).removeToken(map, topOf().id);
+      lay(board, 'boulder', 1, cell);
+    }
+    if (!showsCave()) throw new Error('no boulder shows a cave entrance');
+    await storeHeroOn(kit().db, player, board, floor);
+    return { cell, top: topOf().id };
+  }
+
+  it('REQ-PM-002 REQ-PM-003 REQ-PM-004 REQ-PM-005 REQ-PM-006 a cave entrance in the delve stays closed', async () => {
+    const player = await heroInDelve();
+    const { cell, top } = await besideCave(player);
+    expect(await mineTop(player, cell)).toBe(top);
+    const shown = at(await served(player), cell);
+    expect(shown).toHaveLength(5);
+    expect(shown.at(-1)).toMatchObject({
+      id: top,
+      face: 'BACK',
+      activeKind: 'cave-entrance',
+      options: [],
+    });
+    const before = [await stateOf(player), layoutOf(await boardOf(player))];
+
+    for (const slot of ['weapon', 'shield'])
+      expect(
+        await act(player, {
+          targetId: top,
+          action: ENTER,
+          toolId: `${player.heroId}:hand:${slot}`,
+        }),
+      ).toMatchObject({ result: 'rejected', code: 'DIMENSION_RELATION_FORBIDDEN', events: [] });
+
+    expect([await stateOf(player), layoutOf(await boardOf(player))]).toEqual(before);
+    expect(at(await served(player), cell)).toEqual(shown);
   });
 
   async function giveScroll({ heroId }: Player): Promise<string> {

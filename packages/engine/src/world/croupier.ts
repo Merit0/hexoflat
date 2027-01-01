@@ -26,7 +26,14 @@ export type TokenRefusal =
   | { readonly kind: 'REFUSED'; readonly tokenKind: THexobjectKey };
 export type TokenPlacement = { readonly kind: 'PLACED' } | TokenRefusal;
 export type NewTokenPlacement<T extends THexobject> =
-  { readonly kind: 'PLACED'; readonly token: T } | TokenRefusal;
+  { readonly kind: 'PLACED'; readonly token: Readonly<T> } | TokenRefusal;
+export type NewPairPlacement =
+  | {
+      readonly kind: 'PLACED';
+      readonly first: Readonly<THexobject>;
+      readonly second: Readonly<THexobject>;
+    }
+  | TokenRefusal;
 
 type Admission = { readonly kind: 'ADMITTED'; readonly state: THexobject } | TokenRefusal;
 
@@ -147,9 +154,8 @@ export class Croupier {
     return { kind: 'PLACED', token };
   }
 
-  placeNewPair(first: TokenPlace, second: TokenPlace, key: THexobjectKey) {
-    if (first.board.id === second.board.id)
-      return { kind: 'REFUSED', code: 'TOKEN_CELL_TAKEN' } as const;
+  placeNewPair(first: TokenPlace, second: TokenPlace, key: THexobjectKey): NewPairPlacement {
+    if (first.board.id === second.board.id) return { kind: 'REFUSED', code: 'TOKEN_CELL_TAKEN' };
     const a = HexObjectFactory.create(`play:t${this.nextSerial}`, key);
     const b = HexObjectFactory.create(`play:t${this.nextSerial + 1}`, key);
     const [checkedA, checkedB] = [this.admissionOf(first, a), this.admissionOf(second, b)];
@@ -160,7 +166,7 @@ export class Croupier {
     this.nextSerial += 2;
     this.placed(first, a);
     this.placed(second, b);
-    return { kind: 'PLACED', first: a, second: b } as const;
+    return { kind: 'PLACED', first: a, second: b };
   }
 
   placeHero(board: HexMapModel, at: IHexCoordinates, heroId: string): TokenPlacement {

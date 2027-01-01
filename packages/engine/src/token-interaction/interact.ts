@@ -14,7 +14,7 @@ import { worldBattleOpen, type WorldOutcome, type WorldRun } from '../world/worl
 import { enterTarget } from './enter-effects';
 import { harvestTarget } from './harvest-token';
 import {
-  interactionOptions,
+  matchingInteractions,
   slotTokensOf,
   type BoardAction,
   type TokenInteraction,
@@ -50,7 +50,7 @@ function allowedInteraction(
   if (!behavior) return refuse('INVALID_ACTION');
   const target = { token: behavior, cell: placed.cell };
   const slotTokens = slotTokensOf(toolsOf(heroId), inventory.equip);
-  const options = interactionOptions(target.token.hexobjectKey, slotTokens, world.locationKey);
+  const options = matchingInteractions(target.token.hexobjectKey, slotTokens, world.locationKey);
   if (!options.some((option) => option.toolId === toolId && option.action === action))
     return refuse('INVALID_ACTION');
   return { ok: true, heroAt, target };

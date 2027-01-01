@@ -5,6 +5,7 @@
 <!-- prettier-ignore-start -->
 | Дата | Фаза | Результат | Відхилення | Борги |
 | --- | --- | --- | --- | --- |
+| 01.01.2027 | PRE-MERGE-01 | Заборонений вхід у печеру в підземеллі більше не пропонує `ENTER`; сервер відмовляє як раніше. Читання жетонів повертає `Readonly`, змінює їх лише Croupier (REQ-PM-001..017). | Захист `Readonly` діє лише під час компіляції. | Питання Олегу: `WORLD_TRAVEL` виводить із печери з інструментами в обох руках. |
 | 30.12.2026 | DB-03 | Рівні підземель мають суцільну стіну з гір по 5 валунів і вихід у зовнішній стіні першої кімнати; склад задає `DelveProfile.boundary`. 1800 дощок без порушень (REQ-DB-001..029). | Вичерпана стіна тьмяна (55%) і на Сілезії; `boundaryKind` видно клієнту. | Питання Олегу: печера з валуна в підземеллі поки не відкривається. |
 | 30.12.2026 | LAND-03 | Нові ландшафти п'яти дощок Сілезії й табору за LAND-03-input: межа з гір по 5 валунів, лісова брама 9:5, 23 дерева довкола табору. Разом 2007 валунів і 278 дерев (REQ-LAND-001..006). | Лише креслення й тести; виправлень креслень немає. | Питання Олегу: 61 стос межі недосяжний; вичерпана гора на дошці не темніша. |
 | 30.12.2026 | RT-5b | Вигляд строго згори: стос не відрізняється від одного валуна, торці RT-5a видалено. Картка показує `×5`…`×1`, під зворотом — «Валунів під ним: n»; вибрана гора лишається скелею з `×0` (REQ-RT-098..115). | Лише веб; перевірено на ізольованому стенді в Chromium, e2e не запускалися. | Питання Олегу: зворот діаманта має картинку-заглушку. |
@@ -341,6 +342,7 @@
 
 Рядки дослівні, новіші зверху; це історія, а не чинні правила. Чинні правила: `AGENTS.md` і `docs/STANDING-RULES.md`.
 
+- RT-3: a confirmed `FRONT` → `BACK` change of a token on the open board plays one flip of 850 ms (`render/token-flip.ts`: lift, turn, landing with a small bounce). It knows no resource, tool or outcome: the token layer starts it when the face of a held node changes. The first snapshot of a board, a refusal and `prefers-reduced-motion` play none. `services/world/token-flips.ts` names the tokens that turn now: they offer no action and no hover card. A CUT or MINE click hides the tool at once, and the hero is busy until the token lands (REQ-RT-066..078).
 - RT-2 (final): a cave that a pool reveals is a single-use entrance. The pool entry declares `lifecycle: { consumeOn: 'SUCCESSFUL_RETURN' }`, the first flip saves it in `twoSided.lifecycle`, and ENTER writes `originTokenId` into the delve record. `consumeOrigin` (`world/single-use-entrance.ts`) lets the Croupier remove that token on `LEAVE_DELVE` and `EXIT_BOSS_DELVE` only, with the event `ENTRANCE_CONSUMED`; a drawn cave has no origin and stays. `countWeightsByType` in an attribute profile gives a type its own counts: an axe and a pickaxe roll 0 or 1. `ATTRIBUTE_COUNT_UNSATISFIABLE` refuses a count above the pool at content load, and for a tool also in the generator (REQ-RT-049, 053..065).
   `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 

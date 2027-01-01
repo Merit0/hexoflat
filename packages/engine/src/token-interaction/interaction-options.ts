@@ -6,7 +6,9 @@ import { getToolCapabilities } from '../game-resolvers/interactions-resolver';
 import { toolActionOf } from '../tokens/tool-action';
 import type { ActorTool } from '../tools/hero-tools';
 import { EHexActionType, TOOL_ACTIONS, type TokenAction } from '../enums/hex-action-type';
+import { objectActionDestination } from '../map/object-transition';
 import { isCampLocation, type LocationKey } from '../registry/location-key';
+import { transitionOriginRefusal } from '../world/resolve-transition';
 import { analyseInteraction } from './analyse-interaction';
 
 export interface InteractionOption {
@@ -37,7 +39,7 @@ function isAllowedAt(action: TokenAction, locationKey: LocationKey): boolean {
   return !isCampLocation(locationKey) || !TOOL_ACTIONS.some((known) => known === action);
 }
 
-export function interactionOptions(
+export function matchingInteractions(
   targetKind: string,
   slotTokens: readonly SlotToken[],
   locationKey: LocationKey,
@@ -56,6 +58,24 @@ export function interactionOptions(
       .filter((action) => isAllowedAt(action, locationKey))
       .map((action) => ({ toolId: id, action })),
   );
+}
+
+function isTransitionOpen(targetKind: string, locationKey: LocationKey): boolean {
+  const gate = { hexobjectKey: contentKey(targetKind) };
+  const destination = objectActionDestination(gate, EHexActionType.ENTER);
+  const contract = destination?.type === 'WORLD' ? destination.transition : undefined;
+  return !contract || transitionOriginRefusal(contract, locationKey) === null;
+}
+
+export function interactionOptions(
+  targetKind: string,
+  slotTokens: readonly SlotToken[],
+  locationKey: LocationKey,
+): InteractionOption[] {
+  const options = matchingInteractions(targetKind, slotTokens, locationKey);
+  return isTransitionOpen(targetKind, locationKey)
+    ? options
+    : options.filter(({ action }) => action !== EHexActionType.ENTER);
 }
 
 export interface TokenInteraction<A extends TokenAction = TokenAction> extends InteractionOption {
