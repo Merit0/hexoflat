@@ -158,17 +158,24 @@ const itemTokenTypeSchema = z.object({
   boss: z.boolean().default(false),
 });
 
+const weightSchema = z.number().nonnegative();
+
 export const lootSchema = z.object({
   name: z.string(),
-  amount: z.number().optional(),
+  amount: z.number().int().positive().optional(),
   tokenType: itemTokenTypeSchema.optional(),
   usePrice: z.number().int().positive().optional(),
-  traits: z.object({
-    stackable: z.boolean().optional(),
-    maxStack: z.number().optional(),
-    stackKey: hexobjectKeySchema,
-    weightKG: z.number(),
-  }),
+  traits: z
+    .object({
+      stackable: z.boolean().optional(),
+      maxStack: z.number().int().positive().optional(),
+      stackKey: hexobjectKeySchema,
+      weightKG: weightSchema,
+    })
+    .refine(({ stackable, maxStack }) => stackable || maxStack === undefined, {
+      path: ['maxStack'],
+      message: 'MAX_STACK_WITHOUT_STACKABLE',
+    }),
 });
 
 export const squadSchema = z.object({
@@ -202,7 +209,7 @@ export const toolSchema = z.object({
     canBlock: z.boolean().optional(),
     canScout: z.boolean().optional(),
   }),
-  traits: z.object({ weightKG: z.number() }),
+  traits: z.object({ weightKG: weightSchema }),
 });
 
 export const constructionSchema = z.object({
@@ -229,7 +236,7 @@ export const equipmentSchema = z.object({
       canBlock: z.boolean().optional(),
     })
     .optional(),
-  traits: z.object({ weightKG: z.number().optional() }).optional(),
+  traits: z.object({ weightKG: weightSchema.optional() }).optional(),
 });
 
 const ResourceContentSchema = z.object({
@@ -237,11 +244,16 @@ const ResourceContentSchema = z.object({
   groupType: z.literal(EHexobjectGroup.RESOURCE),
 });
 
-const LootContentSchema = z.object({
-  ...baseContentFields,
-  groupType: z.literal(EHexobjectGroup.LOOT),
-  loot: lootSchema,
-});
+const LootContentSchema = z
+  .object({
+    ...baseContentFields,
+    groupType: z.literal(EHexobjectGroup.LOOT),
+    loot: lootSchema,
+  })
+  .refine(({ hexobjectKey, loot }) => loot.traits.stackKey === hexobjectKey, {
+    path: ['loot', 'traits', 'stackKey'],
+    message: 'STACK_KEY_MISMATCH',
+  });
 
 const CreatureContentSchema = z.object({
   ...baseContentFields,
