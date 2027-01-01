@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
+import { EHexobjectGroup, type ILootTraits } from '../abstraction/hexobject-abstraction';
+import type { THexobjectKey } from '../registry/hexobjects-registry';
+import { resolveInventoryView } from '../utils/inventory/traits-resolver';
 import { CONTENT } from './content-map';
 import { ContentDefinitionSchema, type TContentEntry } from './content-schema';
 import { EQUIPMENT_CONTENT } from './equipment.content';
@@ -16,6 +18,11 @@ const withLoot = (loot: object) => ({ ...portal, loot: { ...portal.loot, ...loot
 const withTraits = (traits: object) => withLoot({ traits: { ...portal.loot.traits, ...traits } });
 const failuresAt = (entry: unknown) =>
   ContentDefinitionSchema.safeParse(entry).error?.issues.map(({ path }) => path.join('.')) ?? [];
+
+function stackingRuleOf(key: THexobjectKey, traits: ILootTraits) {
+  const { defaultAmount, stackKey } = resolveInventoryView(key);
+  return [key, defaultAmount, { ...traits, stackKey }];
+}
 
 const BAD_COUNTS = [0, -1, -5];
 const FRACTIONS = [0.5, 1.5, Number.NaN, Number.POSITIVE_INFINITY];
@@ -86,7 +93,7 @@ describe('the shipped content', () => {
   it('REQ-TM-018 keeps the stacking rule of each loot kind, enabled or not', () => {
     const rules = Object.values(CONTENT).flatMap((entry) =>
       entry.groupType === EHexobjectGroup.LOOT
-        ? [[entry.hexobjectKey, entry.loot.amount, entry.loot.traits]]
+        ? [stackingRuleOf(entry.hexobjectKey, entry.loot.traits)]
         : [],
     );
 

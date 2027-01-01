@@ -285,9 +285,7 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
       "activeFace": "FRONT",
     },
   },
-  "tags": [
-    "resource",
-  ],
+  "tags": [],
   "transition": null,
 }
 `;
@@ -350,9 +348,7 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "spritePath": "/hex-assets/hex-constructs/camping-door-hex.png",
     "tileBackground": undefined,
   },
-  "tags": [
-    "portal",
-  ],
+  "tags": [],
   "transition": {
     "arrival": "RETURN_GATE",
     "from": [
@@ -425,9 +421,7 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "spritePath": "/hex-assets/hex-constructs/cave-entrance-token-image.png",
     "tileBackground": undefined,
   },
-  "tags": [
-    "portal",
-  ],
+  "tags": [],
   "transition": {
     "arrival": "VISIT",
     "crossesDimension": true,
@@ -501,9 +495,7 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "spritePath": "/hex-assets/hex-constructs/cave-exit-token-image.png",
     "tileBackground": undefined,
   },
-  "tags": [
-    "portal",
-  ],
+  "tags": [],
   "transition": {
     "arrival": "VISIT",
     "crossesDimension": true,
@@ -632,7 +624,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "Lucky find",
     "title": "Coins",
     "traits": {
-      "stackKey": "coins",
       "stackable": true,
       "weightKG": 0.001,
     },
@@ -646,10 +637,7 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "id": "0:0:coins",
     "isInteractable": true,
     "loot": {
-      "amount": 1,
-      "name": "Coins",
       "traits": {
-        "stackKey": "coins",
         "stackable": true,
         "weightKG": 0.001,
       },
@@ -665,10 +653,7 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "hexobjectKey": "coins",
     "isInteractable": true,
     "loot": {
-      "amount": 1,
-      "name": "Coins",
       "traits": {
-        "stackKey": "coins",
         "stackable": true,
         "weightKG": 0.001,
       },
@@ -904,7 +889,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "content.diamond.subtitle",
     "title": "content.diamond.title",
     "traits": {
-      "stackKey": "diamond",
       "stackable": true,
       "weightKG": 0.1,
     },
@@ -918,14 +902,10 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "id": "0:0:diamond",
     "isInteractable": true,
     "loot": {
-      "amount": 1,
-      "name": "content.diamond.title",
       "tokenType": {
-        "boss": false,
         "kind": "idol",
       },
       "traits": {
-        "stackKey": "diamond",
         "stackable": true,
         "weightKG": 0.1,
       },
@@ -941,14 +921,10 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "hexobjectKey": "diamond",
     "isInteractable": true,
     "loot": {
-      "amount": 1,
-      "name": "content.diamond.title",
       "tokenType": {
-        "boss": false,
         "kind": "idol",
       },
       "traits": {
-        "stackKey": "diamond",
         "stackable": true,
         "weightKG": 0.1,
       },
@@ -1223,7 +1199,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
       },
       "defense": 0.1,
       "tokenType": {
-        "boss": false,
         "kind": "idol",
       },
       "traits": {
@@ -1253,7 +1228,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
       },
       "defense": 0.1,
       "tokenType": {
-        "boss": false,
         "kind": "idol",
       },
       "traits": {
@@ -1460,9 +1434,7 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "spritePath": "/hex-assets/hex-constructs/heaven/heaven-portal/heaven-portal.png",
     "tileBackground": undefined,
   },
-  "tags": [
-    "portal",
-  ],
+  "tags": [],
   "transition": {
     "arrival": "RETURN_GATE",
     "crossesDimension": true,
@@ -1530,7 +1502,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "title": "Teleport Scroll",
     "traits": {
       "maxStack": 50,
-      "stackKey": "hero-portal",
       "stackable": true,
       "weightKG": 0.05,
     },
@@ -1544,15 +1515,11 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "id": "0:0:hero-portal",
     "isInteractable": true,
     "loot": {
-      "amount": 1,
-      "name": "Teleport Scroll",
       "tokenType": {
-        "boss": false,
         "kind": "spark",
       },
       "traits": {
         "maxStack": 50,
-        "stackKey": "hero-portal",
         "stackable": true,
         "weightKG": 0.05,
       },
@@ -1569,15 +1536,11 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "hexobjectKey": "hero-portal",
     "isInteractable": true,
     "loot": {
-      "amount": 1,
-      "name": "Teleport Scroll",
       "tokenType": {
-        "boss": false,
         "kind": "spark",
       },
       "traits": {
         "maxStack": 50,
-        "stackKey": "hero-portal",
         "stackable": true,
         "weightKG": 0.05,
       },
@@ -1586,10 +1549,7 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "spritePath": "/hex-assets/hex-loot/teleport-scroll-token.png",
     "tileBackground": undefined,
   },
-  "tags": [
-    "portal",
-    "rare",
-  ],
+  "tags": [],
   "transition": null,
 }
 `;
@@ -1648,9 +1608,7 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "spritePath": "/hex-assets/hex-constructs/hero-portal/portal-runes-frame.png",
     "tileBackground": undefined,
   },
-  "tags": [
-    "portal",
-  ],
+  "tags": [],
   "transition": null,
 }
 `;
@@ -1713,9 +1671,7 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "spritePath": "/hex-assets/hex-constructs/camping-door-hex.png",
     "tileBackground": undefined,
   },
-  "tags": [
-    "portal",
-  ],
+  "tags": [],
   "transition": {
     "arrival": "RETURN_GATE",
     "from": [
@@ -2696,7 +2652,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "content.stone.subtitle",
     "title": "content.stone.title",
     "traits": {
-      "stackKey": "stone",
       "stackable": true,
       "weightKG": 1,
     },
@@ -2710,14 +2665,10 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "id": "0:0:stone",
     "isInteractable": true,
     "loot": {
-      "amount": 1,
-      "name": "content.stone.title",
       "tokenType": {
-        "boss": false,
         "kind": "idol",
       },
       "traits": {
-        "stackKey": "stone",
         "stackable": true,
         "weightKG": 1,
       },
@@ -2733,14 +2684,10 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "hexobjectKey": "stone",
     "isInteractable": true,
     "loot": {
-      "amount": 1,
-      "name": "content.stone.title",
       "tokenType": {
-        "boss": false,
         "kind": "idol",
       },
       "traits": {
-        "stackKey": "stone",
         "stackable": true,
         "weightKG": 1,
       },
@@ -3031,9 +2978,7 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
       "activeFace": "FRONT",
     },
   },
-  "tags": [
-    "resource",
-  ],
+  "tags": [],
   "transition": null,
 }
 `;
@@ -3099,7 +3044,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "content.woodenLog.subtitle",
     "title": "content.woodenLog.title",
     "traits": {
-      "stackKey": "wooden-log",
       "stackable": true,
       "weightKG": 1,
     },
@@ -3113,14 +3057,10 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "id": "0:0:wooden-log",
     "isInteractable": true,
     "loot": {
-      "amount": 1,
-      "name": "content.woodenLog.title",
       "tokenType": {
-        "boss": false,
         "kind": "idol",
       },
       "traits": {
-        "stackKey": "wooden-log",
         "stackable": true,
         "weightKG": 1,
       },
@@ -3136,14 +3076,10 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "hexobjectKey": "wooden-log",
     "isInteractable": true,
     "loot": {
-      "amount": 1,
-      "name": "content.woodenLog.title",
       "tokenType": {
-        "boss": false,
         "kind": "idol",
       },
       "traits": {
-        "stackKey": "wooden-log",
         "stackable": true,
         "weightKG": 1,
       },

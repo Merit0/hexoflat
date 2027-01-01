@@ -43,13 +43,20 @@ describe('REQ-STAND-01 whether an actor may stand on a token comes from its type
     expect(canEnter(CELL, HERO_ARRIVAL, board(LOOT))).toBe(false);
   });
 
-  it('REQ-STAND-01 every loot type says no in content; no other type does', () => {
-    const refusing = Object.values(CONTENT)
-      .filter((entry) => entry.actorStands === false)
-      .map((entry) => entry.groupType);
-    const loot = Object.values(CONTENT).filter((entry) => entry.groupType === EHexobjectGroup.LOOT);
-    expect(refusing.length).toBe(loot.length);
-    expect(new Set(refusing)).toEqual(new Set([EHexobjectGroup.LOOT]));
+  it('REQ-STAND-01 no loot type lets the hero stand; only loot declares `actorStands: false`', () => {
+    const entries = Object.values(CONTENT);
+    const loot = entries.filter((entry) => entry.groupType === EHexobjectGroup.LOOT);
+    const standable = loot.filter(({ hexobjectKey }) =>
+      actorMayStandOn(holding(hexobjectKey), 'PLAYER'),
+    );
+
+    expect(loot).toHaveLength(9);
+    expect(standable).toEqual([]);
+    expect(
+      entries.filter(
+        ({ actorStands, groupType }) => actorStands === false && groupType !== EHexobjectGroup.LOOT,
+      ),
+    ).toEqual([]);
   });
 
   it.each([TOOL, SAW, GRAVE])('REQ-STAND-01 %s lets the hero stand as today', (key) => {

@@ -105,7 +105,7 @@ export function resolveActions(toolKey: THeroToolKey, obj: THexobject): Resolved
 
   switch (obj.groupType) {
     case EHexobjectGroup.LOOT: {
-      const amount = obj.loot?.amount ?? 0;
+      const amount = obj.loot?.amount ?? 1;
       if (amount <= 0) break;
       if (!cap.canPickup) break;
 

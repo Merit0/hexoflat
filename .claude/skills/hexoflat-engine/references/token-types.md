@@ -6,7 +6,9 @@ A token type may declare `placement` for `canPlaceToken`: `terrain` accepts a te
 
 A battle creature kind names its token type in `BATTLE_CREATURES[kind].token` (T6b-2): `battleTokenKeyOfKind(kind)` gives the key the croupier places on the battle board; the type holds `spritePath` and the killed-state `remainsSpritePath`, which `writeParticipant` puts on a fallen enemy. A new enemy kind is one catalogue entry plus one content type; no key check in engine or web.
 
-A token type may carry `actorStands: false` (T4c-7a): no actor may stand on it (all loot); absent means yes, read by `canActorStand`.
+A token type may carry `actorStands: false` (T4c-7a): no actor may stand on it; absent means yes, read by `tokenTypeLetsActorStand`. A `SOLID` collision is checked first, so a `SOLID` token omits the field (TM-02).
+
+A loot definition omits what the code derives (TM-02): `loot.name` (the name is `title`), `traits.stackKey` (the key), `loot.amount` of 1 and `tokenType.boss` of `false`. `CONTENT` holds the raw entries, not the result of `parse`, so a Zod `.default()` has no effect there: make the field optional and give the reader the default. `placement` has no such default: without it `canPlaceToken` accepts each terrain. `tags` have no production reader.
 
 A token type may carry `battle: { blocks?, pushable?, hazard? }` (T4b-2): the battle reads only these capabilities (`boulder` is pushable, `saw` is a hazard), so a recipe that places a type with a capability needs no TypeScript (REQ-BT-12).
 

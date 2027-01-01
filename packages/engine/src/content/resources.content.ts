@@ -8,7 +8,6 @@ export const RESOURCE_CONTENT = {
   [HEXOBJECT_KEYS.TREE]: {
     hexobjectKey: HEXOBJECT_KEYS.TREE,
     dimension: EDimension.EARTH,
-    tags: ['resource'],
     groupType: EHexobjectGroup.RESOURCE,
     isInteractable: true,
     title: 'Tree',
@@ -30,7 +29,6 @@ export const RESOURCE_CONTENT = {
     hexobjectKey: HEXOBJECT_KEYS.BOULDER,
     dimension: EDimension.EARTH,
     sharedWith: [EDimension.UNDERWORLD],
-    tags: ['resource'],
     groupType: EHexobjectGroup.RESOURCE,
     isInteractable: true,
     title: 'content.boulder.title',

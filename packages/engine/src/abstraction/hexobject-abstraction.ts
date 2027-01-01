@@ -25,7 +25,7 @@ export interface ITraitable<TTraits> {
 export interface ILootTraits {
   stackable?: boolean;
   maxStack?: number;
-  stackKey: THexobjectKey;
+  stackKey?: THexobjectKey;
   weightKG: number;
 }
 
@@ -73,7 +73,7 @@ export interface IBaseHexobject {
 }
 
 export interface ILoot extends ITraitable<ILootTraits> {
-  name: string;
+  name?: string;
   amount?: number;
   tokenType?: IItemTokenType;
   traits: ILootTraits;
@@ -198,7 +198,7 @@ export enum ETokenType {
 
 export interface IItemTokenType {
   kind: ETokenType;
-  boss: boolean;
+  boss?: boolean;
 }
 
 export enum EChestType {

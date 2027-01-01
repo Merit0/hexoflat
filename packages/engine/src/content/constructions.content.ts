@@ -52,7 +52,6 @@ export const CONSTRUCTION_CONTENT = {
   [HEXOBJECT_KEYS.CAMPING_ENTRANCE]: {
     hexobjectKey: HEXOBJECT_KEYS.CAMPING_ENTRANCE,
     dimension: EDimension.EARTH,
-    tags: ['portal'],
     groupType: EHexobjectGroup.CONSTRUCTION,
     isInteractable: true,
     title: 'Camping Gate',
@@ -82,7 +81,6 @@ export const CONSTRUCTION_CONTENT = {
     hexobjectKey: HEXOBJECT_KEYS.HERO_PORTAL_ENDPOINT,
     dimension: EDimension.HEAVEN,
     sharedWith: 'all',
-    tags: ['portal'],
     groupType: EHexobjectGroup.CONSTRUCTION,
     placement: { terrain: 'PASSABLE', avoidExit: true },
     isInteractable: true,
@@ -104,7 +102,6 @@ export const CONSTRUCTION_CONTENT = {
     hexobjectKey: HEXOBJECT_KEYS.HEAVEN_PORTAL,
     dimension: EDimension.HEAVEN,
     sharedWith: [EDimension.EARTH],
-    tags: ['portal'],
     groupType: EHexobjectGroup.CONSTRUCTION,
     isInteractable: true,
     title: 'content.heavenPortal.title',
@@ -132,7 +129,6 @@ export const CONSTRUCTION_CONTENT = {
   [HEXOBJECT_KEYS.HOMELAND_GATE]: {
     hexobjectKey: HEXOBJECT_KEYS.HOMELAND_GATE,
     dimension: EDimension.EARTH,
-    tags: ['portal'],
     groupType: EHexobjectGroup.CONSTRUCTION,
     isInteractable: true,
     title: 'Homeland Gate',

@@ -155,13 +155,13 @@ const baseContentFields = {
 
 const itemTokenTypeSchema = z.object({
   kind: z.enum(ETokenType),
-  boss: z.boolean().default(false),
+  boss: z.boolean().optional(),
 });
 
 const weightSchema = z.number().nonnegative();
 
 export const lootSchema = z.object({
-  name: z.string(),
+  name: z.string().optional(),
   amount: z.number().int().positive().optional(),
   tokenType: itemTokenTypeSchema.optional(),
   usePrice: z.number().int().positive().optional(),
@@ -169,7 +169,7 @@ export const lootSchema = z.object({
     .object({
       stackable: z.boolean().optional(),
       maxStack: z.number().int().positive().optional(),
-      stackKey: hexobjectKeySchema,
+      stackKey: hexobjectKeySchema.optional(),
       weightKG: weightSchema,
     })
     .refine(({ stackable, maxStack }) => stackable || maxStack === undefined, {
@@ -250,7 +250,7 @@ const LootContentSchema = z
     groupType: z.literal(EHexobjectGroup.LOOT),
     loot: lootSchema,
   })
-  .refine(({ hexobjectKey, loot }) => loot.traits.stackKey === hexobjectKey, {
+  .refine(({ hexobjectKey, loot }) => (loot.traits.stackKey ?? hexobjectKey) === hexobjectKey, {
     path: ['loot', 'traits', 'stackKey'],
     message: 'STACK_KEY_MISMATCH',
   });

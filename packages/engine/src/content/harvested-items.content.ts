@@ -16,7 +16,6 @@ function harvestedItem(
     hexobjectKey,
     dimension: EDimension.EARTH,
     groupType: EHexobjectGroup.LOOT,
-    actorStands: false,
     placement: { terrain: 'PASSABLE' },
     isInteractable: true,
     title: `${texts}.title`,
@@ -32,10 +31,8 @@ function harvestedItem(
       },
     },
     loot: {
-      name: `${texts}.title`,
-      amount: 1,
-      tokenType: { kind: ETokenType.IDOL, boss: false },
-      traits: { stackable: true, stackKey: hexobjectKey, weightKG },
+      tokenType: { kind: ETokenType.IDOL },
+      traits: { stackable: true, weightKG },
     },
   } satisfies TContentEntry;
 }

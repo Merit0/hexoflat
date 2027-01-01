@@ -56,7 +56,7 @@ export const TOOL_CONTENT = {
     tool: {
       attackMultiplier: 0.1,
       defense: 0.1,
-      tokenType: { kind: ETokenType.IDOL, boss: false },
+      tokenType: { kind: ETokenType.IDOL },
       capabilities: {
         canPickup: true,
         canEnter: true,
