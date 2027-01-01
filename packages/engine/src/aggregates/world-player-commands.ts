@@ -1,29 +1,11 @@
 import { z } from 'zod';
-import { EHexActionType } from '../enums/hex-action-type';
 import { LOCATION_KEYS } from '../registry/location-key';
 import { TOKEN_ACTIONS } from '../enums/hex-action-type';
-import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 
 const coordinates = z.object({
   columnIndex: z.number().int().min(0).max(255),
   rowIndex: z.number().int().min(0).max(255),
 });
-const KNOWN_KEYS: ReadonlySet<string> = new Set(Object.values(HEXOBJECT_KEYS));
-const clientHint = z
-  .object({
-    tool: z
-      .object({
-        dragging: z.boolean(),
-        itemId: z.string().min(1).max(256).optional(),
-        hover: coordinates.strict().nullable(),
-        active: z
-          .string()
-          .refine((key) => KNOWN_KEYS.has(key), 'unknown tool')
-          .nullable(),
-      })
-      .strict(),
-  })
-  .strict();
 const tokenId = z.string().min(1).max(256);
 const base = { heroId: z.string().min(1) };
 const onMap = { ...base, expectedMapId: z.string().min(1).max(128) };
@@ -55,20 +37,6 @@ export const WORLD_COMMAND_SCHEMAS = {
           ...onMap,
           challengeId: z.string().min(1).max(160),
           answer: z.number().int().min(0).max(1_000_000),
-        })
-        .strict(),
-    })
-    .strict(),
-  WORLD_ACTION: z
-    .object({
-      type: z.literal('WORLD_ACTION'),
-      payload: z
-        .object({
-          ...onMap,
-          coordinates: coordinates.strict(),
-          actionType: z.enum(EHexActionType).exclude([EHexActionType.ENTER]),
-          toolKey: z.string().refine((key) => KNOWN_KEYS.has(key), 'unknown tool'),
-          client: clientHint.optional(),
         })
         .strict(),
     })
@@ -116,7 +84,6 @@ export const MAP_BOUND_WORLD_COMMANDS = [
   'WORLD_MOVE_TO',
   'REQUEST_EFFORT_STEP',
   'ANSWER_EFFORT_STEP',
-  'WORLD_ACTION',
   'WORLD_INTERACT',
   'WORLD_TRAVEL',
   'WORLD_EXPIRE_PORTAL',

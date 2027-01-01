@@ -982,20 +982,6 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
       expect(refused.result).toBe('rejected');
       expect(await storedState(player)).toEqual(before);
     });
-
-    it('REQ-CAVE-004 WORLD_ACTION with ENTER is refused', async () => {
-      const player = await heroBeside(CAVES[0]);
-      const before = await storedState(player);
-
-      const refused = send(player, 'WORLD_ACTION', {
-        coordinates: CAVES[0].at,
-        actionType: 'ENTER',
-        toolKey: 'hand',
-      });
-
-      await expect(refused).rejects.toMatchObject({ code: 'INVALID_COMMAND' });
-      expect(await storedState(player)).toEqual(before);
-    });
   });
 
   describe('REQ-CAVE-006 a step returns the tokens that it reveals', () => {

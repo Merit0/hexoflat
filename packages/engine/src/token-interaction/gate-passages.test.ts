@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { WORLD_COMMAND_SCHEMAS } from '../aggregates/world-player-commands';
 import { hexDistance, parseCoordinateKey } from '../utils/hex-utils';
 import { FREE, idsAt } from '../world/drawn-token-test-setup';
 import { heroCellOf } from '../world/hero-presence';
@@ -15,23 +14,6 @@ import {
   withFullHands,
 } from './gate-passages-test-setup';
 import { arrived, consumedIn, goHome, goInside, minedCave } from './secret-cave-test-setup';
-
-it('REQ-PM-018 WORLD_ACTION does not accept ENTER', () => {
-  const action = (actionType: string) =>
-    WORLD_COMMAND_SCHEMAS.WORLD_ACTION.safeParse({
-      type: 'WORLD_ACTION',
-      payload: {
-        heroId: 'hero-1',
-        expectedMapId: 'silesia',
-        coordinates: parseCoordinateKey('9:5'),
-        actionType,
-        toolKey: 'hand',
-      },
-    }).success;
-
-  expect(action('OPEN')).toBe(true);
-  expect(action('ENTER')).toBe(false);
-});
 
 describe('REQ-PM-019 both hands occupied', () => {
   it.each(PASSAGE_NAMES)('REQ-PM-019 ENTER on %s is refused and changes nothing', (name) => {

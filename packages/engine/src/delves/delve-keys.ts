@@ -5,6 +5,7 @@ import {
   type InventoryState,
   type InventoryStateItem,
 } from '../inventory/inventory-state';
+import { EHexobjectGroup, type THexobject } from '../abstraction/hexobject-abstraction';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 
 const KEY = HEXOBJECT_KEYS.DELVE_KEY;
@@ -24,6 +25,18 @@ export function carriedDelveKey(
   mapId: string,
 ): InventoryStateItem | undefined {
   return inventory.bag.find((item) => item?.key === KEY && item.delveMapId === mapId) ?? undefined;
+}
+
+export function descentKeyRefusal(
+  object: THexobject,
+  inventory: InventoryState,
+  mapId: string,
+): 'DELVE_KEY_REQUIRED' | null {
+  const locked =
+    object.hexobjectKey === HEXOBJECT_KEYS.DELVE_DESCENT &&
+    object.groupType === EHexobjectGroup.CONSTRUCTION &&
+    object.construction.isLocked === true;
+  return locked && !carriedDelveKey(inventory, mapId) ? 'DELVE_KEY_REQUIRED' : null;
 }
 
 function removeKeys(

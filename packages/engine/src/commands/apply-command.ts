@@ -1,20 +1,13 @@
 import { stockTokenSupply } from '../inventory/stock-token-supply';
 import { isEnterableTile } from '../hero-movement/move-planner';
-import { coordinateKey, hexDistance } from '../utils/hex-utils';
+import { hexDistance } from '../utils/hex-utils';
 import { applyKnowledgeCommand } from '../knowledge/reducer';
 import { applyResetSkills } from '../skills/reset-skills';
 import { applySacrificeToSkill } from '../skills/sacrifice-skill';
 import type { KnowledgeState } from '../knowledge/state';
 import type { KnowledgeCommand, KnowledgeContext } from '../knowledge/commands';
-import { willZoneCharges } from '../knowledge/will-zone';
-import { actionWillCost, spendWill, willRejected } from '../knowledge/will';
-import { EHexActionType } from '../enums/hex-action-type';
 import HexMapModel from '../map/models/hex-map-model';
-import type { HexTileModel } from '../map/models/hex-tile-model';
-import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import { ExecuteHexActionFeature } from '../features/execute-hex-action-feature';
 import type { IActionContext } from '../abstraction/abstract-action';
-import type { THeroToolKey } from '../content/equipment.content';
 import type { HeroState } from '../hero-movement/hero-state';
 import { applyMoveHero } from '../hero-movement/apply-move-hero';
 import type { RngState } from '../utils/random-seeded';
@@ -24,23 +17,18 @@ import {
   HEX_ENGINE_COMMAND_SCHEMAS,
   type HexEngineCommand,
   type CrossExitCommand,
-  type StartHexActionCommand,
   type ResetSkillsCommand,
   type SacrificeToSkillCommand,
 } from './hex-engine-commands';
 import type { BoardKind } from '../registry/board-kind';
 import type { LocationKey } from '../registry/location-key';
-import { transitionRejection } from './validate-object-transition';
 import type { ApplyCommandResult, DomainEvent } from './types';
 import type { Engagement } from '../squads/engagement';
 import type { InventoryState } from '../inventory/inventory-state';
 import type { InventoryContext } from '../inventory/inventory-commands';
 import { applyInventoryCommand } from '../inventory/apply-inventory';
 import { applyConsumeItem, applyGrantItem, type IInventoryDraft } from '../inventory/apply-stock';
-import { isSquadAction, startSquadAction } from '../squads/apply-squad';
 import type { TokenSource } from '../tokens/game-tokens';
-import { type ContainerPrice } from '../containers';
-import { behaviorOn } from '../world/token-commands';
 
 export interface HexEngineLocation {
   locationKey: LocationKey;
@@ -62,20 +50,7 @@ export interface HexEngineState {
 }
 
 /** Everything applyCommand needs beyond map/now — built by the caller from its own stores/ports. */
-export type HexEngineActionContext = Omit<IActionContext, 'map' | 'now' | 'inventory'>;
-
-/** The same context once `applyCommand` has bound the hero's inventory draft to it. */
-export type BoundActionContext = Omit<IActionContext, 'map' | 'now'>;
-
-function findTile(map: HexMapModel, coordinates: IHexCoordinates): HexTileModel | null {
-  return (
-    map.cells.find(
-      (t) =>
-        t.coordinates.columnIndex === coordinates.columnIndex &&
-        t.coordinates.rowIndex === coordinates.rowIndex,
-    ) ?? null
-  );
-}
+export type HexEngineActionContext = IActionContext;
 
 export function applyCommand(
   state: HexEngineState,
@@ -86,7 +61,6 @@ export function applyCommand(
   const parsed = schema.parse(command);
   const events: DomainEvent[] = [];
   const draft: IInventoryDraft = { current: state.inventory, events: [] };
-  const bound: BoundActionContext = { ...ctx, inventory: draft };
 
   switch (parsed.type) {
     case 'KNOWLEDGE':
@@ -98,10 +72,6 @@ export function applyCommand(
     case 'SACRIFICE_TO_SKILL':
       events.push(...applySacrificeState(state, parsed));
       break;
-    case 'START_HEX_ACTION':
-      events.push(...applyStartHexAction(state, parsed, bound));
-      break;
-
     case 'MOVE_HERO':
       events.push(...applyMoveHero(state, parsed.payload));
       break;
@@ -143,114 +113,6 @@ export function applyCommand(
   if (draft.current !== state.inventory) state.inventory = draft.current;
   events.push(...draft.events);
   return { state, events };
-}
-
-function applyStartHexAction(
-  state: HexEngineState,
-  parsed: StartHexActionCommand,
-  ctx: BoundActionContext,
-): DomainEvent[] {
-  const out: DomainEvent[] = [];
-  const { coordinates, actionType, toolKey, now } = parsed.payload;
-  const tile = findTile(state.map, coordinates);
-
-  if (!tile) {
-    out.push({
-      type: 'HEX_ACTION_START_REJECTED',
-      payload: { coordinates, actionType, message: 'No tile at coordinates.' },
-    });
-    return out;
-  }
-
-  const blocked = transitionRejection(state, tile, parsed.payload);
-  if (blocked) return blocked;
-
-  const cost = actionCharge(state, tile, actionType);
-  const price = willPriceOf(state, parsed.payload, cost);
-
-  const refused = price?.check() ?? null;
-  if (refused) return refused;
-
-  const fullCtx: IActionContext = { ...ctx, map: state.map, now };
-  const squadStart = isSquadAction(actionType)
-    ? startSquadAction(state, tile, { heroId: parsed.payload.heroId, actionType, now })
-    : null;
-  const result =
-    squadStart ??
-    new ExecuteHexActionFeature(tile).execute(actionType, toolKey as THeroToolKey, fullCtx);
-
-  if (result.ok && price) out.push(...price.spend());
-
-  if (squadStart?.ok) out.push(...squadStart.events);
-  if (squadStart && !squadStart.ok) {
-    out.push({
-      type: 'SQUAD_REJECTED',
-      payload: { heroId: parsed.payload.heroId, action: actionType, reason: squadStart.reason },
-    });
-  }
-
-  out.push(
-    result.ok
-      ? {
-          type: 'HEX_ACTION_STARTED',
-          payload: { coordinates, actionType, endsAt: result.endsAt },
-        }
-      : {
-          type: 'HEX_ACTION_START_REJECTED',
-          payload: { coordinates, actionType, message: result.message },
-        },
-  );
-  return out;
-}
-
-function willPriceOf(
-  state: HexEngineState,
-  payload: { heroId: string; coordinates: IHexCoordinates; actionType: EHexActionType },
-  cost: number,
-): ContainerPrice | undefined {
-  if (cost <= 0) return undefined;
-  const { heroId, coordinates, actionType } = payload;
-  const ref = `${actionType}:${coordinateKey(coordinates)}`;
-  return {
-    check: () => {
-      const { knowledge } = state;
-      if (!knowledge || knowledge.heroId !== heroId) {
-        return [
-          willRejected(heroId, 'NO_WILL_STATE', ref),
-          rejectedStart(coordinates, actionType, 'Will is unavailable.'),
-        ];
-      }
-      if (knowledge.current < cost) {
-        return [
-          willRejected(knowledge.heroId, 'INSUFFICIENT_WILL', ref),
-          rejectedStart(coordinates, actionType, 'Not enough Will.'),
-        ];
-      }
-      return null;
-    },
-    spend: () => {
-      const knowledge = state.knowledge!;
-      const reason = actionType === EHexActionType.ENTER ? 'entry' : 'action';
-      const spent = spendWill(knowledge, cost, reason, ref);
-      knowledge.revision++;
-      return spent.events;
-    },
-  };
-}
-
-function rejectedStart(
-  coordinates: IHexCoordinates,
-  actionType: EHexActionType,
-  message: string,
-): DomainEvent {
-  return { type: 'HEX_ACTION_START_REJECTED', payload: { coordinates, actionType, message } };
-}
-
-function actionCharge(state: HexEngineState, tile: HexTileModel, actionType: EHexActionType) {
-  const cost = actionWillCost(behaviorOn(state.map, tile), actionType);
-  if (cost <= 0) return 0;
-  if (!state.knowledgeContext) return 0;
-  return willZoneCharges(state.knowledgeContext) ? cost : 0;
 }
 
 function applyResetState(state: HexEngineState, command: ResetSkillsCommand): DomainEvent[] {

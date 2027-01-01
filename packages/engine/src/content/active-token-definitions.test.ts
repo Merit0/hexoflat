@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { ETokenType } from '../abstraction/hexobject-abstraction';
 import type { BoardCell } from '../boards/board-queries';
 import { HexObjectFactory } from '../factory/hex-object-factory';
-import { resolveActions } from '../game-resolvers/interactions-resolver';
 import { applyConsumeItem, applyGrantItem } from '../inventory/apply-stock';
 import { fresh, HERO } from '../inventory/inventory-command-test-setup';
 import { inventoryItemSchema } from '../inventory/inventory-state';
@@ -20,8 +19,7 @@ import { LOOT_CONTENT } from './loot.content';
 import { lightNameOf } from './token-type-rules';
 import { tokenTypeFailures } from './validate-token-types';
 
-const { COINS, HERO_PORTAL, HERO_PORTAL_ENDPOINT, WOODEN_LOG, STONE, DIAMOND, HAND } =
-  HEXOBJECT_KEYS;
+const { COINS, HERO_PORTAL, HERO_PORTAL_ENDPOINT, WOODEN_LOG, STONE, DIAMOND } = HEXOBJECT_KEYS;
 
 const ACTIVE_LOOT = {
   [COINS]: LOOT_CONTENT[COINS],
@@ -68,7 +66,6 @@ describe('the active loot definitions declare no copies', () => {
 describe('the quantity of an item', () => {
   it.each(ACTIVE_LOOT_KEYS)('REQ-TM-022 %s is one piece for each reader', (key) => {
     expect(resolveInventoryView(key)).toMatchObject({ defaultAmount: 1, stackKey: key });
-    expect(resolveActions(HAND, tokenOf(key)).map(({ actioType }) => actioType)).toContain('TAKE');
   });
 
   it('REQ-TM-023 the explicit quantities stay', () => {

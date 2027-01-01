@@ -1,7 +1,6 @@
 import { exploreCells, isExplored } from '../world/exploration-test-setup';
 import { reloadedWorld } from '../world/saved-board-test-setup';
 import { expect, it } from 'vitest';
-import { EHexActionType } from '../enums/hex-action-type';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { isEnterableTile } from '../hero-movement/move-planner';
 
@@ -9,7 +8,6 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { getHexNeighbors, coordinateKey } from '../utils/hex-utils';
 import { projectWorldForClient } from '../world/client-projection';
 import { enterGateAt, inside } from '../world/delve-world-test-setup';
-import { actWorld } from '../world/world-commands';
 import { applyEffectsCommand } from './apply-effects';
 import { fixtureTokenId } from '../world/token-ids-test-setup';
 import { coverTestToken } from '../world/game-boards-test-setup';
@@ -36,15 +34,6 @@ it.skip('reveal-object makes the saved descent visible to the ordinary ENTER @ne
   const sent = projectWorldForClient(world, 'PLAYER');
   expect(JSON.stringify(sent)).not.toContain(HEXOBJECT_KEYS.DELVE_DESCENT);
   expect(enterGateAt(run, coordinates)).toMatchObject({ ok: false, code: 'HIDDEN' });
-  expect(
-    actWorld(run, {
-      actionType: EHexActionType.ENTER,
-      toolKey: HEXOBJECT_KEYS.HAND,
-      coordinates,
-      heroId: run.heroId,
-      now: run.now,
-    }).ok,
-  ).toBe(false);
 
   applyEffectsCommand(
     { map: world.map, heroes: {} },

@@ -6,10 +6,11 @@ import { randomUUID } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 import {
-  EHexActionTypeForTests,
+  journalOf,
   onHeldMap,
   placeHeroIn,
   revealedConnector,
+  storedGameplay,
 } from './world-test-support';
 import { createServerWorld, teleportHero } from '@hexoflat/engine/world/hero-presence-test-setup';
 import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
@@ -26,6 +27,7 @@ import {
   readServerDocument,
   writeServerDocument,
 } from '../expedition/expedition-store';
+import { heroHistory } from '../player/admin-tools';
 import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
 import { createTestKit, envelope, type TestKit } from '../player/player-test-kit';
 import {
@@ -960,14 +962,6 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       ['WORLD_MOVE_TO', { target: { columnIndex: 1, rowIndex: 1 } }],
       ['REQUEST_EFFORT_STEP', { target: { columnIndex: 1, rowIndex: 1 } }],
       ['ANSWER_EFFORT_STEP', { challengeId: 'effort:hero:1', answer: 12 }],
-      [
-        'WORLD_ACTION',
-        {
-          coordinates: { columnIndex: 1, rowIndex: 1 },
-          actionType: EHexActionTypeForTests.TAKE,
-          toolKey: HEXOBJECT_KEYS.HAND,
-        },
-      ],
       ['WORLD_INTERACT', { toolId: 'hand', targetId: 'portal', action: 'ENTER' }],
       ['WORLD_TRAVEL', { via: { kind: 'exit' } }],
     ];
@@ -1108,19 +1102,88 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect(after.revision).toBeGreaterThan(before.progress!.revision);
   });
 
-  it('refuses a client hint that carries anything else', async () => {
-    const { userId, heroId } = await kit.newPlayer();
-    await enter(userId, heroId, 'camping');
-    await expect(
-      send(userId, heroId, 'WORLD_ACTION', {
-        coordinates: { columnIndex: 1, rowIndex: 1 },
-        actionType: EHexActionTypeForTests.TAKE,
-        toolKey: HEXOBJECT_KEYS.HAND,
-        client: {
-          tool: { dragging: false, hover: null, active: null, extra: 1 },
-        },
-      }),
-    ).rejects.toBeDefined();
+  describe('the removed WORLD_ACTION command', () => {
+    const REMOVED = {
+      coordinates: { columnIndex: 1, rowIndex: 1 },
+      actionType: 'TAKE',
+      toolKey: HEXOBJECT_KEYS.HAND,
+    };
+
+    async function playerInCamp() {
+      const { userId, heroId } = await kit.newPlayer();
+      await arrive(userId, heroId, 'camping');
+      return { userId, heroId, expeditionId: await ensureExpedition(kit.db, userId, heroId) };
+    }
+
+    async function storedRemovedAction(userId: string, heroId: string) {
+      const commandId = randomUUID();
+      const revision = await progressRevision(userId, heroId);
+      await kit.db.insert(commandJournal).values({
+        commandId,
+        userId,
+        heroId,
+        aggregateKind: 'progress',
+        commandType: 'WORLD_ACTION',
+        payload: { heroId, ...REMOVED },
+        expectedRevision: revision,
+        result: 'rejected',
+        reason: 'ACTION_REJECTED',
+        events: [
+          {
+            type: 'HEX_ACTION_START_REJECTED',
+            payload: { ...REMOVED, message: 'The chest is broken and cannot be opened.' },
+          },
+        ],
+        newRevision: null,
+      });
+      return commandId;
+    }
+
+    it('REQ-TM-060 a WORLD_ACTION payload is refused and changes no state', async () => {
+      const player = await playerInCamp();
+      const gameplay = await storedGameplay(kit.db, player);
+      const journal = await journalOf(kit.db, player);
+
+      const refused = send(player.userId, player.heroId, 'WORLD_ACTION', REMOVED);
+
+      await expect(refused).rejects.toMatchObject({ code: 'UNKNOWN_COMMAND' });
+      expect(await storedGameplay(kit.db, player)).toEqual(gameplay);
+      expect(await journalOf(kit.db, player)).toEqual(journal);
+    });
+
+    it('REQ-TM-065 the hero history still shows a stored WORLD_ACTION', async () => {
+      const { userId, heroId } = await playerInCamp();
+      const commandId = await storedRemovedAction(userId, heroId);
+
+      const { journal } = await heroHistory(kit.db, heroId);
+
+      expect(journal.at(-1)).toMatchObject({ commandId, commandType: 'WORLD_ACTION' });
+    });
+
+    it('REQ-TM-065 a stored WORLD_ACTION does not stop the replay of another command', async () => {
+      const { userId, heroId } = await playerInCamp();
+      await storedRemovedAction(userId, heroId);
+      const target = await firstStepTarget(userId, heroId);
+      const options = { commandId: randomUUID(), revision: await progressRevision(userId, heroId) };
+      const first = await send(userId, heroId, 'WORLD_MOVE_TO', { target }, options);
+
+      const replay = await send(userId, heroId, 'WORLD_MOVE_TO', { target }, options);
+
+      expect(first.result).toBe('applied');
+      expect(replay).toMatchObject({ result: 'applied', replayed: true, events: first.events });
+    });
+
+    it('REQ-TM-065 a repeated WORLD_ACTION is refused and keeps its stored record', async () => {
+      const player = await playerInCamp();
+      const { userId, heroId } = player;
+      const commandId = await storedRemovedAction(userId, heroId);
+      const journal = await journalOf(kit.db, player);
+
+      const repeated = send(userId, heroId, 'WORLD_ACTION', REMOVED, { commandId });
+
+      await expect(repeated).rejects.toMatchObject({ code: 'UNKNOWN_COMMAND' });
+      expect(await journalOf(kit.db, player)).toEqual(journal);
+    });
   });
 
   async function presenceOf(userId: string, heroId: string) {

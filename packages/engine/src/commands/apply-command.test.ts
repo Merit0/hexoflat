@@ -1,69 +1,16 @@
 import { exploreBoard } from '../world/exploration-test-setup';
 import { describe, expect, it } from 'vitest';
 import type HexMapModel from '../map/models/hex-map-model';
-import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { EHexActionType } from '../enums/hex-action-type';
 import { applyCommand } from './apply-command';
 import { buildHero, createContext, toState } from './command-test-context';
 import type { HexEngineCommand } from './hex-engine-commands';
 import { testBoard } from '../world/game-boards-test-setup';
-
-function buildMap(): HexMapModel {
-  return testBoard({ id: 'test', width: 2, height: 1 });
-}
 
 function buildMovementMap(): HexMapModel {
   const map = testBoard({ id: 'movement-test', width: 3, height: 3 });
   exploreBoard(map);
   return map;
 }
-
-describe('applyCommand: START_HEX_ACTION', () => {
-  it('rejects when there is no tile at the given coordinates', () => {
-    const map = buildMap();
-    const ctx = createContext();
-    const coordinates = { columnIndex: 99, rowIndex: 99 };
-
-    const command: HexEngineCommand = {
-      type: 'START_HEX_ACTION',
-      payload: {
-        heroId: 'hero-1',
-        coordinates,
-        actionType: EHexActionType.CUT,
-        toolKey: HEXOBJECT_KEYS.AXE,
-        now: 0,
-      },
-    };
-
-    const result = applyCommand(toState(map), command, ctx);
-
-    expect(result.events).toEqual([
-      {
-        type: 'HEX_ACTION_START_REJECTED',
-        payload: {
-          coordinates,
-          actionType: EHexActionType.CUT,
-          message: 'No tile at coordinates.',
-        },
-      },
-    ]);
-  });
-
-  it('throws on an invalid command payload', () => {
-    const map = buildMap();
-    const ctx = createContext();
-    const command = {
-      type: 'START_HEX_ACTION',
-      payload: {
-        coordinates: { columnIndex: 0, rowIndex: 0 },
-        actionType: 'NOT_A_REAL_ACTION',
-        toolKey: HEXOBJECT_KEYS.AXE,
-      },
-    } as unknown as HexEngineCommand;
-
-    expect(() => applyCommand(toState(map), command, ctx)).toThrow();
-  });
-});
 
 describe('applyCommand: MOVE_HERO', () => {
   it('moves the hero along the shortest path and emits HERO_MOVED', () => {

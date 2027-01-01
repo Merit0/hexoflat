@@ -15,7 +15,6 @@ import { walkWorld, type WalkContext } from '@hexoflat/engine/world/world-walk';
 import {
   AGGREGATE_KINDS,
   WORLD_COMMAND_SCHEMAS,
-  actWorld,
   answerEffortStep,
   installQuestEntrances,
   clientWorldSnapshotSchema,
@@ -33,7 +32,6 @@ import {
   type Presence,
   type ProgressState,
   type ServerWorld,
-  type WorldClientHint,
   type TravelRun,
   type WorldEffect,
   type WorldOutcome,
@@ -299,10 +297,6 @@ function worldActionOutcome(run: WorldRun, command: WorldPlayerCommand) {
   switch (command.type) {
     case 'REQUEST_EFFORT_STEP':
       return requestEffortStep(run, command.payload.target);
-    case 'WORLD_ACTION': {
-      const { heroId, coordinates, actionType, toolKey } = command.payload;
-      return actWorld(run, { heroId, coordinates, actionType, toolKey, now: run.now });
-    }
     default:
       throw new Error(`Command ${command.type} does not run as a world action`);
   }
@@ -861,10 +855,6 @@ export class WorldService {
       inventory: inventory.state,
       heroId,
       now,
-      client:
-        command.type === 'WORLD_ACTION'
-          ? (command.payload.client as WorldClientHint | undefined)
-          : undefined,
     };
     const loadInput = { expeditionId, heroId, index, presence };
     let finders = isCrossingCommand(command)

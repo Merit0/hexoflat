@@ -3,7 +3,6 @@ import { heroCellOf } from './hero-presence';
 import { describe, expect, it } from 'vitest';
 import { drawnDelveEntrances } from '../content/boards/delve-entrance-spots';
 import { DELVE_PROFILES, delveProfileOf } from '../content/delves';
-import { EHexActionType } from '../enums/hex-action-type';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors, hexDistance } from '../utils/hex-utils';
 import {
@@ -22,7 +21,7 @@ import {
 } from './delve-world-test-setup';
 import { worldDropContext } from './server-world';
 import type { TravelRun } from './travel-types';
-import { actWorld, stepWorld } from './world-commands';
+import { stepWorld } from './world-commands';
 import { NO_GEAR } from './hero-sight-test-setup';
 import { testGame } from './game-boards-test-setup';
 import { tokenIdOn, tokenOn } from './token-commands';
@@ -136,9 +135,8 @@ describe('REQ-DELVE-020 zero Will inside a delve', () => {
     expect(types(out)).not.toEqual(expect.arrayContaining(['HERO_RESPAWNED']));
   });
 
-  it('REQ-DELVE-020 a step and an action at zero Will are refused and change nothing', () => {
+  it('REQ-DELVE-020 a step at zero Will is refused and changes nothing', () => {
     const { run } = inside();
-    const squad = place(run.world, HEXOBJECT_KEYS.SKELETON_PACK);
     run.progress.knowledge.current = 0;
     const before = structuredClone(run.progress);
     const hex = { ...heroCellOf(run.world)! };
@@ -146,15 +144,6 @@ describe('REQ-DELVE-020 zero Will inside a delve', () => {
       ok: false,
       code: 'INSUFFICIENT_WILL',
     });
-    const attack = actWorld(run, {
-      heroId: HERO,
-      coordinates: squad,
-      actionType: EHexActionType.ATTACK,
-      toolKey: HEXOBJECT_KEYS.HAND,
-      now: 1_000,
-    });
-    expect(attack.ok).toBe(false);
-    expect(types(attack)).toContain('WILL_REJECTED');
     expect(run.progress).toEqual(before);
     expect(heroCellOf(run.world)).toEqual(hex);
   });

@@ -1,21 +1,17 @@
 import { deserializeWorldDocument } from './static-board-document';
-import { isExplored, exploreCells } from './exploration-test-setup';
+import { isExplored } from './exploration-test-setup';
 import { heroCellOf } from './hero-presence';
 import { savedBoardOf, reloadedWorld } from './saved-board-test-setup';
 import { describe, expect, it } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
-import { HexObjectFactory } from '../factory/hex-object-factory';
 import { emptyInventoryState } from '../inventory/inventory-state';
-import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { EHexActionType } from '../enums/hex-action-type';
 import { EHexCollision } from '../abstraction/hexobject-abstraction';
 import { getHexNeighbors } from '../utils/hex-utils';
-import { actWorld, stepWorld, type ServerWorld, type WorldRun } from './index';
+import { stepWorld, type ServerWorld, type WorldRun } from './index';
 import { createServerWorld } from './hero-presence-test-setup';
 import { NO_GEAR } from './hero-sight-test-setup';
-import { fixtureTokenId } from './token-ids-test-setup';
 
-import { putTestToken, testGame } from './game-boards-test-setup';
+import { testGame } from './game-boards-test-setup';
 import { tokenIdOn, tokenOn } from './token-commands';
 
 const HERO = 'hero-1';
@@ -149,52 +145,5 @@ describe('a step on the server map', () => {
     const outcome = stepWorld(poor, free(world)!);
     expect(outcome).toMatchObject({ ok: false, code: 'INSUFFICIENT_WILL' });
     expect(heroCellOf(world)).not.toBeNull();
-  });
-});
-
-describe('an action on the server map', () => {
-  function worldWithBottle() {
-    const world = createServerWorld('camping', 'map-c', SEED, HERO, NO_GEAR, testGame());
-    const spot = neighbours(world).find((hex) => {
-      const tile = world.map.cells.find(
-        (t) =>
-          t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
-      );
-      return !!tile && tokenIdOn(world.map, tile) === null && tile.cellType === 'ground';
-    })!;
-    const tile = world.map.cells.find(
-      (t) =>
-        t.coordinates.columnIndex === spot.columnIndex && t.coordinates.rowIndex === spot.rowIndex,
-    )!;
-    putTestToken(
-      world.map,
-      tile,
-      HexObjectFactory.create(
-        fixtureTokenId(HEXOBJECT_KEYS.HEALTH_BOTTLE, spot),
-        HEXOBJECT_KEYS.HEALTH_BOTTLE,
-      ),
-    );
-    exploreCells(world.map, tile.coordinates);
-    return { world, spot };
-  }
-
-  const take = (spot: { columnIndex: number; rowIndex: number }) => ({
-    heroId: HERO,
-    coordinates: spot,
-    actionType: EHexActionType.TAKE,
-    toolKey: HEXOBJECT_KEYS.HAND,
-    now: 1_000,
-  });
-
-  it('refuses a hex that is not beside the hero, with nothing changed', () => {
-    const { world } = worldWithBottle();
-    const far = { columnIndex: 0, rowIndex: 0 };
-    expect(actWorld(run(world), take(far))).toMatchObject({ ok: false, code: 'TOO_FAR' });
-  });
-
-  it('refuses an action the tile does not offer', () => {
-    const { world, spot } = worldWithBottle();
-    const outcome = actWorld(run(world), { ...take(spot), actionType: EHexActionType.MINE });
-    expect(outcome).toMatchObject({ ok: false });
   });
 });

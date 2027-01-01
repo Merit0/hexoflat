@@ -1,4 +1,3 @@
-export { EHexActionType as EHexActionTypeForTests } from '@hexoflat/engine/enums/hex-action-type';
 import type { ClientTokenView, ClientWorldSnapshot } from '@hexoflat/engine/world/server-world';
 import { openBoard, type ServerWorld } from '@hexoflat/engine';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';

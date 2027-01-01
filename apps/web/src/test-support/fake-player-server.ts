@@ -19,7 +19,6 @@ import {
   requestEffortStep,
   travelWorld,
   type ServerWorld,
-  type WorldClientHint,
 } from '@hexoflat/engine';
 import {
   clientEngagement,
@@ -278,14 +277,12 @@ function handleWorld(envelope: PlayerEnvelope) {
   const base = fakeWorldBase(commandId);
   const payload = command.payload as Parameters<typeof answerEffortStep>[1] & {
     target: Parameters<typeof walkWorld>[1];
-    client?: WorldClientHint;
   };
   const run = {
     ...moverOf(s),
     world,
     heroId: s.heroId,
     now: Date.now(),
-    client: payload.client,
   };
   const { type } = command;
   const finders = fakeFinders(run.world);
