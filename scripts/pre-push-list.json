@@ -27,6 +27,7 @@
         "src/content/boards/models/cave.test.ts",
         "src/content/resource-model.test.ts",
         "src/content/token-stack-content.test.ts",
+        "src/content/action-price-content.test.ts",
         "src/content/active-token-definitions.test.ts",
         "src/content/item-stacking-content.test.ts",
         "src/inventory/item-identity.test.ts",
@@ -226,6 +227,7 @@
         "src/aggregates/switch-teleport.test.ts",
         "src/world/recover-lost-level.test.ts",
         "src/hero-portal/interaction.test.ts",
+        "src/hero-portal/scroll-use-price.test.ts",
         "src/hero-portal/waiting-gate.test.ts",
         "src/content/boards/laid-tokens.test.ts",
         "src/world/token-layout.test.ts"

@@ -30,12 +30,30 @@ export const actionDestinationSchema = z.discriminatedUnion('type', [
 
 export type ActionDestination = z.infer<typeof actionDestinationSchema>;
 
+const MAX_WILL_COST = 5;
+const MAX_WILL_COST_OF: Readonly<Record<string, number>> = { [EHexActionType.USE]: 10 };
+
 const actionConfigSchema = z.object({
   label: z.string(),
   durationMs: z.number().optional(),
   requiredTool: hexobjectKeySchema.optional(),
-  willCost: z.number().int().min(0).max(5).optional(),
+  willCost: z.number().int().min(0).optional(),
   destination: actionDestinationSchema.optional(),
+});
+
+const actionsSchema = z.record(z.string(), actionConfigSchema).superRefine((actions, context) => {
+  for (const [action, { willCost = 0 }] of Object.entries(actions)) {
+    const maximum = MAX_WILL_COST_OF[action] ?? MAX_WILL_COST;
+    if (willCost <= maximum) continue;
+    context.addIssue({
+      code: 'too_big',
+      origin: 'number',
+      maximum,
+      inclusive: true,
+      input: willCost,
+      path: [action, 'willCost'],
+    });
+  }
 });
 
 const enterSchema = z.discriminatedUnion('type', [
@@ -146,7 +164,7 @@ const baseContentFields = {
 
   title: z.string(),
   subtitle: z.string().optional(),
-  actions: z.record(z.string(), actionConfigSchema).optional(),
+  actions: actionsSchema.optional(),
   enter: enterSchema.optional(),
   heal: healSchema.optional(),
   coinPrice: z.number().int().positive().optional(),
@@ -253,7 +271,14 @@ const LootContentSchema = z
   .refine(({ hexobjectKey, loot }) => (loot.traits.stackKey ?? hexobjectKey) === hexobjectKey, {
     path: ['loot', 'traits', 'stackKey'],
     message: 'STACK_KEY_MISMATCH',
-  });
+  })
+  .refine(
+    ({ actions, loot }) => {
+      const use = actions?.[EHexActionType.USE];
+      return !use || loot.usePrice === undefined || loot.usePrice === (use.willCost ?? 0);
+    },
+    { path: ['loot', 'usePrice'], message: 'USE_PRICE_MISMATCH' },
+  );
 
 const CreatureContentSchema = z.object({
   ...baseContentFields,

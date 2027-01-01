@@ -141,12 +141,11 @@ export const LOOT_CONTENT = {
     actions: {
       [EHexActionType.USE]: {
         label: 'Use',
-        requiredTool: HEXOBJECT_KEYS.HERO_PORTAL,
+        willCost: 10,
       },
     },
     loot: {
       tokenType: { kind: ETokenType.SPARK },
-      usePrice: 10,
       traits: {
         stackable: true,
         maxStack: 50,

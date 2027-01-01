@@ -1492,7 +1492,7 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "actions": {
       "USE": {
         "label": "Use",
-        "requiredTool": "hero-portal",
+        "willCost": 10,
       },
     },
     "enter": undefined,
@@ -1523,7 +1523,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
         "stackable": true,
         "weightKG": 0.05,
       },
-      "usePrice": 10,
     },
     "spritePath": "/hex-assets/hex-loot/teleport-scroll-token.png",
     "tileBackground": undefined,
@@ -1544,7 +1543,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
         "stackable": true,
         "weightKG": 0.05,
       },
-      "usePrice": 10,
     },
     "spritePath": "/hex-assets/hex-loot/teleport-scroll-token.png",
     "tileBackground": undefined,
