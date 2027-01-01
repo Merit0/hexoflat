@@ -138,7 +138,7 @@ export const LOOT_CONTENT = {
     actorStands: false,
     placement: { terrain: 'PASSABLE' },
     isInteractable: true,
-    title: 'Hero Portal',
+    title: 'Teleport Scroll',
     subtitle: 'Opens a portal home',
     description: 'A one-use scroll. Use it next to you to open a portal to the camp.',
     coinPrice: 60,
@@ -151,7 +151,7 @@ export const LOOT_CONTENT = {
       },
     },
     loot: {
-      name: 'Hero Portal',
+      name: 'Teleport Scroll',
       amount: 1,
       tokenType: { kind: ETokenType.SPARK, boss: false },
       usePrice: 10,
