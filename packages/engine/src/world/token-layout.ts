@@ -6,6 +6,7 @@ import type { LegendEntry } from '../content/boards/schemas';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
+import { transitionContractOf } from '../map/transition-contract-of';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { locationRow, type LocationKey } from '../registry/location-key';
 import { coordinateKey, parseCoordinateKey } from '../utils/hex-utils';
@@ -114,12 +115,18 @@ function tokensToLay(board: DrawnBoard, choice: DrawnTokenChoice): DrawnToken[] 
   return tokenLayoutOf(board, choice).filter(({ drawnKind }) => DRAWN_TOKEN_KINDS.has(drawnKind));
 }
 
+const isGate = ({ token }: DrawnToken) => transitionContractOf(token) !== null;
+
+const withoutHero = (tokens: readonly THexobject[]) =>
+  tokens.filter((token) => !isHeroToken(token));
+
 function effectiveTokens({ map }: DrawnBoard, drawnTokens: readonly DrawnToken[]) {
   const ledger = ledgers.find(map);
   return drawnTokens.flatMap((drawn): EffectiveToken[] => {
     if (ledger?.laid.has(drawn.token.id)) return [];
     const change = ledger?.changes.get(drawnIdentityKey(identityOf(drawn)));
-    if (!change)
+    const isWaitingGate = change?.change === 'DEFERRED' && isGate(drawn);
+    if (!change || isWaitingGate)
       return [{ drawn, at: drawn.at, token: { ...drawn.token }, isSavedProgress: false }];
     if (change.change !== 'CHANGED') return [];
     const at = change.at === undefined ? drawn.at : parseCoordinateKey(change.at);
@@ -145,7 +152,8 @@ function effectiveLayout(
   ]) {
     const { at, token, drawn, isSavedProgress } = wanted;
     const key = coordinateKey(at);
-    const held = cells.get(key) ?? heldAt(at);
+    const occupants = cells.get(key) ?? heldAt(at);
+    const held = isGate(drawn) ? occupants : withoutHero(occupants);
     const isAbove = (other: THexobject) =>
       other.concealed === token.concealed
         ? orderOf(other) > orderOf(token)
@@ -162,14 +170,11 @@ function effectiveLayout(
   return { admitted, deferred };
 }
 
-const withoutHero = (tokens: readonly THexobject[]) =>
-  tokens.filter((token) => !isHeroToken(token));
-
 export function cellsBlockedByDrawing(
   board: DrawnBoard,
   saved: readonly SavedStack[],
 ): ReadonlySet<string> {
-  const held = new Map(saved.map(({ at, tokens }) => [coordinateKey(at), withoutHero(tokens)]));
+  const held = new Map(saved.map(({ at, tokens }) => [coordinateKey(at), tokens]));
   const heldAt: HeldTokens = (at) => held.get(coordinateKey(at)) ?? [];
   return new Set(
     DRAWN_TOKEN_CHOICES.flatMap((choice) => effectiveLayout(board, choice, heldAt).admitted)
@@ -250,7 +255,7 @@ function layTokens(world: ServerWorld, choice: DrawnTokenChoice): void {
   const croupier = croupierOf(map);
   const registry = TokenRegistry.required(map);
   const ledger = ledgers.of(map);
-  const heldAt: HeldTokens = (at) => withoutHero(registry.stackAt(map, at));
+  const heldAt: HeldTokens = (at) => registry.stackAt(map, at);
   const layouts = {
     DRAWN: effectiveLayout(world, 'DRAWN', heldAt),
     REPLACEMENT: effectiveLayout(world, 'REPLACEMENT', heldAt),

@@ -144,6 +144,7 @@
         "src/world/token-stack.integration.spec.ts",
         "src/world/token-take.integration.spec.ts",
         "src/world/transition-fixture.integration.spec.ts",
+        "src/world/waiting-gate.integration.spec.ts",
         "src/world/world.integration.spec.ts"
       ],
       "web": [
@@ -221,6 +222,7 @@
         "src/aggregates/switch-teleport.test.ts",
         "src/world/recover-lost-level.test.ts",
         "src/hero-portal/interaction.test.ts",
+        "src/hero-portal/waiting-gate.test.ts",
         "src/content/boards/laid-tokens.test.ts",
         "src/world/token-layout.test.ts"
       ],

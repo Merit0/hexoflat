@@ -1,9 +1,11 @@
 import { croupierOf } from '../world/game-boards';
 import type { ProgressState } from '../aggregates/progress-state';
+import { drawnTokenChoiceOf } from '../aggregates/switch-portals';
 import type { DomainEvent } from '../commands/types';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import type { ServerWorld } from '../world/server-world';
 import { tokenOnBoard } from '../world/token-commands';
+import { withTokensLaidOut } from '../world/token-layout';
 import type { WorldFinders } from '../world/world-finders';
 import type { WorldRun } from '../world/world-commands';
 
@@ -24,9 +26,12 @@ export function closeHeroPortal(
   const { heroPortal } = progress;
   if (!heroPortal) return;
   for (const { mapId, tokenId } of [heroPortal.origin, heroPortal.camp]) {
-    const map = boardById(mapId)?.map;
-    if (map && tokenOnBoard(map, tokenId)?.hexobjectKey === HEXOBJECT_KEYS.HERO_PORTAL_ENDPOINT)
-      croupierOf(map).removeToken(map, tokenId);
+    const world = boardById(mapId);
+    if (!world) continue;
+    const { map } = world;
+    if (tokenOnBoard(map, tokenId)?.hexobjectKey !== HEXOBJECT_KEYS.HERO_PORTAL_ENDPOINT) continue;
+    croupierOf(map).removeToken(map, tokenId);
+    withTokensLaidOut(world, drawnTokenChoiceOf(progress));
   }
   delete progress.heroPortal;
   events.push({
