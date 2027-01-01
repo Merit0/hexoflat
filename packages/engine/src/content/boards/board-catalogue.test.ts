@@ -33,7 +33,7 @@ const FAR_EAST_BOARD: StaticBoardDrawing = {
 
 function withEastExit(drawing: StaticBoardDrawing): StaticBoardDrawing {
   const rows = drawing.rows.map((row, index) =>
-    EAST_EXIT_ROWS.includes(index) ? row.replace(/K \^$/, '. >') : row,
+    EAST_EXIT_ROWS.includes(index) ? row.replace(/\S \^$/, '. >') : row,
   );
   return { ...drawing, rows };
 }
@@ -115,13 +115,13 @@ describe('board catalogue: a new world board', () => {
 
     const east = createServerWorld('silesia-east', 'east-1', 'seed', 'hero', NO_GEAR, testGame());
     teleportHero(east, { columnIndex: 17, rowIndex: 8 });
-    const there = travelWorld(run(east), { kind: 'exit' });
+    const there = travelWorld(run(east));
     if (!there.ok) throw new Error(there.code);
     expect(there.destination.locationKey).toBe(FAR_EAST);
     expect(heroCellOf(there.destination)).toEqual({ columnIndex: 1, rowIndex: 8 });
 
     teleportHero(there.destination, { columnIndex: 0, rowIndex: 8 });
-    const back = travelWorld(run(there.destination), { kind: 'exit' });
+    const back = travelWorld(run(there.destination));
     if (!back.ok) throw new Error(back.code);
     expect(back.destination.locationKey).toBe('silesia-east');
   });
@@ -202,7 +202,7 @@ describe('board catalogue: broken drawing legends fail at load', () => {
           ...SILESIA_EAST_BOARD,
           legend: {
             ...SILESIA_EAST_BOARD.legend,
-            A: { hexobjectKey: 'tree', overrides: { regrowMs: 25000, growFast: true } },
+            A: { hexobjectKey: 'tree', overrides: { regrowMs: 25000 } },
           },
         } as StaticBoardDrawing,
         { x: 1, y: 0 },
@@ -213,7 +213,7 @@ describe('board catalogue: broken drawing legends fail at load', () => {
       name: 'BoardCatalogueError',
       code: 'DRAWING_INVALID',
     });
-    await expect(loading).rejects.toThrow('growFast');
+    await expect(loading).rejects.toThrow('regrowMs');
   });
 
   it('LEGEND_LETTER_CONFLICT: one letter means another token on another board', async () => {
@@ -223,7 +223,7 @@ describe('board catalogue: broken drawing legends fail at load', () => {
         'Silesia East',
         {
           ...SILESIA_EAST_BOARD,
-          legend: { ...SILESIA_EAST_BOARD.legend, F: { hexobjectKey: 'rock' } },
+          legend: { ...SILESIA_EAST_BOARD.legend, F: { hexobjectKey: 'boulder' } },
         },
         { x: 1, y: 0 },
       ),

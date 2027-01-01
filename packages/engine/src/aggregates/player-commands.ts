@@ -14,7 +14,7 @@ import {
 import { knowledgeStateSchema } from '../knowledge/state';
 import { LOCATION_KEYS } from '../registry/location-key';
 import { inventoryStateSchema } from '../inventory/inventory-state';
-import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
+import { isItemKey } from '../content/collectible';
 import {
   ShopBuyBackUniqueCommandSchema,
   ShopBuyCommandSchema,
@@ -43,13 +43,9 @@ export const ClaimCampChestCommandSchema = z.object({
   payload: z.object(base),
 });
 
-const KNOWN_KEYS: ReadonlySet<string> = new Set(Object.values(HEXOBJECT_KEYS));
-
 const devItemPayload = z.object({
   ...base,
-  key: z
-    .string()
-    .refine((key) => key !== 'hand' && KNOWN_KEYS.has(key), 'unknown or unstorable key'),
+  key: z.string().refine((key) => key !== 'hand' && isItemKey(key), 'unknown or unstorable key'),
   amount: z.number().int().min(1).max(9999),
 });
 

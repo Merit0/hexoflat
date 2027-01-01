@@ -72,7 +72,11 @@ describe('REQ-EXPLORE-02 the explorer follows the hero token', () => {
 
   it('REQ-EXPLORE-02 another token explores nothing', () => {
     const { game, map } = emptyBoard();
-    game.croupier.placeToken(map, CENTRE, HexObjectFactory.create('rock', HEXOBJECT_KEYS.ROCK));
+    game.croupier.placeToken(
+      map,
+      CENTRE,
+      HexObjectFactory.create('boulder', HEXOBJECT_KEYS.BOULDER),
+    );
     expect(explorerOf(map).exploredKeys()).toEqual([]);
   });
 

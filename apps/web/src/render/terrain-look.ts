@@ -10,7 +10,7 @@ const BATTLE_RELIEF_ON_MAP: TerrainLook = {
   sprite: null,
 };
 
-const COLOURED_GROUNDS = ['snow', 'moss', 'crystal', 'marble'] as const;
+const COLOURED_GROUNDS = ['snow', 'moss', 'crystal', 'marble', 'stone'] as const;
 
 const TERRAIN_LOOKS: Partial<Record<CellTypeId, TerrainLook>> = {
   mountain: {

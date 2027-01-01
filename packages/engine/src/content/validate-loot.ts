@@ -1,5 +1,6 @@
 import { BASE_ITEMS } from './base-items.content';
 import { EChestType, EHexobjectGroup } from '../abstraction/hexobject-abstraction';
+import { EHexActionType } from '../enums/hex-action-type';
 import { SQUAD_MEMBERS } from './squad-members.content';
 import { lootTableSchema } from '../loot/loot-table';
 import { uniquesDropAnywhere } from '../dimensions/dimensions';
@@ -103,7 +104,7 @@ function realReferences(): { references: LootReference[]; bosses: LootReference[
   for (const entry of Object.values(CONTENT)) {
     if (entry.groupType === EHexobjectGroup.CONSTRUCTION) {
       const { chestType, lootTableId } = entry.construction;
-      if (lootTableId || (chestType === EChestType.LOOT && entry.isInteractable)) {
+      if (lootTableId || (chestType === EChestType.LOOT && entry.actions?.[EHexActionType.OPEN])) {
         references.push({ owner: entry.hexobjectKey, tableId: lootTableId });
       }
     }

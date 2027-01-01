@@ -1,4 +1,5 @@
 import { BoardCatalogueError } from '../../boards/board-catalogue-error';
+import { terrainFromSymbol } from '../../boards/terrain';
 import { StaticBoardDrawingSchema, type StaticBoardDrawing } from './schemas';
 import { TOKEN_UNKNOWN_KEY, isContentKey } from '../content-keys';
 
@@ -25,11 +26,15 @@ export function assertDrawingSchemas(drawings: readonly StaticBoardDrawing[]): v
   }
 }
 
+function letterEntries({ legend }: StaticBoardDrawing) {
+  return Object.entries(legend).filter(([symbol]) => terrainFromSymbol(symbol) === null);
+}
+
 export function legendLetterConflicts(drawings: readonly StaticBoardDrawing[]): string[] {
   const firstUse = new Map<string, { key: string; drawingId: string }>();
   const conflicts: string[] = [];
   for (const drawing of drawings) {
-    for (const [letter, { hexobjectKey }] of Object.entries(drawing.legend)) {
+    for (const [letter, { hexobjectKey }] of letterEntries(drawing)) {
       const known = firstUse.get(letter);
       if (!known) firstUse.set(letter, { key: hexobjectKey, drawingId: drawing.id });
       else if (known.key !== hexobjectKey)
@@ -48,7 +53,7 @@ export function legendLettersOutside(
   const letters = new Map<string, string>();
   for (const drawing of drawings) {
     if (drawing.id === drawingId) continue;
-    for (const [letter, { hexobjectKey }] of Object.entries(drawing.legend))
+    for (const [letter, { hexobjectKey }] of letterEntries(drawing))
       letters.set(letter, hexobjectKey);
   }
   return letters;

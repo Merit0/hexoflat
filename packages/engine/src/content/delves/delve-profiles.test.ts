@@ -155,3 +155,36 @@ describe('delve profiles (REQ-DELVE-001)', () => {
     expect(isSurfaceLocation(DELVE_LOCATION)).toBe(false);
   });
 });
+
+describe('the boundary of a delve profile', () => {
+  it('REQ-DB-001 REQ-DB-002 each shipped profile has five boulders, and a profile without them is valid', () => {
+    for (const { boundary } of DELVE_PROFILES)
+      expect(boundary).toEqual({ hexobjectKey: 'boulder', instances: 5 });
+    expect(delveProfileProblems(changed({ boundary: undefined }))).toEqual([]);
+  });
+
+  it.each([
+    ['an unknown kind', { hexobjectKey: 'no-such-token', instances: 5 }],
+    ['zero tokens', { hexobjectKey: 'boulder', instances: 0 }],
+    ['a fraction', { hexobjectKey: 'boulder', instances: 1.5 }],
+    ['more than the stack holds', { hexobjectKey: 'boulder', instances: 6 }],
+    ['two trees on one cell', { hexobjectKey: 'tree', instances: 2 }],
+    ['an unknown field', { hexobjectKey: 'boulder', instances: 5, regrow: true }],
+  ])('REQ-DB-003 a boundary with %s is refused', (_label, boundary) => {
+    expect(DelveProfileSchema.safeParse(changed({ boundary })).success).toBe(false);
+  });
+
+  it.each([
+    ['tree', 'boundary "tree" belongs to earth, not to underworld'],
+    ['cave-exit', '"cave-exit" is not a resource'],
+  ])('REQ-DB-003 a boundary of %s is reported', (hexobjectKey, problem) => {
+    const boundary = { hexobjectKey, instances: 1 };
+    expect(delveProfileProblems(changed({ boundary }))).toEqual([problem]);
+  });
+
+  it('REQ-DB-003 a boundary on a recipe without a doorway is reported', () => {
+    expect(delveProfileProblems(changed({ entryRecipe: 'delve-entry' }))).toEqual([
+      'recipe "delve-entry" for entry: a boundary needs a doorway',
+    ]);
+  });
+});

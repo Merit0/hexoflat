@@ -15,7 +15,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { TokenAction } from '@hexoflat/engine/token-interaction/analyse-interaction';
+import type { TokenAction } from '@hexoflat/engine/enums/hex-action-type';
 
 const props = defineProps<{
   action: TokenAction | 'USE';
@@ -25,6 +25,10 @@ const { t } = useI18n();
 
 const labels = computed<Record<typeof props.action, string>>(() => ({
   ENTER: t('itemTooltip.capability.enter'),
+  TAKE: t('itemTooltip.capability.pickup'),
+  OPEN: t('itemTooltip.capability.open'),
+  CUT: t('itemTooltip.capability.cut'),
+  MINE: t('itemTooltip.capability.mine'),
   USE: t('tool.use'),
 }));
 const label = computed(() => labels.value[props.action]);

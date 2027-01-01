@@ -29,9 +29,10 @@ import { PLAIN_WALK } from './world-walk-test-setup';
 
 vi.mock('./enabled-token-kinds', () => {
   const drawn = ['homeland-gate', 'camping-entrance', 'cave-entrance'];
+  const items = ['wooden-log', 'stone', 'diamond'];
   return {
     DRAWN_TOKEN_KINDS: new Set(drawn),
-    ENABLED_TOKEN_KINDS: new Set(['hero', 'tree', 'rock', ...drawn]),
+    ENABLED_TOKEN_KINDS: new Set(['hero', 'tree', 'boulder', ...items, ...drawn]),
   };
 });
 
@@ -48,7 +49,7 @@ const CAVES: readonly DrawnEntrance[] = [
     board: 'silesia',
     kind: 'cave-entrance',
     at: { columnIndex: 10, rowIndex: 3 },
-    beside: { columnIndex: 9, rowIndex: 3 },
+    beside: { columnIndex: 11, rowIndex: 3 },
   },
   {
     board: 'silesia-north',
@@ -60,7 +61,7 @@ const CAVES: readonly DrawnEntrance[] = [
     board: 'silesia-south',
     kind: 'cave-entrance',
     at: { columnIndex: 11, rowIndex: 3 },
-    beside: { columnIndex: 12, rowIndex: 2 },
+    beside: { columnIndex: 12, rowIndex: 4 },
   },
 ];
 
@@ -75,7 +76,7 @@ const PORTALS = [
     board: 'silesia',
     kind: 'camping-entrance',
     at: { columnIndex: 9, rowIndex: 5 },
-    beside: { columnIndex: 8, rowIndex: 5 },
+    beside: { columnIndex: 9, rowIndex: 6 },
   },
 ] as const;
 
@@ -147,13 +148,19 @@ describe('REQ-GATE-038 the croupier lays the tokens that the drawing names', () 
   it('REQ-GATE-038 any drawn kind gets the id of its cell and its overrides', () => {
     const drawing = {
       rows: ['. A'],
-      legend: { A: { hexobjectKey: 'tree', overrides: { regrowMs: 7 } } },
+      legend: {
+        A: { hexobjectKey: 'cave-entrance', overrides: { delveProfileId: 'silesia-cave-north' } },
+      },
     };
 
     expect(layoutOfDrawing(drawing, 'wood', 'DRAWN')).toMatchObject([
       {
         at: { columnIndex: 1, rowIndex: 0 },
-        token: { id: 'wood:1:0', hexobjectKey: 'tree', resource: { regrowMs: 7 } },
+        token: {
+          id: 'wood:1:0',
+          hexobjectKey: 'cave-entrance',
+          construction: { delveProfileId: 'silesia-cave-north' },
+        },
       },
     ]);
   });
@@ -258,10 +265,10 @@ describe('REQ-GATE-043 the replacement stands in the place of the portal', () =>
   });
 
   it('REQ-GATE-043 an entry without a replacement keeps its drawn token', () => {
-    const drawing = { rows: ['A'], legend: { A: { hexobjectKey: 'rock' } } };
+    const drawing = { rows: ['A'], legend: { A: { hexobjectKey: 'boulder' } } };
 
     expect(layoutOfDrawing(drawing, 'wood', 'REPLACEMENT')).toMatchObject([
-      { token: { hexobjectKey: 'rock' } },
+      { token: { hexobjectKey: 'boulder' } },
     ]);
   });
 });
@@ -270,8 +277,8 @@ describe('REQ-GATE-044 a drawn token of another kind stays off the board', () =>
   it.each([
     { kind: 'tree', at: { columnIndex: 5, rowIndex: 5 }, choice: 'DRAWN' },
     { kind: 'tree', at: { columnIndex: 5, rowIndex: 5 }, choice: 'REPLACEMENT' },
-    { kind: 'rock', at: { columnIndex: 10, rowIndex: 2 }, choice: 'DRAWN' },
-    { kind: 'rock', at: { columnIndex: 10, rowIndex: 2 }, choice: 'REPLACEMENT' },
+    { kind: 'boulder', at: { columnIndex: 10, rowIndex: 2 }, choice: 'DRAWN' },
+    { kind: 'boulder', at: { columnIndex: 10, rowIndex: 2 }, choice: 'REPLACEMENT' },
   ] as const)('REQ-GATE-044 with $choice the $kind that silesia draws does not lie', (row) => {
     const [, silesia] = PORTALS;
 
@@ -322,7 +329,7 @@ describe('REQ-GATE-046 the replacement of a portal', async () => {
 describe('REQ-CAVE-001 the cave entrance stands on its drawn cell', () => {
   const CASES = CAVES.flatMap((cave) => [
     { ...cave, choice: 'DRAWN' as const, stands: 'cave-entrance' },
-    { ...cave, choice: 'REPLACEMENT' as const, stands: 'rock' },
+    { ...cave, choice: 'REPLACEMENT' as const, stands: 'boulder' },
   ]);
 
   it.each(CASES)('REQ-CAVE-001 with $choice a $stands stands on $board', (row) => {

@@ -22,7 +22,7 @@ describe('D4 existing world relations', () => {
         }),
       ),
     ].sort();
-    expect(foreign).toEqual(['chest', 'rock']);
+    expect(foreign).toEqual(['chest', 'boulder']);
   });
 
   it.each(['camping', 'silesia', 'silesia-north'] as const)(

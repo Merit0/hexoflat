@@ -1,3 +1,5 @@
+import { campObjectSpots } from '@hexoflat/engine/content/boards/camp-object-spot';
+import { drawnTokenId } from '@hexoflat/engine/world/token-ids';
 import { clientWorldSnapshotSchema } from '@hexoflat/engine/world/server-world';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
@@ -27,11 +29,17 @@ import { createTestKit, envelope, type TestKit } from './player-test-kit';
 
 const dbAvailable = inject('dbAvailable');
 
+const CAMP_TREES = 23;
 const campPortalOn = (boardId: string) => ({
   id: `${boardId}:7:4`,
   kind: 'homeland-gate',
   coordinates: { columnIndex: 7, rowIndex: 4 },
 });
+
+const stashChestOn = (boardId: string) => {
+  const [coordinates] = campObjectSpots(HEXOBJECT_KEYS.STASH_CHEST);
+  return { id: drawnTokenId(boardId, coordinates), kind: HEXOBJECT_KEYS.STASH_CHEST, coordinates };
+};
 
 function waitFor<T = unknown>(socket: ClientSocket, event: string): Promise<T> {
   return new Promise((resolve) => socket.once(event, (payload: T) => resolve(payload)));
@@ -205,13 +213,20 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
     const map = clientWorldSnapshotSchema.parse(body);
     expect(typeof serverNowMs).toBe('number');
     expect(map.locationKey).toBe('camping');
-    expect(map.tokens).toEqual([
-      {
-        ...campPortalOn(map.boardId),
-        options: map.tools.map(({ id }) => ({ toolId: id, action: 'ENTER' })),
-      },
-      { id: heroId, kind: 'hero', coordinates: answer.hero.coordinates, options: [] },
-    ]);
+    expect(map.tokens).toHaveLength(3 + CAMP_TREES);
+    expect(map.tokens).toEqual(
+      expect.arrayContaining([
+        {
+          ...campPortalOn(map.boardId),
+          options: map.tools.map(({ id }) => ({ toolId: id, action: 'ENTER' })),
+        },
+        {
+          ...stashChestOn(map.boardId),
+          options: map.tools.map(({ id }) => ({ toolId: id, action: 'OPEN' })),
+        },
+        { id: heroId, kind: 'hero', coordinates: answer.hero.coordinates, options: [] },
+      ]),
+    );
   });
 
   it('REQ-JR-03 reconnecting on a surface board preserves the hero presence and revisions', async () => {
@@ -277,14 +292,22 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
       client.close();
 
       expect(state.presence).toMatchObject({ locationKey: 'camping' });
-      expect(await world.snapshot(userId, heroId)).toMatchObject({
-        locationKey: 'camping',
-        boardId: state.presence!.mapId,
-        tokens: [
-          campPortalOn(state.presence!.mapId),
-          { kind: 'hero', coordinates: state.presence!.coordinates },
-        ],
-      });
+      const mapId = state.presence!.mapId;
+      const { serverNowMs, ...body } = (await world.snapshot(userId, heroId)) as Record<
+        string,
+        unknown
+      >;
+      const camp = clientWorldSnapshotSchema.parse(body);
+      expect(typeof serverNowMs).toBe('number');
+      expect(camp).toMatchObject({ locationKey: 'camping', boardId: mapId });
+      expect(camp.tokens).toHaveLength(3 + CAMP_TREES);
+      expect(camp.tokens).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining(campPortalOn(mapId)),
+          expect.objectContaining(stashChestOn(mapId)),
+          expect.objectContaining({ kind: 'hero', coordinates: state.presence!.coordinates }),
+        ]),
+      );
       expect(await readServerDocument(kit.db, expeditionId, worldDocumentKey(lost))).toBeNull();
       const index = await readServerDocument(kit.db, expeditionId, 'srv-index');
       expect(index).not.toContain(lost);
@@ -372,11 +395,11 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
 
   it.each([
     ['inventory', 6, 409, 'SAVE_FORMAT_UNSUPPORTED'],
-    ['inventory', 8, 409, 'SAVE_FORMAT_UNSUPPORTED'],
-    ['inventory', 7, 500, 'SAVE_DOCUMENT_INVALID'],
-    ['progress', 20, 409, 'SAVE_FORMAT_UNSUPPORTED'],
+    ['inventory', 9, 409, 'SAVE_FORMAT_UNSUPPORTED'],
+    ['inventory', 8, 500, 'SAVE_DOCUMENT_INVALID'],
     ['progress', 22, 409, 'SAVE_FORMAT_UNSUPPORTED'],
-    ['progress', 21, 500, 'SAVE_DOCUMENT_INVALID'],
+    ['progress', 24, 409, 'SAVE_FORMAT_UNSUPPORTED'],
+    ['progress', 23, 500, 'SAVE_DOCUMENT_INVALID'],
   ] as const)(
     'REQ-SAVE-12 HTTP and socket reject unusable %s v%s',
     async (kind, schemaVersion, status, code) => {
@@ -454,7 +477,7 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
       .select()
       .from(heroAggregates)
       .where(and(eq(heroAggregates.heroId, heroId), eq(heroAggregates.kind, 'progress')));
-    expect(row.schemaVersion).toBe(21);
+    expect(row.schemaVersion).toBe(23);
     expect((row.serverState as { rngSeed?: string }).rngSeed).toMatch(/^[0-9a-f]{32}$/);
     const entered = await app.get(WorldService).execute(userId, {
       commandId: randomUUID(),

@@ -11,6 +11,7 @@ import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interfac
 import { LOCATION_DIMENSIONS } from '../registry/location-key';
 import { transitionContractOf } from '../map/transition-contract-of';
 import { hydrateToken } from '../world/hydrate-token';
+import { savedTokenSchema } from '../world/token-state';
 import { getHexNeighbors, hexDistance } from '../utils/hex-utils';
 import { canEnter, HERO_ARRIVAL } from '../world/cell-entry';
 import { projectWorldForClient, projectWorldSnapshot } from '../world/client-projection';
@@ -25,7 +26,6 @@ import { NO_GEAR } from '../world/hero-sight-test-setup';
 import type { ServerWorld } from '../world/server-world';
 import { boardCellsWithTokens, tokenIdOn } from '../world/token-commands';
 import { withTokensLaidOut } from '../world/token-layout';
-import { travelWorld } from '../world/travel';
 import type { TravelArrival, TravelOutcome, TravelRun } from '../world/travel-types';
 import { interact } from './interact';
 
@@ -58,7 +58,7 @@ const TEST_PORTALS = ['test-portal', 'paid-portal', 'keyed-portal'];
 const HANDS = [`${HERO}:hand:weapon`, `${HERO}:hand:shield`] as const;
 const CAMP_PORTAL = { columnIndex: 7, rowIndex: 4 };
 const SILESIA_PORTAL = { columnIndex: 9, rowIndex: 5 };
-const BESIDE_SILESIA_PORTAL = { columnIndex: 8, rowIndex: 5 };
+const BESIDE_SILESIA_PORTAL = { columnIndex: 9, rowIndex: 6 };
 const CAVE_ENTRANCE = { columnIndex: 10, rowIndex: 3 };
 
 let game: GameBoards;
@@ -270,12 +270,6 @@ describe('REQ-GATE-020 the hero goes through the portals and back', () => {
     expect(game.placedOn(HERO)).toBe(silesia.map.id);
   });
 
-  it('REQ-GATE-020 the old gate command does not enter the portal', () => {
-    const outcome = travelWorld(travelRun(silesia), { kind: 'gate', coordinates: SILESIA_PORTAL });
-
-    expect(refusal(outcome)).toBe('NOT_A_GATE');
-  });
-
   it.each([0, 1, 2, 3, 4, 5, 6, 7])(
     'REQ-GATE-021 after %i steps the hero stands beside the portal back',
     (steps) => {
@@ -347,7 +341,7 @@ describe('REQ-GATE-054 a placed gate keeps its own target', () => {
 
   it('REQ-GATE-054 the target survives the factory, a save and a load', () => {
     const placed = HexObjectFactory.create('gate:1', 'homeland-gate', overrides);
-    const loaded = hydrateToken(JSON.parse(JSON.stringify(placed)) as THexobject);
+    const loaded = hydrateToken(savedTokenSchema.parse(JSON.parse(JSON.stringify(placed))));
 
     for (const token of [placed, loaded])
       expect(targetOf(token)).toMatchObject({

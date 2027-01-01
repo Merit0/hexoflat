@@ -1,4 +1,5 @@
 import type { BoardRecipe, BoardRecipeInput } from '../../content/boards/recipe-schema';
+import type { IHexCoordinates } from '../../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../../map/models/hex-map-model';
 import type { BoardPlan, BoardRegion, RegionLink } from '../../board-creator/board-plan';
 import type { BoardTrace } from '../../board-creator/board-trace';
@@ -6,6 +7,7 @@ import { createBoardPlan } from '../../board-creator/create-board-plan';
 import { attemptSeed } from '../../boards/board-seed';
 import type { BoardDescriptor } from '../../boards/board-descriptors';
 import { hashStaticDrawing } from '../drawing-hash';
+import { parseCoordinateKey } from '../../utils/hex-utils';
 import { assembleHexMapModel } from '../../boards/hex-map-assembly';
 import { prepareBoardRecipe, type PreparedBoardRecipe } from './prepare-board-recipe';
 import type { BoardAttempt, BoardGeneration } from './generation-diagnostics';
@@ -28,6 +30,8 @@ export interface PipelineBoard {
   trace: BoardTrace;
   regions: BoardRegion[];
   links: RegionLink[];
+  border: IHexCoordinates[];
+  doorway?: IHexCoordinates;
 }
 
 export class BoardPipelineError extends Error {
@@ -72,7 +76,7 @@ function generatedVersion(recipe: BoardRecipe): number {
 
 function finalize(
   recipe: BoardRecipe,
-  { cellMap, trace, regions, links }: BoardPlan,
+  { cellMap, trace, regions, links, border, doorway }: BoardPlan,
   { boardId, mapId, seed, params = {} }: RunBoardPipelineInput,
   pipelineVersion: number,
   attempts: BoardAttempt[],
@@ -98,6 +102,8 @@ function finalize(
     trace,
     regions,
     links,
+    border: [...border].map(parseCoordinateKey),
+    ...(doorway ? { doorway } : {}),
   };
 }
 

@@ -25,7 +25,6 @@ export const FIXTURE_TOKEN_ENTRY: TContentEntry = {
   dimension: EDimension.EARTH,
   tags: ['portal'],
   groupType: EHexobjectGroup.CONSTRUCTION,
-  isInteractable: true,
   title: FIXTURE_TOKEN_TITLE,
   subtitle: 'content.testHeavenGate.subtitle',
   description: 'content.testHeavenGate.description',

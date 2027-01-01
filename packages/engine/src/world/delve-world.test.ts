@@ -3,7 +3,6 @@ import { heroCellOf } from './hero-presence';
 import { describe, expect, it } from 'vitest';
 import { drawnDelveEntrances } from '../content/boards/delve-entrance-spots';
 import { DELVE_PROFILES, delveProfileOf } from '../content/delves';
-import { EHexActionType } from '../enums/hex-action-type';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors, hexDistance } from '../utils/hex-utils';
 import {
@@ -11,6 +10,7 @@ import {
   NORTH,
   SEED,
   WEST,
+  enterGateAt,
   entrance,
   freeBeside,
   game,
@@ -20,8 +20,8 @@ import {
   types,
 } from './delve-world-test-setup';
 import { worldDropContext } from './server-world';
-import { travelWorld, type TravelRun } from './travel';
-import { actWorld, stepWorld } from './world-commands';
+import type { TravelRun } from './travel-types';
+import { stepWorld } from './world-commands';
 import { NO_GEAR } from './hero-sight-test-setup';
 import { testGame } from './game-boards-test-setup';
 import { tokenIdOn, tokenOn } from './token-commands';
@@ -75,7 +75,7 @@ describe('REQ-DELVE-004 the gate issues the delve commands', () => {
     const { run } = game();
     const { coordinates } = entrance(run.world, NORTH);
     run.progress.knowledge.current = 1;
-    const out = travelWorld(run, { kind: 'gate', coordinates });
+    const out = enterGateAt(run, coordinates);
     expect(out.ok).toBe(false);
     expect(types(out)).not.toContain('DELVE_OPENED');
     expect(run.progress.delves).toBeUndefined();
@@ -120,21 +120,6 @@ describe('REQ-DELVE-004 the way home from a delve', () => {
   });
 });
 
-describe('a cave of an older save that no delve holds', () => {
-  function legacy() {
-    const { run } = game();
-    const world = createServerWorld('cave', 'legacy-cave', 'seed', HERO, NO_GEAR, testGame());
-    return { ...run, world };
-  }
-
-  it('is removed when the hero leaves it through its exit', () => {
-    const run = legacy();
-    const left = travel(run, place(run.world, HEXOBJECT_KEYS.CAVE_EXIT));
-    expect(left.destination.locationKey).toBe('silesia');
-    expect(left.removed).toEqual(['legacy-cave']);
-  });
-});
-
 describe('REQ-DELVE-020 zero Will inside a delve', () => {
   it('REQ-DELVE-020 the step that spends the last Will leaves the hero where he stepped', () => {
     const { run, gate } = inside();
@@ -150,9 +135,8 @@ describe('REQ-DELVE-020 zero Will inside a delve', () => {
     expect(types(out)).not.toEqual(expect.arrayContaining(['HERO_RESPAWNED']));
   });
 
-  it('REQ-DELVE-020 a step and an action at zero Will are refused and change nothing', () => {
+  it('REQ-DELVE-020 a step at zero Will is refused and changes nothing', () => {
     const { run } = inside();
-    const squad = place(run.world, HEXOBJECT_KEYS.SKELETON_PACK);
     run.progress.knowledge.current = 0;
     const before = structuredClone(run.progress);
     const hex = { ...heroCellOf(run.world)! };
@@ -160,15 +144,6 @@ describe('REQ-DELVE-020 zero Will inside a delve', () => {
       ok: false,
       code: 'INSUFFICIENT_WILL',
     });
-    const attack = actWorld(run, {
-      heroId: HERO,
-      coordinates: squad,
-      actionType: EHexActionType.ATTACK,
-      toolKey: HEXOBJECT_KEYS.HAND,
-      now: 1_000,
-    });
-    expect(attack.ok).toBe(false);
-    expect(types(attack)).toContain('WILL_REJECTED');
     expect(run.progress).toEqual(before);
     expect(heroCellOf(run.world)).toEqual(hex);
   });

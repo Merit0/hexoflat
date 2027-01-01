@@ -233,7 +233,7 @@ describe('generated quest execution and persistence', () => {
   it('loads old active quests and round trips the exact generated definition by offer ID', () => {
     const empty = emptyProgressState(input.heroId);
     const active = { questId: 'woodcutter', state: 'active' as const, progress: 0 };
-    const old = readAggregate('progress', 21, { ...empty, quests: { active: [active], done: {} } });
+    const old = readAggregate('progress', 23, { ...empty, quests: { active: [active], done: {} } });
     expect(questDefinitionFor(old.quests, active.questId)).toBe(ALL_QUESTS.woodcutter);
     const offer = generateQuestOffers(input, { profiles: [wood] }).find(
       ({ variantId }) => variantId === 'evening-kindling',
@@ -248,7 +248,9 @@ describe('generated quest execution and persistence', () => {
       JSON.parse(JSON.stringify(stored)),
     );
     expect(questDefinitionFor(restored.quests, offer.id)).toEqual(offer.definition);
-    const events = Array.from({ length: 7 }, () => event('RESOURCE_GATHERED', { action: 'CUT' }));
+    const events = Array.from({ length: 7 }, () =>
+      event('RESOURCE_HARVESTED', { action: 'CUT', hexobjectKey: 'tree' }),
+    );
     const advanced = applyQuestEvents(restored, events, ALL_QUESTS, undefined, 'silesia');
     expect(advanced.progress.quests.active).toEqual([
       { questId: offer.id, state: 'ready', progress: 7 },

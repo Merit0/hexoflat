@@ -1,21 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { contentKey } from '../content/content-keys';
-import { TRANSITION_REFUSAL_MESSAGES } from '../map/object-transition';
 import { EHexActionType } from '../enums/hex-action-type';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { getMeta } from '../content/content-accessors';
-import { resolveActions } from '../game-resolvers/interactions-resolver';
+import { getToolCapabilities, squadActions } from '../game-resolvers/interactions-resolver';
 import type { HexEngineState } from '../commands/apply-command';
+import { croupierOf } from '../world/game-boards';
 import { findSquad, projectSquads, watchedHexes } from './squad-state';
-import {
-  HERO,
-  eventTypes,
-  hexAction,
-  idAt,
-  moveHero,
-  rejection,
-  squadWorld,
-} from './squad-test-setup';
+import { HERO, eventTypes, idAt, moveHero, squadAction, squadWorld } from './squad-test-setup';
 
 const HERO_AT = { columnIndex: 3, rowIndex: 4 };
 const SQUAD_AT = { columnIndex: 4, rowIndex: 4 };
@@ -30,37 +21,16 @@ function packWorld(extra: Partial<Parameters<typeof squadWorld>[0]> = {}) {
   });
 }
 
-function willCost(actionType: EHexActionType): number {
-  return getMeta(HEXOBJECT_KEYS.SKELETON_PACK).actions?.[actionType]?.willCost ?? 0;
-}
-
 function heroAt(state: HexEngineState) {
   return state.heroes[HERO].coordinates;
 }
 
 function actionsOf(state: HexEngineState, tool: 'hand' | 'sword') {
   const obj = findSquad(state.map, PACK)!.squad;
-  return resolveActions(tool, obj).map((a) => a.actioType);
+  return squadActions(getToolCapabilities(tool), obj).map((a) => a.actioType);
 }
 
 describe('squads as creature tokens', () => {
-  it('refuses a forged attack using a non-attacking tool or an unrevealed squad without charging', () => {
-    const state = packWorld();
-    const before = state.knowledge!.current;
-    const wrongTool = hexAction(state, ATTACK, SQUAD_AT, 1000, HEXOBJECT_KEYS.HERO_PORTAL);
-    expect(wrongTool).toContainEqual(
-      expect.objectContaining({ type: 'HEX_ACTION_START_REJECTED' }),
-    );
-    expect(state.engagement).toBeUndefined();
-    expect(state.knowledge!.current).toBe(before);
-    const hidden = packWorld({ hidden: [SQUAD_AT] });
-    expect(
-      hexAction(hidden, ATTACK, SQUAD_AT).find(
-        (event) => event.type === 'HEX_ACTION_START_REJECTED',
-      )?.payload,
-    ).toMatchObject({ message: TRANSITION_REFUSAL_MESSAGES.HIDDEN });
-    expect(hidden.engagement).toBeUndefined();
-  });
   it('REQ-ENC-001: visible only from a revealed hex; count, leader and watcher always; members after SCOUT', () => {
     expect(projectSquads(packWorld({ hidden: [SQUAD_AT] }).map)).toEqual([]);
 
@@ -76,7 +46,7 @@ describe('squads as creature tokens', () => {
       members: ['skeleton-warrior', null],
     });
 
-    hexAction(state, SCOUT, SQUAD_AT);
+    squadAction(state, SCOUT, SQUAD_AT);
     expect(projectSquads(state.map)[0].members).toEqual(['skeleton-warrior', 'skeleton-warrior']);
 
     const lone = squadWorld({
@@ -93,39 +63,30 @@ describe('squads as creature tokens', () => {
     const state = packWorld();
     expect(actionsOf(state, 'hand')).toEqual(['ATTACK', 'SCOUT']);
     expect(actionsOf(state, 'sword')).toEqual(['ATTACK']);
-    hexAction(state, SCOUT, SQUAD_AT);
+    squadAction(state, SCOUT, SQUAD_AT);
     expect(actionsOf(state, 'hand')).toEqual(['ATTACK']);
   });
 
-  it('REQ-ENC-002: ATTACK and SCOUT only from an adjacent hex, priced from the content Will cost; SCOUT twice is refused', () => {
+  it.each([ATTACK, SCOUT])('REQ-ENC-002: %s only from an adjacent hex', (action) => {
     const far = packWorld({ hero: { columnIndex: 1, rowIndex: 4 } });
-    expect(rejection(hexAction(far, ATTACK, SQUAD_AT))).toBe('NOT_ADJACENT');
-    expect(rejection(hexAction(far, SCOUT, SQUAD_AT))).toBe('NOT_ADJACENT');
-    expect(far.knowledge!.current).toBe(20);
+    expect(squadAction(far, action, SQUAD_AT)).toMatchObject({ reason: 'NOT_ADJACENT' });
+  });
 
+  it('REQ-ENC-002: SCOUT twice is refused', () => {
     const state = packWorld();
-    expect(eventTypes(hexAction(state, SCOUT, SQUAD_AT))).toEqual([
-      'WILL_SPENT',
-      'SQUAD_SCOUTED',
-      'HEX_ACTION_STARTED',
-    ]);
-    expect(state.knowledge!.current).toBe(20 - willCost(SCOUT));
-    const twice = hexAction(state, SCOUT, SQUAD_AT);
-    expect(rejection(twice)).toBe('ALREADY_SCOUTED');
-    expect(eventTypes(twice)).toContain('HEX_ACTION_START_REJECTED');
-    expect(state.knowledge!.current).toBe(20 - willCost(SCOUT));
+    const first = squadAction(state, SCOUT, SQUAD_AT);
+    expect(first).toMatchObject({ ok: true, events: [{ type: 'SQUAD_SCOUTED' }] });
+    expect(squadAction(state, SCOUT, SQUAD_AT)).toMatchObject({ reason: 'ALREADY_SCOUTED' });
+  });
 
-    const attacked = hexAction(state, ATTACK, SQUAD_AT);
-    expect(eventTypes(attacked)).toEqual(['WILL_SPENT', 'BATTLE_REQUESTED', 'HEX_ACTION_STARTED']);
-    expect(attacked[1].payload).toMatchObject({ squadId: PACK, ambush: false });
-    expect(state.knowledge!.current).toBe(20 - willCost(SCOUT) - willCost(ATTACK));
+  it('REQ-ENC-002: ATTACK opens one engagement and a second ATTACK is refused', () => {
+    const state = packWorld();
+    expect(squadAction(state, ATTACK, SQUAD_AT)).toMatchObject({
+      ok: true,
+      events: [{ type: 'BATTLE_REQUESTED', payload: { squadId: PACK, ambush: false } }],
+    });
     expect(state.engagement).toMatchObject({ squadId: PACK, ambush: false, heroIds: [HERO] });
-    expect(rejection(hexAction(state, ATTACK, SQUAD_AT))).toBe('BATTLE_OPEN');
-
-    const poor = packWorld({ will: 1 });
-    expect(rejection(hexAction(poor, ATTACK, SQUAD_AT))).toBe('INSUFFICIENT_WILL');
-    expect(poor.knowledge!.current).toBe(1);
-    expect(poor.engagement).toBeUndefined();
+    expect(squadAction(state, ATTACK, SQUAD_AT)).toMatchObject({ reason: 'BATTLE_OPEN' });
   });
 
   it('a squad token blocks movement like any solid object', () => {
@@ -141,7 +102,11 @@ describe('squad watcher', () => {
       squads: [{ key: contentKey('archer-watch'), at: SQUAD_AT }],
       hero: { columnIndex: 1, rowIndex: 4 },
     });
-    findSquad(watched.map, watchAt)!.squad.creature.visionRange = 1;
+    const { squad } = findSquad(watched.map, watchAt)!;
+    croupierOf(watched.map).changeTokenState(watched.map, squad.id, {
+      ...squad,
+      creature: { ...squad.creature, visionRange: 1 },
+    });
     watched.heroes[HERO].heroSteps = 200;
     const seen = moveHero(watched, { columnIndex: 3, rowIndex: 5 });
     expect(eventTypes(seen)).toEqual(['HERO_MOVED', 'AMBUSH', 'BATTLE_REQUESTED']);

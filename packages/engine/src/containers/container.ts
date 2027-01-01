@@ -26,31 +26,20 @@ export type AccessRefusal = Extract<
   'STANDING_ON_TARGET' | 'CONTAINER_EMPTY' | 'NOT_ADJACENT'
 >;
 
-function tokenFits(drop: LootDrop): boolean {
-  if (drop.token === undefined) return true;
-  return (
-    itemTokenSchema.safeParse(drop.token).success && tokenEntryIssue(drop, drop.itemKey) === null
-  );
-}
-
 const lootDropSchema = z
-  .custom<LootDrop>(
-    (value) =>
-      typeof value === 'object' &&
-      value !== null &&
-      typeof (value as LootDrop).itemKey === 'string' &&
-      (value as LootDrop).itemKey.length > 0 &&
-      Number.isInteger((value as LootDrop).amount) &&
-      (value as LootDrop).amount >= 1 &&
-      typeof (value as LootDrop).guaranteed === 'boolean' &&
-      tokenFits(value as LootDrop),
-  )
-  .transform((drop) => (drop.token ? { ...drop, token: itemTokenSchema.parse(drop.token) } : drop));
+  .strictObject({
+    itemKey: z.custom<LootDrop['itemKey']>((key) => typeof key === 'string' && key.length > 0),
+    amount: z.number().int().min(1),
+    guaranteed: z.boolean(),
+    token: itemTokenSchema.optional(),
+    baseKey: z.string().optional(),
+  })
+  .refine((drop) => !drop.token || tokenEntryIssue(drop, drop.itemKey) === null);
 
-export const containerStateSchema = z.object({
+export const containerStateSchema = z.strictObject({
   id: z.string().min(1),
   kind: z.enum(['chest', 'grave', 'quest-chest']),
-  at: z.object({ q: z.number().int(), r: z.number().int() }),
+  at: z.strictObject({ q: z.number().int(), r: z.number().int() }),
   contents: z.array(z.array(lootDropSchema)).nullable(),
   status: z.enum(['full', 'empty']),
   delveKey: z.literal(true).optional(),

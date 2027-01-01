@@ -1,4 +1,4 @@
-import { TOOL_ACTIONS } from '../token-content-schema';
+import { TOOL_ACTIONS } from '../../enums/hex-action-type';
 import { ETokenType } from '../../abstraction/hexobject-abstraction';
 import type { DescriptionLine } from '../token-schema';
 import type { IDescriptionBuilder, TokenSheet } from './token-generation';

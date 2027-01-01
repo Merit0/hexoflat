@@ -7,6 +7,7 @@ export const CAMPING_BOARD = {
   fog: 'NONE',
   background: '/hex-assets/board-hexes/stone-hex.png',
   legend: {
+    A: { hexobjectKey: 'tree' },
     B: { hexobjectKey: 'knowledge-book' },
     F: { hexobjectKey: 'fireplace' },
     G: { hexobjectKey: 'homeland-gate', replacement: 'tree' },
@@ -14,7 +15,6 @@ export const CAMPING_BOARD = {
     Q: { hexobjectKey: 'quest-board' },
     S: { hexobjectKey: 'trader-stall' },
     T: { hexobjectKey: 'stash-chest' },
-    W: { hexobjectKey: 'wood-and-leaves' },
   },
   // 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17
   rows: [
@@ -22,15 +22,15 @@ export const CAMPING_BOARD = {
     ' ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~', // r01
     '~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~', // r02
     ' ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~', // r03
-    '~ ~ ~ ~ ~ ~ ~ G W W W W ~ ~ ~ ~ ~ ~', // r04
-    ' ~ ~ ~ ~ ~ ~ W . . . P W ~ ~ ~ ~ ~ ~', // r05
-    '~ ~ ~ ~ ~ ~ W . Q . . . W ~ ~ ~ ~ ~', // r06
-    ' ~ ~ ~ ~ ~ W . . . . . . W ~ ~ ~ ~ ~', // r07
-    '~ ~ ~ ~ ~ W . . . F . . . W ~ ~ ~ ~', // r08
-    ' ~ ~ ~ ~ ~ W . . T . S . W ~ ~ ~ ~ ~', // r09
-    '~ ~ ~ ~ ~ ~ W . . . B . W ~ ~ ~ ~ ~', // r10
-    ' ~ ~ ~ ~ ~ ~ W . . . . W ~ ~ ~ ~ ~ ~', // r11
-    '~ ~ ~ ~ ~ ~ ~ W W W W W ~ ~ ~ ~ ~ ~', // r12
+    '~ ~ ~ ~ ~ ~ ~ G A A A A ~ ~ ~ ~ ~ ~', // r04
+    ' ~ ~ ~ ~ ~ ~ A . . . P A ~ ~ ~ ~ ~ ~', // r05
+    '~ ~ ~ ~ ~ ~ A . Q . . . A ~ ~ ~ ~ ~', // r06
+    ' ~ ~ ~ ~ ~ A . . . . . . A ~ ~ ~ ~ ~', // r07
+    '~ ~ ~ ~ ~ A . . . F . . . A ~ ~ ~ ~', // r08
+    ' ~ ~ ~ ~ ~ A . . T . S . A ~ ~ ~ ~ ~', // r09
+    '~ ~ ~ ~ ~ ~ A . . . B . A ~ ~ ~ ~ ~', // r10
+    ' ~ ~ ~ ~ ~ ~ A . . . . A ~ ~ ~ ~ ~ ~', // r11
+    '~ ~ ~ ~ ~ ~ ~ A A A A A ~ ~ ~ ~ ~ ~', // r12
     ' ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~', // r13
     '~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~', // r14
     ' ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~', // r15

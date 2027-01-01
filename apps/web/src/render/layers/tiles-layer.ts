@@ -1,11 +1,15 @@
 import { Container, Sprite } from 'pixi.js';
+import { getPrototype } from '@hexoflat/engine';
+import type { THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { calcHexPixelPosition, coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { HEX_WORLD_SIZE } from '@/render/board-camera';
 import { hiddenTileLook, type FogLook } from '@/render/fog-look';
+import { createHexToken, type HexToken } from '@/render/hex-token';
 import { applyCoverFit, createHexHitArea, createHexMask } from '@/render/hex-geometry';
 import { terrainLook } from '@/render/terrain-look';
 import { getTexture, onTextureReady } from '@/render/texture-cache';
 import type { BoardSnapshot } from '@/services/world/board-snapshot';
+import type { DepletedResources } from '@/services/world/depleted-resources';
 
 export interface TileAnchor {
   centerX: number;
@@ -27,15 +31,17 @@ interface CellNode {
   cell: CellView;
   texturePath: string;
   releaseTexture: () => void;
+  relief?: { kind: THexobjectKey; art: HexToken };
 }
 
 export interface TilesLayer {
   container: Container;
-  syncCells(cells: BoardSnapshot['cells'], fogLook: FogLook): void;
+  syncCells(cells: BoardSnapshot['cells'], fogLook: FogLook, depleted?: DepletedResources): void;
   destroy(): void;
 }
 
 const { w, h } = HEX_WORLD_SIZE;
+const DEPLETED_TINT = 0x8c8c8c;
 
 function bindTexture(sprite: Sprite, path: string): () => void {
   const update = () => {
@@ -51,7 +57,22 @@ function setCellInput(root: Container, kind: CellView['kind']): void {
   root.cursor = kind === 'revealed' ? 'pointer' : 'default';
 }
 
+function setRelief(node: CellNode, kind: THexobjectKey | undefined): void {
+  if (node.relief?.kind === kind) return;
+  node.relief?.art.destroy();
+  node.relief = undefined;
+  if (!kind) return;
+  const { spritePath, groupType } = getPrototype(kind);
+  const art = createHexToken(spritePath, groupType);
+  art.layout(w, h);
+  art.root.tint = DEPLETED_TINT;
+  art.body.position.set(w / 2, h / 2);
+  node.root.addChild(art.root);
+  node.relief = { kind, art };
+}
+
 function destroyNode(node: CellNode): void {
+  setRelief(node, undefined);
   node.releaseTexture();
   node.root.destroy({ children: true });
 }
@@ -86,7 +107,20 @@ export function createTilesLayer({
     return node;
   }
 
-  function syncCells(cells: BoardSnapshot['cells'], fogLook: FogLook): void {
+  function updateNode(node: CellNode, cell: CellView, texturePath: string): void {
+    if (node.cell.kind !== cell.kind) setCellInput(node.root, cell.kind);
+    node.cell = cell;
+    if (node.texturePath === texturePath) return;
+    node.releaseTexture();
+    node.releaseTexture = bindTexture(node.background, texturePath);
+    node.texturePath = texturePath;
+  }
+
+  function syncCells(
+    cells: BoardSnapshot['cells'],
+    fogLook: FogLook,
+    depleted?: DepletedResources,
+  ): void {
     const fogPath = hiddenTileLook(fogLook).url;
     const present = new Set<string>();
     for (const cell of cells) {
@@ -96,19 +130,11 @@ export function createTilesLayer({
         cell.kind === 'revealed'
           ? (terrainLook(cell.cellType)?.background ?? cell.background)
           : fogPath;
-      const node = nodes.get(key);
-      if (!node) {
-        nodes.set(key, createNode(cell, texturePath));
-        continue;
-      }
-
-      if (node.cell.kind !== cell.kind) setCellInput(node.root, cell.kind);
-      node.cell = cell;
-      if (node.texturePath !== texturePath) {
-        node.releaseTexture();
-        node.releaseTexture = bindTexture(node.background, texturePath);
-        node.texturePath = texturePath;
-      }
+      const held = nodes.get(key);
+      const node = held ?? createNode(cell, texturePath);
+      if (held) updateNode(held, cell, texturePath);
+      else nodes.set(key, node);
+      setRelief(node, depleted?.get(key));
     }
 
     for (const [key, node] of nodes) {

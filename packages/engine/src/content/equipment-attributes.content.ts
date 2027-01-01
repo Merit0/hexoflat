@@ -139,17 +139,6 @@ const DEFINITIONS = [
     format: 'plus',
     implemented: true,
   }),
-  attribute('yield', {
-    groups: ['weapon'],
-    requires: { tool: true },
-    stat: 'harvestBonus',
-    ...ITEM_SUM,
-    itemMax: 2,
-    totalCap: 2,
-    icon: 'stack',
-    format: 'plus',
-    implemented: true,
-  }),
   attribute('heal-on-block', {
     groups: ['defense'],
     onlyTypes: ['shield'],

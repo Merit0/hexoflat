@@ -2,7 +2,16 @@
   <div class="card">
     <header class="card__head">
       <div class="card__titles">
-        <h4 class="card__title" data-testid="hex-info-title">{{ view.title }}</h4>
+        <div class="card__heading">
+          <h4 class="card__title" data-testid="hex-info-title">{{ view.title }}</h4>
+          <span
+            v-if="view.count !== null"
+            class="card__count"
+            :class="{ 'is-depleted': view.count === 0 }"
+            data-testid="hex-info-count"
+            >×{{ view.count }}</span
+          >
+        </div>
         <span v-if="view.kind" class="card__kind" data-testid="hex-info-kind">{{ view.kind }}</span>
         <span v-if="subtitle" class="card__subtitle">{{ subtitle }}</span>
       </div>
@@ -19,26 +28,13 @@
     </div>
 
     <p v-if="view.description" class="card__flavor">{{ view.description }}</p>
+    <p v-if="view.beneath" class="card__beneath" data-testid="hex-info-beneath">
+      {{ view.beneath }}
+    </p>
     <p v-if="view.note" class="card__flavor" data-testid="hex-info-note">{{ view.note }}</p>
 
-    <section v-if="hasReadout" class="card__readout" data-testid="hex-info-readout">
-      <div v-if="view.supply" class="card__supply" data-testid="hex-info-supply">
-        <div class="card__pips">
-          <span
-            v-for="index in pipCount"
-            :key="index"
-            class="card__pip"
-            :class="{ 'is-on': index <= litPips }"
-          />
-        </div>
-        <span class="card__supply-text">
-          {{ view.supply.label }}
-          <strong>{{ view.supply.value }} / {{ view.supply.max }}</strong>
-        </span>
-      </div>
-
+    <section v-if="view.sealed" class="card__readout" data-testid="hex-info-readout">
       <div
-        v-else
         class="card__seal"
         :class="sealClass"
         :data-state="sealState"
@@ -82,8 +78,6 @@ import { ICON_PATHS, type TIconName } from '@/components/gui/icons/item-icons';
 import HexInfoActions from './hex-info-actions.vue';
 import type { TokenCard } from './token-card';
 
-const MAX_PIPS = 12;
-
 const ICON_BY_STAT: Record<string, TIconName> = {
   weight: 'weight',
   amount: 'stack',
@@ -91,8 +85,6 @@ const ICON_BY_STAT: Record<string, TIconName> = {
 
 const props = defineProps<{ view: TokenCard }>();
 const { t } = useI18n();
-
-const hasReadout = computed(() => !!props.view.supply || props.view.sealed);
 
 const sealState = computed(() => {
   if (props.view.broken) return 'broken';
@@ -110,13 +102,6 @@ const sealLabel = computed(() => {
   if (props.view.broken) return t('hexInfo.tags.broken');
   if (props.view.empty) return t('hexInfo.tags.empty');
   return props.view.locked ? t('hexInfo.tags.locked') : t('hexInfo.tags.interactable');
-});
-
-const pipCount = computed(() => Math.min(props.view.supply?.max ?? 0, MAX_PIPS));
-const litPips = computed(() => {
-  const supply = props.view.supply;
-  if (!supply || supply.max <= 0) return 0;
-  return Math.ceil((supply.value / supply.max) * pipCount.value);
 });
 
 const subtitle = computed(() => {
@@ -145,7 +130,15 @@ const rows = computed(() =>
   justify-items: center;
   gap: 6px;
 }
+.card__heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+}
 .card__title {
+  min-width: 0;
   margin: 0;
   color: #f1d9a4;
   font-family: 'Alegreya SC', var(--font-main, serif), serif;
@@ -155,6 +148,26 @@ const rows = computed(() =>
   text-align: center;
   text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
   overflow-wrap: anywhere;
+}
+.card__count {
+  flex: none;
+  color: #86e38e;
+  font-family: 'Alegreya Sans', var(--font-main, serif), sans-serif;
+  font-size: 1.15rem;
+  font-variant-numeric: lining-nums;
+  font-weight: 800;
+  line-height: 1.05;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+  white-space: nowrap;
+}
+.card__count.is-depleted {
+  color: #9a968e;
+}
+.card__beneath {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-align: center;
 }
 .card__kind {
   padding: 2px 12px;
@@ -204,38 +217,6 @@ const rows = computed(() =>
   border: 1px solid rgba(185, 138, 67, 0.4);
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.04);
-}
-.card__supply {
-  display: grid;
-  justify-items: center;
-  gap: 5px;
-}
-.card__pips {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px;
-}
-.card__pip {
-  width: 14px;
-  height: 16px;
-  background: #2a241c;
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-}
-.card__pip.is-on {
-  background: var(--accent);
-}
-.card__supply-text {
-  color: var(--muted);
-  font-size: 0.74rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-.card__supply-text strong {
-  margin-left: 6px;
-  color: var(--ink);
-  font-size: 0.95rem;
-  letter-spacing: 0;
 }
 .card__seal {
   display: inline-flex;

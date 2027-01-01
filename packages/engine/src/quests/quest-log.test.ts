@@ -35,7 +35,7 @@ function take(progress: ProgressState, ...ids: string[]): ProgressState {
   return ids.reduce((state, id) => accepted(planAccept(state, undefined, id, AT_BOARD)), progress);
 }
 
-const chop = event('RESOURCE_GATHERED', { action: 'CUT', hexobjectKey: 'tree', amount: 1 });
+const chop = event('RESOURCE_HARVESTED', { action: 'CUT', hexobjectKey: 'tree' });
 
 describe('quest log: ACCEPT', () => {
   it('REQ-QB-001: pays the accept price and the slot surcharge, and fills the slot', () => {
@@ -122,7 +122,7 @@ describe('quest log: ACCEPT', () => {
 describe('quest log: progress', () => {
   it('REQ-QB-003: only a matching event of an active quest counts', () => {
     const active = take(progressWith(0), 'woodcutter');
-    const mine = event('RESOURCE_GATHERED', { action: 'MINE', hexobjectKey: 'rock', amount: 2 });
+    const mine = event('RESOURCE_HARVESTED', { action: 'MINE', hexobjectKey: 'boulder' });
     const otherType = event('HALL_ANSWERED', { correct: true });
     expect(applyQuestEvents(active, [mine, otherType], QUESTS).progress).toBe(active);
     const after = applyQuestEvents(active, [chop, chop], QUESTS).progress;

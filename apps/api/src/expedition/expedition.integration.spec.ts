@@ -12,7 +12,6 @@ import { delveLevelBoard, delveMapId } from '@hexoflat/engine/delves/delve-level
 import { sha256Hex } from '@hexoflat/engine/utils/hash/sha256';
 import { buildServerWorld } from '@hexoflat/engine/world/server-world';
 import { reloadedWorld } from '@hexoflat/engine/world/saved-board-test-setup';
-import { NO_GEAR } from '@hexoflat/engine/world/hero-sight-test-setup';
 import { projectWorldForClient } from '@hexoflat/engine/world/client-projection';
 import { serializeWorldDocument } from '@hexoflat/engine/world/static-board-document';
 import { JwtAuthModule } from '../auth/jwt-auth.module';
@@ -224,7 +223,6 @@ describe.skipIf(!dbAvailable)('expedition storage (real Postgres)', () => {
       {
         locationKey: 'cave',
         worldSeed: seed,
-        sight: NO_GEAR,
         background: recipe.background,
         fogPolicy: 'FOG',
       },

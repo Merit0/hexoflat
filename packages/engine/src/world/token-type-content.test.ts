@@ -26,6 +26,7 @@ import {
   contentWithFixtureToken,
   withTokenTypeFixture,
 } from '../content/boards/token-type-fixtures';
+import { EHexActionType } from '../enums/hex-action-type';
 import { getHexNeighbors } from '../utils/hex-utils';
 import { tokenIdOn, tokenOn } from './token-commands';
 
@@ -113,20 +114,18 @@ describe('REQ-TOK-01 a new token type comes from content data only', () => {
   });
 
   async function engine() {
-    const [server, open, travel, validate, setup, inventory, boards, presence] = await Promise.all([
-      import('./server-world'),
-      import('./open-board'),
-      import('./travel'),
-      import('../content/validate-content'),
-      import('../aggregates/progress-state'),
-      import('../inventory/inventory-state'),
-      import('./game-boards-test-setup'),
-      import('./hero-presence-test-setup'),
-    ]);
+    const server = await import('./server-world');
+    const open = await import('./open-board');
+    const interaction = await import('../token-interaction/interact');
+    const validate = await import('../content/validate-content');
+    const setup = await import('../aggregates/progress-state');
+    const inventory = await import('../inventory/inventory-state');
+    const boards = await import('./game-boards-test-setup');
+    const presence = await import('./hero-presence-test-setup');
     return {
       ...server,
       ...open,
-      ...travel,
+      ...interaction,
       ...validate,
       ...setup,
       ...inventory,
@@ -180,7 +179,7 @@ describe('REQ-TOK-01 a new token type comes from content data only', () => {
 
   it.skip('REQ-TOK-01 the hero enters it and lands on the Heaven arrival marker @needs-tokens:drawn', async () => {
     const { api, camp } = await campBesideFixtureToken();
-    const out = api.travelWorld(
+    const out = api.interact(
       {
         world: camp,
         progress: api.emptyProgressState(HERO),
@@ -193,7 +192,11 @@ describe('REQ-TOK-01 a new token type comes from content data only', () => {
           api.createServerWorld(key, `fresh-${key}`, 'seed', HERO, NO_GEAR, api.testGame()),
         game: api.testGame(),
       },
-      { kind: 'gate', coordinates: FIXTURE_GATE_AT },
+      {
+        toolId: `${HERO}:hand:weapon`,
+        targetId: tokenIdOn(camp.map, { coordinates: FIXTURE_GATE_AT })!,
+        action: EHexActionType.ENTER,
+      },
     );
     if (!out.ok) throw new Error(out.code);
     expect(out.destination.locationKey).toBe(FIXTURE_BOARD);

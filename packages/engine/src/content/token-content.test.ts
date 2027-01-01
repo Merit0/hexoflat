@@ -10,7 +10,6 @@ import { EQUIPMENT_ATTRIBUTES } from './equipment-attributes.content';
 import { ATTRIBUTE_PROFILES } from './attribute-profiles.content';
 import { createTokenRegistries, TOKEN_CONTENT, tokenLocaleKeys } from './token-content';
 import { TOKEN_PRICE_RANGES } from './token-prices.content';
-import { TOOL_WEAR_RULE } from './tools.content';
 import { hasGeneratedName } from '../tokens/token-content-schema';
 import { tokenContentFailures } from './validate-tokens';
 
@@ -104,19 +103,10 @@ describe('item token content', () => {
     expect(types.get('shield').block?.sides).toBe(1);
   });
 
-  it('binds the gathering tools to CUT and MINE with a wear of 0.1 per use', () => {
-    expect(types.get('axe').tool).toEqual({ action: EHexActionType.CUT, durabilityCostPct: 0.1 });
-    expect(types.get('pickaxe').tool).toEqual({
-      action: EHexActionType.MINE,
-      durabilityCostPct: 0.1,
-    });
+  it('binds the gathering tools to CUT and MINE', () => {
+    expect(types.get('axe').tool).toEqual({ action: EHexActionType.CUT });
+    expect(types.get('pickaxe').tool).toEqual({ action: EHexActionType.MINE });
     expect(types.get('sword').tool).toBeNull();
-  });
-
-  it('REQ-TOOL-WEAR-08: the wear rule has a table sentence in English and Ukrainian', () => {
-    expect(Object.keys(TOOL_WEAR_RULE.tableRule).sort()).toEqual(['en', 'uk']);
-    expect(TOOL_WEAR_RULE.tableRule.en).toMatch(/^[A-Z].+\.$/);
-    expect(TOOL_WEAR_RULE.tableRule.uk).toMatch(/^[А-ЯІЇЄҐ].+\.$/);
   });
 
   it('lets the axe and the pickaxe into any hand, the sword and the shield into their own', () => {
@@ -148,7 +138,6 @@ describe('implemented token attributes', () => {
       'crit-chance',
       'crit-dmg',
       'trophy',
-      'yield',
       'heal-on-block',
       'smart-step',
       'deft-hands',

@@ -42,11 +42,6 @@ function resolveProtoFields(proto: THexobjectPrototype) {
       break;
     }
 
-    case EHexobjectGroup.RESOURCE: {
-      defaultAmount = proto.resource.amount ?? 1;
-      break;
-    }
-
     case EHexobjectGroup.TOOL: {
       defaultAmount = 1;
       weightKg = proto.tool.traits?.weightKG ?? 0;
@@ -59,6 +54,7 @@ function resolveProtoFields(proto: THexobjectPrototype) {
       break;
     }
 
+    case EHexobjectGroup.RESOURCE:
     case EHexobjectGroup.HERO:
     case EHexobjectGroup.CREATURE: {
       defaultAmount = 1;
@@ -106,6 +102,7 @@ export function canFitAdditionalWeight(
 }
 
 export function mergeItemStacks(target: InventoryItem, from: InventoryItem): boolean {
+  if (target.key !== from.key) return false;
   if (!target.stackKey || !from.stackKey) return false;
   if (target.stackKey !== from.stackKey) return false;
 

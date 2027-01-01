@@ -2,7 +2,7 @@
 
 ## Item tokens (`src/tokens/`, LG1 of `docs/architecture/loot-generator-plan.md`, 2026-11-17)
 
-- **Tool wear (T9-1).** A tool token has optional `durability`. Absence means full and zero means permanently unusable for world actions. The world action uses the equipped token and spends wear through `applyToolWear` in `inventory/apply-inventory.ts`. CUT and MINE spend 10 from 100 for the current axe and pickaxe. Attempt ten breaks the item and is refused. HAND has no wear. With the same key in both hands the unbroken tool is used.
+- **Tools have no wear (RT-2).** A tool has no durability in content, in a token or in a save, and `itemTokenSchema` refuses the field. A tool stays the same after any number of uses. The durability of `EQUIPMENT` (sword, shield) is a separate mechanic and stays.
 
 Schemas and content only; nothing reads them yet (factory = LG3, replacing the hand-made items = LG5). §14 decisions D1–D12 of the plan override §1–§13.
 

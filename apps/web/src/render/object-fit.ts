@@ -38,6 +38,10 @@ export function hexobjectFitRule(groupType?: EHexobjectGroup): HexobjectFitRule 
   return groupType ? HEXOBJECT_FIT_RULES[groupType] : 'construction';
 }
 
+export function tokenFaceScale(groupType?: EHexobjectGroup): number {
+  return hexobjectFitRule(groupType) === 'pickup' ? PICKUP_SPRITE_SCALE : 1;
+}
+
 export function applyObjectFit(sprite: Sprite, w: number, h: number, groupType?: EHexobjectGroup) {
   FITS[hexobjectFitRule(groupType)](sprite, w, h);
 }

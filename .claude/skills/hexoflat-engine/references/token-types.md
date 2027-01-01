@@ -1,14 +1,18 @@
 # Token types from content (T1b, 2026-12-03)
 
-A new token type is one content entry (key, `spritePath`, tags, actions, `enter.transition`), a sprite file under `apps/web/public`, and `content.*` strings in `apps/web/src/locales/{en,uk}/content.json`. A kind that stands on a board also needs one entry in `world/enabled-token-kinds.ts`.
+A new token type is one content entry (key, `spritePath`, tags, actions, `enter.transition`), a sprite file under `apps/web/public`, and `content.*` strings in `apps/web/src/locales/{en,uk}/content.json`. A kind that stands on a board also needs one entry in `world/enabled-token-kinds.ts`. An item needs no `HEXOBJECT_KEYS` entry for the inventory (TM-05B); a loot table still accepts only code keys.
 
 A token type may declare `placement` for `canPlaceToken`: `terrain` accepts a terrain id or `PASSABLE`, and `avoidExit` excludes exits. The query always requires empty TOP.
 
 A battle creature kind names its token type in `BATTLE_CREATURES[kind].token` (T6b-2): `battleTokenKeyOfKind(kind)` gives the key the croupier places on the battle board; the type holds `spritePath` and the killed-state `remainsSpritePath`, which `writeParticipant` puts on a fallen enemy. A new enemy kind is one catalogue entry plus one content type; no key check in engine or web.
 
-A token type may carry `actorStands: false` (T4c-7a): no actor may stand on it (all loot); absent means yes, read by `canActorStand`.
+A token type may carry `actorStands: false` (T4c-7a): no actor may stand on it; absent means yes, read by `tokenTypeLetsActorStand`. A `SOLID` collision is checked first, so a `SOLID` token omits the field (TM-02).
 
-A token type may carry `battle: { blocks?, pushable?, hazard? }` (T4b-2): the battle reads only these capabilities (`rock` is pushable, `saw` is a hazard), so a recipe that places a type with a capability needs no TypeScript (REQ-BT-12).
+A loot definition omits what the code derives (TM-02): `loot.name` (the name is `title`), `traits.stackKey` (the key), `loot.amount` of 1 and `tokenType.boss` of `false`. `CONTENT` holds the raw entries, not the result of `parse`, so a Zod `.default()` has no effect there: make the field optional and give the reader the default. `placement` has no such default: without it `canPlaceToken` accepts each terrain. `tags` have no production reader.
+
+A Will price of an action stands in `actions.<ACTION>.willCost` (TM-03): at most 10 for `USE`, at most 5 for each other action. `loot.usePrice` stays only for an item without a `USE` action (the disabled potions). `usePriceOf` reads both forms, and the schema refuses two different prices (`USE_PRICE_MISMATCH`). `USE` is not in `TOKEN_ACTIONS`, so no code reads `requiredTool` of a `USE` action on loot: `openHeroPortal` finds the scroll in the hand by its item id and key.
+
+A token type may carry `battle: { blocks?, pushable?, hazard? }` (T4b-2): the battle reads only these capabilities (`boulder` is pushable, `saw` is a hazard), so a recipe that places a type with a capability needs no TypeScript (REQ-BT-12).
 
 ## Key type
 

@@ -1,12 +1,10 @@
 import { heroCellOf } from './hero-presence';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { NO_GEAR } from './hero-sight-test-setup';
 import { HERO, SEED } from './delve-world-test-setup';
-import { surfaceTable, throughGate } from './journey-matrix-test-setup';
+import { surfaceTable } from './journey-matrix-test-setup';
 import { NoArrivalError, presenceOn, type ArrivalStep } from './board-arrival';
-import { placeNewTestToken, testGame } from './game-boards-test-setup';
-import { getHexNeighbors } from '../utils/hex-utils';
+import { testGame } from './game-boards-test-setup';
 import { createServerWorld, takeHeroAway, teleportHero } from './hero-presence-test-setup';
 
 const placement = vi.hoisted(() => ({ lost: false }));
@@ -57,24 +55,6 @@ describe('REQ-JR-04 no step places the hero at (0,0) when it finds no cell', () 
     expectNoArrival(
       () => createServerWorld('cave', 'cave-x', SEED, HERO, NO_GEAR, testGame()),
       'BOARD_ENTRY',
-    );
-  });
-
-  it('REQ-JR-04 travel to a board without an arrival cell fails with NO_ARRIVAL', () => {
-    const table = surfaceTable();
-    const silesia = table.run.world;
-    const cave = createServerWorld('cave', 'cave-1', SEED, HERO, NO_GEAR, table.run.game);
-    silesia.returnHex = null;
-    table.run = { ...table.run, world: cave };
-    const { map } = cave;
-    const beside = getHexNeighbors(heroCellOf(table.run.world)!).find(
-      (at) => map.tileAt(at)?.cellType === 'ground',
-    )!;
-    placeNewTestToken(map, map.tileAt(beside)!, HEXOBJECT_KEYS.CAVE_EXIT);
-    placement.lost = true;
-    expectNoArrival(
-      () => throughGate(table, 'orphan level up > silesia', HEXOBJECT_KEYS.CAVE_EXIT),
-      'TRAVEL',
     );
   });
 

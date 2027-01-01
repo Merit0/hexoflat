@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
 import { journeyOf, journeyTop } from '@hexoflat/engine/world/journey';
+import type { ClientWorldSnapshot } from '@hexoflat/engine/world/server-world';
 import { ensureExpedition } from '../expedition/expedition-store';
 import { createTestKit, type TestKit } from '../player/player-test-kit';
 import { onHeldMap, placeHeroIn, readStoredWorld, storeHeroOn } from './world-test-support';
@@ -55,11 +56,11 @@ describe.skipIf(!inject('dbAvailable'))('the journey on the server (real Postgre
         cell: result.hero!.coordinates,
       });
       const reloaded = new WorldService(kit.db, kit.heroes);
-      expect(await reloaded.snapshot(userId, heroId)).toMatchObject({
-        locationKey: top.board,
-        boardId: top.mapId,
-        tokens: [{ kind: 'hero', coordinates: top.cell }],
-      });
+      const served = (await reloaded.snapshot(userId, heroId)) as ClientWorldSnapshot;
+      expect(served).toMatchObject({ locationKey: top.board, boardId: top.mapId });
+      expect(served.tokens.filter(({ kind }) => kind === 'hero')).toMatchObject([
+        { coordinates: top.cell },
+      ]);
     },
   );
 });

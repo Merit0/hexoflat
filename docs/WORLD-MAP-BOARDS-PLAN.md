@@ -291,7 +291,7 @@ packages/engine/src/content/boards/.
 
 1. STONE_WALL hexobject: add HEXOBJECT_KEYS.STONE_WALL = 'stone-wall', extend TConstructionKeys
    and CONSTRUCTION_CONTENT in packages/engine/src/content/constructions.content.ts:
-   groupType CONSTRUCTION, isInteractable false, collision SOLID, no actions, no enter,
+   groupType CONSTRUCTION, collision SOLID, no actions (so no tool gets an option), no enter,
    construction { integrity: 1000, isLocked: false }, placeholder spritePath
    '/hex-assets/hex-resources/rock-token-image.png'. It must not be a resource. Update anything
    that enumerates construction keys so the existing content tests still pass.

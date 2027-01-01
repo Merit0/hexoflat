@@ -44,15 +44,6 @@ const ROWS: Readonly<Partial<Record<EquipmentAttributeKey, ProfileRow>>> = {
       [1, 2],
     ],
   },
-  yield: {
-    weight: { weapon: 30 },
-    tiers: [
-      [1, 1],
-      [1, 1],
-      [1, 2],
-      [1, 2],
-    ],
-  },
   shield: {
     weight: { defense: 40 },
     tiers: [
@@ -170,6 +161,18 @@ const COUNT_WEIGHTS: PerMapTier<readonly number[]> = [
   [10, 50, 40],
 ];
 
+const TOOL_COUNT_WEIGHTS: PerMapTier<readonly number[]> = [
+  [55, 45],
+  [40, 60],
+  [25, 75],
+  [10, 90],
+];
+
+const COUNT_WEIGHTS_BY_TYPE: Readonly<Record<string, PerMapTier<readonly number[]>>> = {
+  axe: TOOL_COUNT_WEIGHTS,
+  pickaxe: TOOL_COUNT_WEIGHTS,
+};
+
 export const ATTRIBUTE_MAX_COUNT = 2;
 
 function profileFor(tier: TMapTier): AttributeProfile {
@@ -177,6 +180,9 @@ function profileFor(tier: TMapTier): AttributeProfile {
   return {
     maxCount: ATTRIBUTE_MAX_COUNT,
     countWeights: [...COUNT_WEIGHTS[index]],
+    countWeightsByType: Object.fromEntries(
+      Object.entries(COUNT_WEIGHTS_BY_TYPE).map(([key, weights]) => [key, [...weights[index]]]),
+    ),
     attributes: Object.fromEntries(
       Object.entries(ROWS)
         .filter(([, row]) => tier >= (row.minTier ?? MAP_TIERS[0]))

@@ -43,6 +43,7 @@ export interface CountRequest {
   countWeights: readonly number[];
   maxCount: number;
   poolSize: number;
+  isExact?: boolean;
 }
 
 export interface IAttributeGenerator {

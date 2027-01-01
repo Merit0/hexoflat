@@ -99,6 +99,28 @@ describe.skipIf(!dbAvailable)('item tokens in stored heroes (real Postgres)', ()
     });
   });
 
+  it('REQ-TM-002 REQ-TM-015 refuses a stored cell with the stack key of another kind, keeps the row and loads the valid one', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    const valid = structuredClone(await inventoryOf(userId, heroId));
+    valid.bag[0] = mintItem(valid, 'diamond', 1);
+    valid.bag[1] = mintItem(valid, 'stone', 3);
+    const own = and(eq(heroAggregates.heroId, heroId), eq(heroAggregates.kind, 'inventory'));
+    const store = (state: InventoryState) =>
+      kit.db.update(heroAggregates).set({ state }).where(own);
+
+    const wrong = structuredClone(valid);
+    wrong.bag[0]!.stackKey = 'stone';
+    await store(wrong);
+    await expect(inventoryOf(userId, heroId)).rejects.toMatchObject({
+      code: 'SAVE_DOCUMENT_INVALID',
+    });
+    const [row] = await kit.db.select().from(heroAggregates).where(own);
+    expect(row.state).toEqual(wrong);
+
+    await store(valid);
+    expect(await inventoryOf(userId, heroId)).toEqual(valid);
+  });
+
   describe('characterization', () => {
     it('loads a world saved with the current content version on the same map', async () => {
       const { userId, heroId } = await kit.newPlayer();
@@ -139,7 +161,7 @@ describe.skipIf(!dbAvailable)('item tokens in stored heroes (real Postgres)', ()
         .select()
         .from(heroAggregates)
         .where(and(eq(heroAggregates.heroId, heroId), eq(heroAggregates.kind, 'inventory')));
-      expect(row.schemaVersion).toBe(7);
+      expect(row.schemaVersion).toBe(8);
       expect((row.state as InventoryState).bag[10]!.token).toEqual(loaded.equip.weapon!.token);
 
       const reloaded = await inventoryOf(userId, heroId);

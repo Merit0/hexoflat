@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { tokenAttributeSchema, type TokenAttribute } from '../../token-schema';
+import { countWeightsFor } from '../attribute-count-rules';
 import { ATTRIBUTE_STREAM_LABELS } from './attribute-streams';
 import type {
   AttributeGenerationContext,
@@ -54,7 +55,12 @@ export class EquipmentAttributeGenerator implements IAttributeGenerator {
       authoredKeys: ctx.authoredKeys,
     });
     const count = this.parts.counts.roll(
-      { countWeights: profile.countWeights, maxCount: profile.maxCount, poolSize: pool.length },
+      {
+        countWeights: countWeightsFor(profile, ctx.type.key),
+        maxCount: profile.maxCount,
+        poolSize: pool.length,
+        isExact: ctx.type.tool !== null,
+      },
       ctx.rng(ATTRIBUTE_STREAM_LABELS.count(ctx.tokenId)),
     );
     const picked = this.pick(pool, count, ctx);

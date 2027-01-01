@@ -14,7 +14,7 @@ function storedDocument(location: 'camping' | 'cave'): Record<string, unknown> {
 
 const open = (document: unknown) =>
   openBoard(
-    { kind: 'STORED', document, stacks: [], explored: [] },
+    { kind: 'STORED', document, stacks: [], explored: [], drawnChanges: [] },
     { heroId, sight, game: testGame() },
   );
 

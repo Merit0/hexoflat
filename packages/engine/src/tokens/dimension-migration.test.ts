@@ -58,19 +58,19 @@ function oldAlien() {
   };
 }
 
-it('REQ-SAVE-23 refuses old token identity inside inventory v7 and progress v21', () => {
+it('REQ-SAVE-23 refuses old token identity inside inventory v7 and progress v23', () => {
   const token = oldAlien();
   expect(itemTokenSchema.safeParse(token).success).toBe(false);
   const inventory = emptyInventoryState('hero');
   const cell = { ...mintItem(inventory, 'sword', 1), token };
   const raw = { ...inventory, bag: [cell, ...inventory.bag.slice(1)] };
-  expect(() => readAggregate('inventory', 7, raw)).toThrow(
+  expect(() => readAggregate('inventory', 8, raw)).toThrow(
     expect.objectContaining({ code: 'SAVE_DOCUMENT_INVALID' }),
   );
   const progress = emptyProgressState('hero');
   const listing = { key: 'sword', amount: 1, unitPrice: 100, token };
   const stored = { ...progress, listings: [listing, ...progress.listings.slice(1)] };
-  expect(() => readAggregate('progress', 21, stored)).toThrow(
+  expect(() => readAggregate('progress', 23, stored)).toThrow(
     expect.objectContaining({ code: 'SAVE_DOCUMENT_INVALID' }),
   );
 });

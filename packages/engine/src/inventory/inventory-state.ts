@@ -4,25 +4,31 @@ import {
   EQUIP_SLOTS,
   type TEquipSlot,
 } from '../abstraction/hexobject-abstraction';
+import { isItemKey } from '../content/collectible';
 import { getMeta, getPrototype } from '../content/content-accessors';
-import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
+import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { itemTokenSchema, type ItemToken } from '../tokens/token-schema';
 import { BAG_CAPACITY, DEFAULT_CARRY_CAPACITY_KG } from './bag-layout';
 import { STASH_CAPACITY, STASH_MAX_CHESTS } from './stash-constants';
 
-const KNOWN_KEYS: ReadonlySet<string> = new Set(Object.values(HEXOBJECT_KEYS));
+const itemKeySchema = z
+  .string()
+  .refine((key): boolean => isItemKey(key), 'unknown or non-item hexobject key');
 
-const itemKeySchema = z.string().refine((key) => KNOWN_KEYS.has(key), 'unknown hexobject key');
-
-const stackCellSchema = z.object({
-  id: z.string().min(1),
-  key: itemKeySchema,
-  type: z.nativeEnum(EHexobjectGroup),
-  stackKey: z.string().optional(),
-  amount: z.number().int().positive(),
-  token: z.undefined().optional(),
-  delveMapId: z.string().min(1).optional(),
-});
+const stackCellSchema = z
+  .object({
+    id: z.string().min(1),
+    key: itemKeySchema,
+    type: z.nativeEnum(EHexobjectGroup),
+    stackKey: z.string().optional(),
+    amount: z.number().int().positive(),
+    token: z.undefined().optional(),
+    delveMapId: z.string().min(1).optional(),
+  })
+  .refine(({ key, stackKey }) => stackKey === undefined || stackKey === key, {
+    path: ['stackKey'],
+    message: 'stack key differs from the cell key',
+  });
 
 const tokenCellSchema = z
   .strictObject({
@@ -108,7 +114,7 @@ export function mintItem(
     id: nextItemId(state),
     key,
     type: getPrototype(key).groupType,
-    ...(stackable ? { stackKey: getMeta(key)?.traits?.stackKey ?? key } : {}),
+    ...(stackable ? { stackKey: key } : {}),
     amount,
   };
   state.idSeq += 1;

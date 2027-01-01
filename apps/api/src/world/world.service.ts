@@ -15,7 +15,6 @@ import { walkWorld, type WalkContext } from '@hexoflat/engine/world/world-walk';
 import {
   AGGREGATE_KINDS,
   WORLD_COMMAND_SCHEMAS,
-  actWorld,
   answerEffortStep,
   installQuestEntrances,
   clientWorldSnapshotSchema,
@@ -33,7 +32,6 @@ import {
   type Presence,
   type ProgressState,
   type ServerWorld,
-  type WorldClientHint,
   type TravelRun,
   type WorldEffect,
   type WorldOutcome,
@@ -48,7 +46,8 @@ import {
   enterDelveFixture,
   type WorldFinders,
 } from '@hexoflat/engine';
-import { interact } from '@hexoflat/engine/token-interaction/interact';
+import { actOnToken, interact } from '@hexoflat/engine/token-interaction/interact';
+import { isBoardInteraction } from '@hexoflat/engine/token-interaction/interaction-options';
 import { trackGameDay } from '@hexoflat/engine/game-day/game-day';
 import {
   CAMP_LOCATION,
@@ -76,7 +75,6 @@ import {
   type SquadEventProjection,
 } from '@hexoflat/engine/world/client-token-events';
 import { revealedTokensOf } from '@hexoflat/engine/world/client-projection';
-import type { DelveAccessConfig } from '@hexoflat/engine/delves/delve-access';
 import { presenceOn, requireArrival } from '@hexoflat/engine/world/board-arrival';
 import { heroCellOf, moveHero } from '@hexoflat/engine/world/hero-presence';
 import { withTokensLaidOut } from '@hexoflat/engine/world/token-layout';
@@ -276,20 +274,20 @@ function isCrossingCommand(command: WorldPlayerCommand): command is CrossingComm
   );
 }
 
-function everyDelveBlockedOn(locationKey: LocationKey): DelveAccessConfig {
-  return { [locationKey]: { blocked: true, blockedEntrances: [] } };
+function boardInteractionOf(command: WorldPlayerCommand) {
+  if (command.type !== 'WORLD_INTERACT' || !isBoardInteraction(command.payload)) return null;
+  return command.payload;
 }
 
 function crossingOutcome(run: TravelRun, command: CrossingCommand): TravelOutcome {
   switch (command.type) {
     case 'WORLD_TRAVEL':
-      return travelWorld(
-        { ...run, delveAccess: everyDelveBlockedOn(run.world.locationKey) },
-        command.payload.via,
-      );
-    case 'WORLD_INTERACT':
-      if (command.payload.action !== EHexActionType.ENTER) throw new Error('INVALID_CROSSING');
-      return interact(run, command.payload);
+      return travelWorld(run);
+    case 'WORLD_INTERACT': {
+      const { payload } = command;
+      if (payload.action !== EHexActionType.ENTER) throw new Error('INVALID_CROSSING');
+      return interact(run, { ...payload, action: payload.action });
+    }
     default:
       return assertNever(command);
   }
@@ -299,10 +297,6 @@ function worldActionOutcome(run: WorldRun, command: WorldPlayerCommand) {
   switch (command.type) {
     case 'REQUEST_EFFORT_STEP':
       return requestEffortStep(run, command.payload.target);
-    case 'WORLD_ACTION': {
-      const { heroId, coordinates, actionType, toolKey } = command.payload;
-      return actWorld(run, { heroId, coordinates, actionType, toolKey, now: run.now });
-    }
     default:
       throw new Error(`Command ${command.type} does not run as a world action`);
   }
@@ -321,7 +315,9 @@ function remoteMapIdFor(
         : heroPortal?.camp.mapId;
     }
     case 'WORLD_INTERACT':
-      return index.surface[homeOf(journeyOf(progress)).board];
+      return command.payload.action === EHexActionType.USE
+        ? index.surface[homeOf(journeyOf(progress)).board]
+        : undefined;
     default:
       return undefined;
   }
@@ -351,6 +347,7 @@ function worldOutcomeOf(
   movement: ReturnType<typeof movementOf>,
   before: ProgressState,
 ): WorldOutcome {
+  const boardInteraction = boardInteractionOf(command);
   switch (movement.kind) {
     case 'walk':
     case 'preWalkRefusal':
@@ -367,6 +364,8 @@ function worldOutcomeOf(
           openHeroPortal({ ...run, ...finders }, command.payload),
           run.now,
         );
+      if (boardInteraction)
+        return trackWorldProgress(before, actOnToken(run, boardInteraction), run.now);
       return trackWorldProgress(before, worldActionOutcome(run, command), run.now);
     default:
       return assertNever(movement);
@@ -856,10 +855,6 @@ export class WorldService {
       inventory: inventory.state,
       heroId,
       now,
-      client:
-        command.type === 'WORLD_ACTION'
-          ? (command.payload.client as WorldClientHint | undefined)
-          : undefined,
     };
     const loadInput = { expeditionId, heroId, index, presence };
     let finders = isCrossingCommand(command)
@@ -880,7 +875,7 @@ export class WorldService {
         progress: walked.progress,
         inventory: walked.inventory,
       };
-      crossed = trackWorldProgress(walked.progress, travelWorld(crossing, { kind: 'exit' }), now);
+      crossed = trackWorldProgress(walked.progress, travelWorld(crossing), now);
     }
     const travelled =
       crossed?.ok && walked
@@ -1065,7 +1060,7 @@ export class WorldService {
       engagement: projectEngagementForClient(outcome.world.engagement),
       hero,
       current: outcome,
-      ...(boards.length > 1 || command.type === 'WORLD_EXPIRE_PORTAL'
+      ...(boards.length > 1 || command.type === 'WORLD_EXPIRE_PORTAL' || boardInteractionOf(command)
         ? {
             touched: boards.map((other) => ({
               locationKey: other.locationKey,

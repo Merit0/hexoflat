@@ -134,27 +134,24 @@ describe('FOG_REVEALED on a static board', () => {
     teleportHero(world, {
       ...world.map.cells.find((tile) => tile.mapConnector === 'N')!.coordinates,
     });
-    const outcome = travelWorld(
-      {
-        ...runOf(world),
-        loadStored: () => null,
-        loadById: () => null,
-        create: (key: LocationKey) => {
-          const fresh = createServerWorldWithoutHero(
-            key,
-            `fresh-${key}`,
-            'seed',
-            HERO,
-            NO_GEAR,
-            testGame(),
-          );
-          hideBoard(fresh.map);
-          return fresh;
-        },
-        game: testGame(),
+    const outcome = travelWorld({
+      ...runOf(world),
+      loadStored: () => null,
+      loadById: () => null,
+      create: (key: LocationKey) => {
+        const fresh = createServerWorldWithoutHero(
+          key,
+          `fresh-${key}`,
+          'seed',
+          HERO,
+          NO_GEAR,
+          testGame(),
+        );
+        hideBoard(fresh.map);
+        return fresh;
       },
-      { kind: 'exit' },
-    );
+      game: testGame(),
+    });
     if (!outcome.ok) throw new Error(outcome.code);
     const [event] = fogEvents(outcome.events);
     expect(event.payload).toMatchObject({ mapId: 'fresh-silesia-north', reason: 'arrival' });

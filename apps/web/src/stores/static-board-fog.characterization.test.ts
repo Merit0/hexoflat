@@ -56,12 +56,12 @@ describe('REQ-GEN-FOG-08 static board fog', () => {
     const world = startInSilesia();
 
     expect(world.snapshot!.cells).toEqual(fakeBoardSnapshot('silesia').cells);
-    expect(revealedDigest(world.snapshot!)).toBe('58:dcd2daf0934f');
+    expect(revealedDigest(world.snapshot!)).toBe('7:b313bb274160');
   });
 
   it.each([
-    [0, '61:7979f2d014d4'],
-    [2, '81:af84cb7298db'],
+    [0, '10:1d2abc8931ba'],
+    [2, '33:6523be639d0f'],
   ])(
     'REQ-GEN-FOG-08 applies server fog immediately after a step with sight bonus %i',
     async (bonus, digest) => {

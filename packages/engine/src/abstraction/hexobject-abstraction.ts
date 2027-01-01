@@ -25,49 +25,54 @@ export interface ITraitable<TTraits> {
 export interface ILootTraits {
   stackable?: boolean;
   maxStack?: number;
-  stackKey: THexobjectKey;
+  stackKey?: THexobjectKey;
   weightKG: number;
 }
 
-export interface IResourceTraits {
-  cuttable?: boolean;
-  mineable?: boolean;
-  pickable?: boolean;
+export const TOKEN_FACES = ['FRONT', 'BACK'] as const;
+export type TokenFace = (typeof TOKEN_FACES)[number];
+
+export interface IBackState {
+  construction: Partial<
+    Pick<
+      IConstruction,
+      'integrity' | 'delveProfileId' | 'transitionBoard' | 'transitionCrossesDimension'
+    >
+  >;
 }
 
-interface IDurable {
-  durability: number;
-  durabilityMax: number;
+export type TBackOutcome =
+  { readonly type: 'TOKEN'; readonly hexobjectKey: THexobjectKey } | { readonly type: 'EMPTY' };
+
+export interface IBackLifecycle {
+  readonly consumeOn: 'SUCCESSFUL_RETURN';
+}
+
+export interface ITwoSidedState {
+  activeFace: TokenFace;
+  outcome?: TBackOutcome;
+  lifecycle?: IBackLifecycle;
+  back?: IBackState;
 }
 
 export interface IBaseHexobject {
   id: string;
   hexobjectKey: THexobjectKey;
   groupType: THexobjectGroup;
-  isInteractable: boolean;
   spritePath?: string;
   description?: string;
   collision: THexCollision;
   alwaysVisible?: boolean;
   concealed?: true;
+  twoSided?: ITwoSidedState;
   tileBackground?: string;
   quantity?: number;
   container?: ContainerState;
   token?: ItemToken;
 }
 
-export interface IResource extends ITraitable<IResourceTraits> {
-  isAvailable: boolean;
-  regrowMs?: number | null;
-  regrowAt?: number | null;
-  amount?: number;
-  maxAmount: number;
-  requiredToolKey?: THexobjectKey | null;
-  traits: IResourceTraits;
-}
-
 export interface ILoot extends ITraitable<ILootTraits> {
-  name: string;
+  name?: string;
   amount?: number;
   tokenType?: IItemTokenType;
   traits: ILootTraits;
@@ -94,7 +99,7 @@ export interface ICreature {
   attempts?: number;
 }
 
-export interface ITool extends IDurable {
+export interface ITool {
   attackMultiplier?: number;
   defense?: number;
   tokenType?: IItemTokenType;
@@ -128,7 +133,9 @@ export interface IWeapon {
   radius?: number;
 }
 
-export interface IEquipment extends IDurable {
+export interface IEquipment {
+  durability: number;
+  durabilityMax: number;
   defense?: number;
   shields?: number;
   hearts?: number;
@@ -143,7 +150,7 @@ export interface IEquipment extends IDurable {
 }
 
 export type THexobjectPrototype =
-  | (Omit<IBaseHexobject, 'id'> & { groupType: EHexobjectGroup.RESOURCE; resource: IResource })
+  | (Omit<IBaseHexobject, 'id'> & { groupType: EHexobjectGroup.RESOURCE })
   | (Omit<IBaseHexobject, 'id'> & { groupType: EHexobjectGroup.LOOT; loot: ILoot })
   | (Omit<IBaseHexobject, 'id'> & { groupType: EHexobjectGroup.CREATURE; creature: ICreature })
   | (Omit<IBaseHexobject, 'id'> & { groupType: EHexobjectGroup.HERO })
@@ -159,7 +166,7 @@ export type THexobjectPrototype =
     });
 
 export type THexobject =
-  | (IBaseHexobject & { groupType: EHexobjectGroup.RESOURCE; resource: IResource })
+  | (IBaseHexobject & { groupType: EHexobjectGroup.RESOURCE })
   | (IBaseHexobject & { groupType: EHexobjectGroup.LOOT; loot: ILoot })
   | (IBaseHexobject & { groupType: EHexobjectGroup.CREATURE; creature: ICreature })
   | (IBaseHexobject & { groupType: EHexobjectGroup.HERO })
@@ -190,7 +197,7 @@ export enum ETokenType {
 
 export interface IItemTokenType {
   kind: ETokenType;
-  boss: boolean;
+  boss?: boolean;
 }
 
 export enum EChestType {

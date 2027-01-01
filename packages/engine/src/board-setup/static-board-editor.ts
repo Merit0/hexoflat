@@ -10,6 +10,7 @@ import {
   WALL_SYMBOL,
   WATER_SYMBOL,
 } from '../boards/board-symbols';
+import { terrainFromSymbol } from '../boards/terrain';
 import { coordinateKey } from '../utils/hex-utils';
 
 const LETTER_ALPHABET = [
@@ -19,6 +20,7 @@ const LETTER_ALPHABET = [
 
 function legendEntriesEqual(a: LegendEntry, b: LegendEntry): boolean {
   if (a.hexobjectKey !== b.hexobjectKey || a.replacement !== b.replacement) return false;
+  if ((a.instances ?? 1) !== (b.instances ?? 1)) return false;
   return JSON.stringify(a.overrides ?? {}) === JSON.stringify(b.overrides ?? {});
 }
 
@@ -28,7 +30,7 @@ export function findOrAllocateLegendLetter(
   elsewhere: ReadonlyMap<string, string> = new Map(),
 ): string {
   for (const [letter, existing] of Object.entries(legend)) {
-    if (legendEntriesEqual(existing, entry)) return letter;
+    if (terrainFromSymbol(letter) === null && legendEntriesEqual(existing, entry)) return letter;
   }
 
   const used = new Set(Object.keys(legend));
@@ -131,7 +133,7 @@ export function listBoardObjects(drawing: StaticBoardDrawing): BoardObjectSummar
         count: 0,
         cellKeys: [],
       };
-      summary.count += 1;
+      summary.count += entry.instances ?? 1;
       summary.cellKeys.push(coordinateKey({ columnIndex, rowIndex }));
       byKey.set(hexobjectKey, summary);
     });
@@ -151,7 +153,9 @@ export function removeAllOfKind(
   );
   const rows = parseBoardRows(drawing.rows).map((cells, rowIndex) =>
     formatBoardRow(
-      cells.map((symbol) => (doomed.has(symbol) ? GROUND_SYMBOL : symbol)),
+      cells.map((symbol) =>
+        doomed.has(symbol) && terrainFromSymbol(symbol) === null ? GROUND_SYMBOL : symbol,
+      ),
       rowIndex,
     ),
   );

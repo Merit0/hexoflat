@@ -129,9 +129,18 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
     await placeHeroIn(world, player.userId, player.heroId, location);
   }
 
+  async function enterAt(player: Player, coordinates: Hex) {
+    const { map } = (await heldWorld(player))!;
+    return send(player, 'WORLD_INTERACT', {
+      toolId: `${player.heroId}:hand:weapon`,
+      targetId: tokenIdOn(map, { coordinates }),
+      action: 'ENTER',
+    });
+  }
+
   async function enterThrough(player: Player, gate: Gate) {
     await standBeside(player, gate);
-    return send(player, 'WORLD_TRAVEL', { via: { kind: 'gate', coordinates: gate.hex } });
+    return enterAt(player, gate.hex);
   }
 
   async function leave(player: Player) {
@@ -139,7 +148,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
     const exit = held.map.cells.find(
       (tile) => tokenOn(held.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CAVE_EXIT,
     )!;
-    return send(player, 'WORLD_TRAVEL', { via: { kind: 'gate', coordinates: exit.coordinates } });
+    return enterAt(player, exit.coordinates);
   }
 
   async function indexOf({ expeditionId }: Player) {
@@ -360,7 +369,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       )
         await giveDelveKeys(player, held.map.id);
       await storeHeroOn(kit.db, player, held);
-      const passed = await send(player, 'WORLD_TRAVEL', { via: { kind: 'gate', coordinates } });
+      const passed = await enterAt(player, coordinates);
       expect(passed.result).toBe('applied');
       return passed;
     }
@@ -440,7 +449,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       const held = (await heldWorld(player))!;
       const coordinates = standBesideObject(held, DESCENT);
       await storeHeroOn(kit.db, player, held);
-      const refused = await send(player, 'WORLD_TRAVEL', { via: { kind: 'gate', coordinates } });
+      const refused = await enterAt(player, coordinates);
       expect(refused.result).toBe('rejected');
       expect((await indexOf(player)).delves).toEqual({ [SOUTH]: [mapId] });
     });

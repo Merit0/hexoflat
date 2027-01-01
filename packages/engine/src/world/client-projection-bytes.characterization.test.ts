@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { emptyDelves, openDelve } from '../delves/delve-record';
 import { delveProfileOf } from '../content/delves';
 import { EHexActionType } from '../enums/hex-action-type';
-import { emptyInventoryState, mintItem } from '../inventory/inventory-state';
 import { NO_GEAR } from './hero-sight-test-setup';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import type { LocationKey } from '../registry/location-key';
+import { startSquadAction } from '../squads/apply-squad';
 import { sha256Hex } from '../utils/hash/sha256';
 import { projectWorldForClient, type BoardView } from './client-projection';
 import { createDelveWorld } from './delve-world';
@@ -15,7 +15,7 @@ import { type ServerWorld } from './server-world';
 import { reloadedWorld } from './saved-board-test-setup';
 import { presenceOn } from './board-arrival';
 import type { TravelRun } from './travel-types';
-import { actWorld } from './world-commands';
+import { heroOf, stateOf } from './world-commands';
 import { testGame } from './game-boards-test-setup';
 
 const VIEWS: BoardView[] = ['PLAYER', 'DEV_WHOLE_BOARD'];
@@ -69,24 +69,18 @@ function runOn(board: Board): TravelRun {
 
 function engagedBytes(board: Board) {
   const run = runOn(board);
-  run.progress.knowledge.current = 50;
-  const inventory = emptyInventoryState(HERO);
-  inventory.equip.weapon = mintItem(inventory, HEXOBJECT_KEYS.SWORD, 1);
   const squadAt = place(run.world, HEXOBJECT_KEYS.SKELETON_PACK);
-  const attack = actWorld(
-    { ...run, inventory },
-    {
-      heroId: HERO,
-      coordinates: squadAt,
-      actionType: EHexActionType.ATTACK,
-      toolKey: HEXOBJECT_KEYS.HAND,
-      now: run.now,
-    },
-  );
-  if (!attack.ok) throw new Error(`refused: ${attack.code}`);
+  const state = stateOf(run, heroOf(run)!);
+  const attack = startSquadAction(state, run.world.map.tileAt(squadAt)!, {
+    heroId: HERO,
+    actionType: EHexActionType.ATTACK,
+    now: run.now,
+  });
+  if (!attack.ok) throw new Error(`refused: ${attack.reason}`);
+  const engagedWorld = { ...run.world, engagement: state.engagement ?? null };
   return {
-    engaged: bytesOf(attack.world),
-    reloaded: bytesOf(reloadedWorld(attack.world)),
+    engaged: bytesOf(engagedWorld),
+    reloaded: bytesOf(reloadedWorld(engagedWorld)),
   };
 }
 

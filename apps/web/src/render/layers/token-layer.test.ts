@@ -8,7 +8,11 @@ import { createTokenLayer, type TokenLayer } from './token-layer';
 
 vi.mock('@/render/texture-cache', async () => {
   const { Texture } = await import('pixi.js');
-  return { getTexture: vi.fn(() => Texture.EMPTY), onTextureReady: () => () => {} };
+  return {
+    getTexture: vi.fn(() => Texture.EMPTY),
+    onTextureReady: () => () => {},
+    textureSettled: () => Promise.resolve(),
+  };
 });
 
 const HERO = { columnIndex: 2, rowIndex: 2 };
@@ -94,6 +98,34 @@ describe('the token layer', () => {
 
     expect(drawn()).toEqual([treeRoot, heroRoot]);
     expect(treeRoot.position).toMatchObject(pixelsOf(tree.coordinates));
+  });
+
+  it('REQ-TS-029 a turned token is drawn as the kind it shows', () => {
+    const portal = '/hex-assets/hex-constructs/heaven/heaven-portal/heaven-portal.png';
+    layer.syncTokens([{ ...tree, face: 'FRONT' }]);
+    const front = drawn()[0];
+    expect(getTexture).not.toHaveBeenCalledWith(portal);
+
+    layer.syncTokens([{ ...tree, face: 'BACK', activeKind: 'heaven-portal' }]);
+
+    expect(getTexture).toHaveBeenCalledWith(portal);
+    expect(drawn()).toHaveLength(1);
+    expect(drawn()[0]).not.toBe(front);
+  });
+
+  it('REQ-TF-079 draws one node for each boulder of a stack and drops only the removed one', () => {
+    const boulders = ['', '#1', '#2', '#3', '#4'].map((slot) => ({
+      ...tree,
+      id: `silesia:5:1${slot}`,
+      kind: 'boulder',
+    }));
+    layer.syncTokens([hero, ...boulders]);
+    const nodes = [...drawn()];
+    expect(nodes).toHaveLength(6);
+
+    layer.syncTokens([hero, ...boulders.slice(0, 4)]);
+
+    expect(drawn()).toEqual(nodes.slice(0, 5));
   });
 
   it('removes a token that left the snapshot', () => {

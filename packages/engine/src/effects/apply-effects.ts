@@ -22,7 +22,7 @@ function applyTokenChange(map: HexMapModel, change: TokenChange): void {
       croupierOf(map).removeToken(map, change.tokenId);
       return;
     case 'state':
-      croupierOf(map).changeTokenState(map, change.token);
+      croupierOf(map).changeTokenState(map, change.tokenId, change.token);
       return;
     default:
       assertNever(change);

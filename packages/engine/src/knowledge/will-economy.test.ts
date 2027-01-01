@@ -1,13 +1,6 @@
-import { exploreCells } from '../world/exploration-test-setup';
 import { describe, expect, it } from 'vitest';
-import { applyCommand, type HexEngineState } from '../commands/apply-command';
-import { createContext } from '../commands/command-test-context';
 import { deserializeState, serializeState } from '../commands/snapshot';
-import type HexMapModel from '../map/models/hex-map-model';
-import type { HexTileModel } from '../map/models/hex-tile-model';
-import { HexObjectFactory } from '../factory/hex-object-factory';
-import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
-import { EHexActionType } from '../enums/hex-action-type';
+import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { ContentDefinitionSchema, CONTENT } from '../content';
 import { MapRegistry } from '../registry/world-map-registry';
 import { applyKnowledgeCommand } from './reducer';
@@ -16,8 +9,7 @@ import { grantWill } from './will';
 import { KNOWLEDGE_RULES, stepCost } from './math';
 import { willZoneCharges } from './will-zone';
 import type { KnowledgeContext } from './commands';
-import { fixtureTokenId } from '../world/token-ids-test-setup';
-import { testBoard, putTestToken, testGame } from '../world/game-boards-test-setup';
+import { testBoard, testGame } from '../world/game-boards-test-setup';
 
 const paid: KnowledgeContext = {
   locationKey: 'silesia',
@@ -27,48 +19,6 @@ const paid: KnowledgeContext = {
   moving: false,
   atBook: false,
 };
-
-function placeOn(map: HexMapModel, tile: HexTileModel, key: THexobjectKey): void {
-  putTestToken(map, tile, HexObjectFactory.create(fixtureTokenId(key, tile.coordinates), key));
-}
-
-function actionState(key: THexobjectKey, will: number, context: KnowledgeContext = paid) {
-  const map = testBoard({ id: 'will', width: 1, height: 1 });
-  const tile = map.cells[0];
-  placeOn(map, tile, key);
-  exploreCells(map, tile.coordinates);
-  const knowledge = createKnowledgeState('hero');
-  knowledge.current = will;
-  const state: HexEngineState = {
-    map,
-    heroes: {
-      hero: {
-        id: 'hero',
-        controlledBy: null,
-        coordinates: { ...tile.coordinates },
-        heroSteps: 0,
-      },
-    },
-    knowledge,
-    knowledgeContext: context,
-  };
-  const start = (actionType: EHexActionType) =>
-    applyCommand(
-      state,
-      {
-        type: 'START_HEX_ACTION',
-        payload: {
-          heroId: 'hero',
-          coordinates: tile.coordinates,
-          actionType,
-          toolKey: HEXOBJECT_KEYS.HAND,
-          now: 0,
-        },
-      },
-      createContext(),
-    ).events;
-  return { state, knowledge, start };
-}
 
 describe('Will economy', () => {
   it('starts a fresh hero full: the starting Will equals the capacity', () => {
@@ -117,46 +67,6 @@ describe('Will economy', () => {
 });
 
 describe('Will-priced actions', () => {
-  it('rejects a priced action with too little Will without changing anything', () => {
-    const { knowledge, start } = actionState(HEXOBJECT_KEYS.CAVE_ENTRANCE, 1);
-    const before = JSON.stringify(knowledge);
-    const events = start(EHexActionType.ENTER);
-    expect(events.map((e) => e.type)).toEqual(['WILL_REJECTED', 'HEX_ACTION_START_REJECTED']);
-    expect(events[0].payload).toMatchObject({ reason: 'INSUFFICIENT_WILL' });
-    expect(JSON.stringify(knowledge)).toBe(before);
-  });
-
-  it('charges the content price of entering the cave together with the action', () => {
-    const { knowledge, start } = actionState(HEXOBJECT_KEYS.CAVE_ENTRANCE, 2);
-    const events = start(EHexActionType.ENTER);
-    expect(events).toContainEqual({
-      type: 'WILL_SPENT',
-      payload: {
-        heroId: 'hero',
-        amount: 2,
-        reason: 'entry',
-        ref: 'ENTER:0:0',
-        balanceAfter: 0,
-      },
-    });
-    expect(events.some((e) => e.type === 'HEX_ACTION_STARTED')).toBe(true);
-    expect(knowledge.current).toBe(0);
-  });
-
-  it('does not charge leaving the cave', () => {
-    const exit = actionState(HEXOBJECT_KEYS.CAVE_EXIT, 0);
-    const exitEvents = exit.start(EHexActionType.ENTER);
-    expect(exitEvents.some((e) => e.type === 'HEX_ACTION_STARTED')).toBe(true);
-    expect(exitEvents.some((e) => e.type.startsWith('WILL_'))).toBe(false);
-  });
-
-  it('does not spend Will when the action itself is refused', () => {
-    const { knowledge, start } = actionState(HEXOBJECT_KEYS.CHEST, 5);
-    const events = start(EHexActionType.OPEN);
-    expect(events.map((e) => e.type)).toEqual(['HEX_ACTION_START_REJECTED']);
-    expect(knowledge.current).toBe(5);
-  });
-
   it('grants Will only through grantWill, capped by capacity', () => {
     const state = createKnowledgeState('hero');
     state.current = state.capacity - 3;

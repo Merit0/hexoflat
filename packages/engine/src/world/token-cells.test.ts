@@ -11,7 +11,7 @@ import { boardCellsWithTokens } from './token-commands';
 import { fixtureTokenId } from './token-ids-test-setup';
 
 const AT = { columnIndex: 2, rowIndex: 2 };
-const SOLID = HEXOBJECT_KEYS.ROCK;
+const SOLID = HEXOBJECT_KEYS.BOULDER;
 const LOOSE = HEXOBJECT_KEYS.DELVE_KEY;
 const STANDABLE = HEXOBJECT_KEYS.GRAVE;
 const GATE = HEXOBJECT_KEYS.HOMELAND_GATE;

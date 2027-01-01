@@ -31,3 +31,17 @@ describe('REQ-ID-02 no coordinate-and-key id fallback', () => {
     expect(found).toEqual([]);
   });
 });
+
+describe('REQ-TF-060 one owner of the drawn id', () => {
+  const OWNER = 'packages/engine/src/world/token-ids.ts';
+  const DRAWN_ID =
+    /\$\{[^}]*(?:[bB]oardId|\bmap\.id|[mM]apId)\}:\$\{(?:coordinateKey\(|[^}]*columnIndex)/;
+
+  it('REQ-TF-060 only token-ids.ts composes the id of a drawn token', () => {
+    const owners = ROOTS.flatMap((root) => sourceFiles(join(REPO, root)))
+      .filter((path) => DRAWN_ID.test(readFileSync(path, 'utf8')))
+      .map((path) => relative(REPO, path));
+
+    expect(owners).toEqual([OWNER]);
+  });
+});

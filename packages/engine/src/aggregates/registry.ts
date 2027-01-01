@@ -49,7 +49,7 @@ export interface IAggregateDefinition<TState> {
 
 const inventoryDefinition: IAggregateDefinition<InventoryState> = {
   kind: 'inventory',
-  schemaVersion: 7,
+  schemaVersion: 8,
   schema: inventoryStateSchema as unknown as z.ZodType<InventoryState>,
   createInitial: ({ heroId }) => emptyInventoryState(heroId),
   project: (state) => state,
@@ -57,7 +57,7 @@ const inventoryDefinition: IAggregateDefinition<InventoryState> = {
 
 const progressDefinition: IAggregateDefinition<ProgressState> = {
   kind: 'progress',
-  schemaVersion: 21,
+  schemaVersion: 23,
   schema: progressStateSchema,
   createInitial: ({ heroId }) => emptyProgressState(heroId),
   project: projectProgress,

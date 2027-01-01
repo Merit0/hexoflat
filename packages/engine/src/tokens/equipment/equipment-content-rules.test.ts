@@ -160,9 +160,11 @@ describe('AG3 F1: combat attributes stay off tools', () => {
   });
 
   it('refuses an attribute that both requires and excludes a tool', () => {
-    expect(failuresWith(withAttribute('yield', { excludes: { tool: true } })).join('\n')).toMatch(
-      /cannot both require and exclude a tool/,
-    );
+    expect(
+      failuresWith(
+        withAttribute('will', { requires: { tool: true }, excludes: { tool: true } }),
+      ).join('\n'),
+    ).toMatch(/cannot both require and exclude a tool/);
   });
 
   it('refuses a tool exclusion when its groups hold only tools', () => {

@@ -67,8 +67,11 @@ describe.skipIf(!inject('dbAvailable'))('the owner map of a stored board (real P
     };
   }
 
-  const travel = async (player: Player, via: object) =>
-    world.execute(player.userId, await commandOf(player, 'WORLD_TRAVEL', { via }));
+  const travel = async (player: Player) =>
+    world.execute(
+      player.userId,
+      await commandOf(player, 'WORLD_TRAVEL', { via: { kind: 'exit' } }),
+    );
 
   const rowsOf = ({ expeditionId }: Player) =>
     kit.db
@@ -169,11 +172,11 @@ describe.skipIf(!inject('dbAvailable'))('the owner map of a stored board (real P
     const exit = held.map.cells.find(({ mapConnector }) => mapConnector === 'E')!;
     await storeHeroOn(kit.db, player, held, exit.coordinates);
 
-    const there = await travel(player, { kind: 'exit' });
+    const there = await travel(player);
     const east = await readStoredWorld(kit.db, expeditionId, there.hero!.mapId);
     const wayBack = east.map.cells.find(({ mapConnector }) => mapConnector === 'W')!;
     await storeHeroOn(kit.db, player, east, wayBack.coordinates);
-    const back = await travel(player, { kind: 'exit' });
+    const back = await travel(player);
 
     expect(there).toMatchObject({ result: 'applied', hero: { locationKey: 'silesia-east' } });
     expect(back).toMatchObject({ result: 'applied', hero: { mapId: boardId } });
@@ -188,7 +191,7 @@ describe.skipIf(!inject('dbAvailable'))('the owner map of a stored board (real P
     const held = await readStoredWorld(kit.db, expeditionId, boardId);
     const exit = held.map.cells.find(({ mapConnector }) => mapConnector === 'E')!;
     await storeHeroOn(kit.db, player, held, exit.coordinates);
-    const there = await travel(player, { kind: 'exit' });
+    const there = await travel(player);
     const east = await readStoredWorld(kit.db, expeditionId, there.hero!.mapId);
     const wayBack = east.map.cells.find(({ mapConnector }) => mapConnector === 'W')!;
     await storeHeroOn(kit.db, player, east, wayBack.coordinates);
@@ -196,7 +199,7 @@ describe.skipIf(!inject('dbAvailable'))('the owner map of a stored board (real P
     const documents = await rowsOf(player);
     const { progress } = (await kit.service.snapshot(userId, heroId)).aggregates;
 
-    const crossing = travel(player, { kind: 'exit' });
+    const crossing = travel(player);
 
     await expect(crossing).rejects.toMatchObject({ code });
     expect(await rowsOf(player)).toEqual(documents);
@@ -211,7 +214,14 @@ describe.skipIf(!inject('dbAvailable'))('the owner map of a stored board (real P
     const at = await groundBeside(player, cave.boardId, servedHeroCell(cave)!);
     using loading = withGates([{ mapId: cave.boardId, at, key: HEXOBJECT_KEYS.CAVE_EXIT }]);
 
-    const left = await travel(player, { kind: 'gate', coordinates: at });
+    const left = await world.execute(
+      player.userId,
+      await commandOf(player, 'WORLD_INTERACT', {
+        toolId: `${player.heroId}:hand:weapon`,
+        targetId: fixtureTokenId(HEXOBJECT_KEYS.CAVE_EXIT, at),
+        action: 'ENTER',
+      }),
+    );
 
     expect(loading).toHaveBeenCalled();
     expect(cave.locationKey).toBe('cave');

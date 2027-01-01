@@ -63,7 +63,7 @@ export abstract class TokenRegistry {
     return this.tokens.size;
   }
 
-  get(id: string): THexobject | null {
+  get(id: string): Readonly<THexobject> | null {
     return this.tokens.get(id) ?? null;
   }
 
@@ -75,12 +75,12 @@ export abstract class TokenRegistry {
     return this.placement.placeOf(id);
   }
 
-  stackAt(board: HexMapModel, at: IHexCoordinates): readonly THexobject[] {
+  stackAt(board: HexMapModel, at: IHexCoordinates): readonly Readonly<THexobject>[] {
     if (registriesOfBoards.get(board) !== this) throw new BoardNotLoadedError();
     return this.placement.stackAt(board, at).map((id) => this.tokens.get(id)!);
   }
 
-  stacksOn(board: HexMapModel): ReadonlyMap<string, readonly THexobject[]> {
+  stacksOn(board: HexMapModel): ReadonlyMap<string, readonly Readonly<THexobject>[]> {
     return new Map(
       [...this.placement.stacksOn(board)].map(([at, ids]) => [
         at,

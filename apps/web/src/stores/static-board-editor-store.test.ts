@@ -162,12 +162,12 @@ describe('static-board-editor-store', () => {
     it('removeAllOfKind clears a whole kind and cancelEditing resets series state', () => {
       const store = useStaticBoardEditorStore();
       store.startEditing('silesia');
-      expect(store.boardObjects.some((item) => item.hexobjectKey === HEXOBJECT_KEYS.ROCK)).toBe(
+      expect(store.boardObjects.some((item) => item.hexobjectKey === HEXOBJECT_KEYS.BOULDER)).toBe(
         true,
       );
 
-      store.removeAllOfKind(HEXOBJECT_KEYS.ROCK);
-      expect(store.boardObjects.some((item) => item.hexobjectKey === HEXOBJECT_KEYS.ROCK)).toBe(
+      store.removeAllOfKind(HEXOBJECT_KEYS.BOULDER);
+      expect(store.boardObjects.some((item) => item.hexobjectKey === HEXOBJECT_KEYS.BOULDER)).toBe(
         false,
       );
 

@@ -1,6 +1,7 @@
 import { BoardDocumentError } from '../boards/board-document';
 import type HexMapModel from '../map/models/hex-map-model';
 import { coordinateKey, parseCoordinateKey } from '../utils/hex-utils';
+import type { DrawnTokenChange } from './drawn-token-changes';
 import { explorerOf } from './game-boards';
 import type { SavedStack } from './restore-placement';
 
@@ -8,6 +9,7 @@ export interface SavedBoard {
   readonly document: unknown;
   readonly stacks: readonly SavedStack[];
   readonly explored: readonly string[];
+  readonly drawnChanges: readonly DrawnTokenChange[];
 }
 
 export function refuseMissingCell(reason: string): never {

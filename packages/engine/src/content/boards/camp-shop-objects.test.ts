@@ -1,11 +1,15 @@
 import { inTestGame } from '../../world/game-boards-test-setup';
 import { exploreBoard } from '../../world/exploration-test-setup';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { getMeta } from '../content-accessors';
 import { contentKey } from '../content-keys';
 import { EHexobjectGroup } from '../../abstraction/hexobject-abstraction';
 import { drawnBoard } from '../../board-setup/drawn-board-test-setup';
 import { EHexActionType } from '../../enums/hex-action-type';
-import { resolveActions } from '../../game-resolvers/interactions-resolver';
+import {
+  getToolCapabilities,
+  type ToolCapabilities,
+} from '../../game-resolvers/interactions-resolver';
 import { cellIndexOf } from '../../boards/board-queries';
 import { stepNeighbours, canEnter, HERO_STEP } from '../../world/cell-entry';
 import { CAMP_BOOK_HEX } from '../../knowledge/camp-book';
@@ -41,6 +45,10 @@ function tileOf(key: THexobjectKey) {
   if (!tile || !hexobject) throw new Error(`the camp drawing has no ${key}`);
   return { map, tile, hexobject };
 }
+
+const actionsOf = (key: THexobjectKey) => Object.keys(getMeta(key).actions ?? {});
+const toolsWith = (capability: keyof ToolCapabilities) =>
+  HERO_TOOLS.filter((tool) => getToolCapabilities(tool)[capability]);
 
 describe('camp drawing: trader stall and Training Grounds', () => {
   it.skip('puts the stall on r09 c10 and Training Grounds on r05 c10 @needs-tokens:drawn', () => {
@@ -108,12 +116,8 @@ describe.skip('trader stall @needs-tokens:drawn', () => {
   });
 
   it('offers OPEN to the hand only, for free @needs-tokens:drawn', () => {
-    expect(resolveActions(HEXOBJECT_KEYS.HAND, hexobject).map((a) => a.actioType)).toEqual([
-      EHexActionType.OPEN,
-    ]);
-    for (const tool of HERO_TOOLS.filter((key) => key !== HEXOBJECT_KEYS.HAND)) {
-      expect(resolveActions(tool, hexobject)).toEqual([]);
-    }
+    expect(actionsOf(STALL)).toEqual([EHexActionType.OPEN]);
+    expect(toolsWith('canOpen')).toEqual([HEXOBJECT_KEYS.HAND]);
     expect(CAMPING_BOARD.legend.S.hexobjectKey).toBe(STALL);
   });
 
@@ -131,9 +135,8 @@ describe.skip('Training Grounds @needs-tokens:drawn', () => {
     ({ map, tile, hexobject } = tileOf(GROUNDS));
   });
 
-  it('is solid, interactable and not marked locked @needs-tokens:drawn', () => {
+  it('is solid and not marked locked @needs-tokens:drawn', () => {
     expect(canEnter(tile, HERO_STEP, boardCellsWithTokens(map))).toBe(false);
-    expect(hexobject.isInteractable).toBe(true);
     expect(
       hexobject.groupType === EHexobjectGroup.CONSTRUCTION && hexobject.construction.isLocked,
     ).toBe(false);
@@ -143,11 +146,7 @@ describe.skip('Training Grounds @needs-tokens:drawn', () => {
   });
 
   it('offers ENTER to the hand only @needs-tokens:drawn', () => {
-    expect(resolveActions(HEXOBJECT_KEYS.HAND, hexobject).map((a) => a.actioType)).toEqual([
-      EHexActionType.ENTER,
-    ]);
-    for (const tool of HERO_TOOLS.filter((key) => key !== HEXOBJECT_KEYS.HAND)) {
-      expect(resolveActions(tool, hexobject)).toEqual([]);
-    }
+    expect(actionsOf(GROUNDS)).toEqual([EHexActionType.ENTER]);
+    expect(toolsWith('canEnter')).toEqual([HEXOBJECT_KEYS.HAND]);
   });
 });

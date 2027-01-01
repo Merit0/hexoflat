@@ -30,13 +30,30 @@ export const actionDestinationSchema = z.discriminatedUnion('type', [
 
 export type ActionDestination = z.infer<typeof actionDestinationSchema>;
 
+const MAX_WILL_COST = 5;
+const MAX_WILL_COST_OF: Readonly<Record<string, number>> = { [EHexActionType.USE]: 10 };
+
 const actionConfigSchema = z.object({
   label: z.string(),
   durationMs: z.number().optional(),
   requiredTool: hexobjectKeySchema.optional(),
-  durabilityCostPct: z.number().optional(),
-  willCost: z.number().int().min(0).max(5).optional(),
+  willCost: z.number().int().min(0).optional(),
   destination: actionDestinationSchema.optional(),
+});
+
+const actionsSchema = z.record(z.string(), actionConfigSchema).superRefine((actions, context) => {
+  for (const [action, { willCost = 0 }] of Object.entries(actions)) {
+    const maximum = MAX_WILL_COST_OF[action] ?? MAX_WILL_COST;
+    if (willCost <= maximum) continue;
+    context.addIssue({
+      code: 'too_big',
+      origin: 'number',
+      maximum,
+      inclusive: true,
+      input: willCost,
+      path: [action, 'willCost'],
+    });
+  }
 });
 
 const enterSchema = z.discriminatedUnion('type', [
@@ -82,15 +99,62 @@ const tokenPlacementSchema = z.strictObject({
   avoidExit: z.boolean().optional(),
 });
 
+const tokenStackSchema = z.strictObject({ max: z.number().int().positive() });
+
+const tokenBackSchema = z.strictObject({
+  type: z.literal('TOKEN'),
+  hexobjectKey: hexobjectKeySchema,
+});
+
+const twoSidedSchema = z.strictObject({
+  back: z.discriminatedUnion('type', [
+    tokenBackSchema,
+    z.strictObject({ type: z.literal('POOL'), poolId: z.string().min(1) }),
+  ]),
+});
+
+export const backOutcomeSchema = z.discriminatedUnion('type', [
+  tokenBackSchema,
+  z.strictObject({ type: z.literal('EMPTY') }),
+]);
+
+const outcomeInitialStateSchema = z.strictObject({
+  construction: z.strictObject({ delveProfileId: z.string().min(1) }),
+});
+
+export const backLifecycleSchema = z.strictObject({ consumeOn: z.literal('SUCCESSFUL_RETURN') });
+
+const poolOutcomeSchema = z.discriminatedUnion('type', [
+  tokenBackSchema.extend({
+    initialState: outcomeInitialStateSchema.optional(),
+    lifecycle: backLifecycleSchema.optional(),
+  }),
+  z.strictObject({ type: z.literal('EMPTY') }),
+]);
+export type TPoolOutcome = z.infer<typeof poolOutcomeSchema>;
+
+export const MAX_POOL_WEIGHT = 2 ** 32;
+
+export const backPoolSchema = z.strictObject({
+  entries: z
+    .array(z.strictObject({ weight: z.number().int().positive(), outcome: poolOutcomeSchema }))
+    .min(1)
+    .refine((entries) => entries.reduce((sum, { weight }) => sum + weight, 0) <= MAX_POOL_WEIGHT, {
+      message: 'POOL_WEIGHT_TOO_LARGE',
+    }),
+});
+export type TBackPool = z.infer<typeof backPoolSchema>;
+
 const baseContentFields = {
   hexobjectKey: hexobjectKeySchema,
   dimension: dimensionSchema,
   sharedWith: sharedWithSchema.optional(),
   tags: z.array(objectTagSchema).optional(),
-  isInteractable: z.boolean(),
   collision: z.enum(EHexCollision),
   actorStands: z.boolean().optional(),
   placement: tokenPlacementSchema.optional(),
+  stack: tokenStackSchema.optional(),
+  twoSided: twoSidedSchema.optional(),
   spritePath: z.string().optional(),
   remainsSpritePath: z.string().optional(),
   alwaysVisible: z.boolean().optional(),
@@ -99,44 +163,36 @@ const baseContentFields = {
 
   title: z.string(),
   subtitle: z.string().optional(),
-  actions: z.record(z.string(), actionConfigSchema).optional(),
-  yields: z.record(z.string(), z.number()).optional(),
+  actions: actionsSchema.optional(),
   enter: enterSchema.optional(),
   heal: healSchema.optional(),
   coinPrice: z.number().int().positive().optional(),
   battle: battleCapabilitiesSchema.optional(),
 };
 
-const resourceSchema = z.object({
-  isAvailable: z.boolean(),
-  regrowMs: z.number().nullable().optional(),
-  regrowAt: z.number().nullable().optional(),
-  amount: z.number().optional(),
-  maxAmount: z.number(),
-  requiredToolKey: hexobjectKeySchema.nullable().optional(),
-  traits: z.object({
-    cuttable: z.boolean().optional(),
-    mineable: z.boolean().optional(),
-    pickable: z.boolean().optional(),
-  }),
-});
-
 const itemTokenTypeSchema = z.object({
   kind: z.enum(ETokenType),
-  boss: z.boolean().default(false),
+  boss: z.boolean().optional(),
 });
 
-const lootSchema = z.object({
-  name: z.string(),
-  amount: z.number().optional(),
+const weightSchema = z.number().nonnegative();
+
+export const lootSchema = z.object({
+  name: z.string().optional(),
+  amount: z.number().int().positive().optional(),
   tokenType: itemTokenTypeSchema.optional(),
   usePrice: z.number().int().positive().optional(),
-  traits: z.object({
-    stackable: z.boolean().optional(),
-    maxStack: z.number().optional(),
-    stackKey: hexobjectKeySchema,
-    weightKG: z.number(),
-  }),
+  traits: z
+    .object({
+      stackable: z.boolean().optional(),
+      maxStack: z.number().int().positive().optional(),
+      stackKey: hexobjectKeySchema.optional(),
+      weightKG: weightSchema,
+    })
+    .refine(({ stackable, maxStack }) => stackable || maxStack === undefined, {
+      path: ['maxStack'],
+      message: 'MAX_STACK_WITHOUT_STACKABLE',
+    }),
 });
 
 export const squadSchema = z.object({
@@ -147,7 +203,7 @@ export const squadSchema = z.object({
   tableRule: z.string(),
 });
 
-const creatureSchema = z.object({
+export const creatureSchema = z.object({
   name: z.string(),
   hp: z.number(),
   hpMax: z.number(),
@@ -157,9 +213,7 @@ const creatureSchema = z.object({
   squad: squadSchema.optional(),
 });
 
-const toolSchema = z.object({
-  durability: z.number(),
-  durabilityMax: z.number(),
+export const toolSchema = z.object({
   attackMultiplier: z.number().optional(),
   defense: z.number().optional(),
   tokenType: itemTokenTypeSchema.optional(),
@@ -172,10 +226,10 @@ const toolSchema = z.object({
     canBlock: z.boolean().optional(),
     canScout: z.boolean().optional(),
   }),
-  traits: z.object({ weightKG: z.number() }),
+  traits: z.object({ weightKG: weightSchema }),
 });
 
-const constructionSchema = z.object({
+export const constructionSchema = z.object({
   integrity: z.number(),
   isLocked: z.boolean().optional(),
   chestType: z.enum(EChestType).optional(),
@@ -187,7 +241,7 @@ const weaponSchema = z.object({
   radius: z.number().int().min(1).optional(),
 });
 
-const equipmentSchema = z.object({
+export const equipmentSchema = z.object({
   durability: z.number(),
   durabilityMax: z.number(),
   defense: z.number().optional(),
@@ -199,20 +253,31 @@ const equipmentSchema = z.object({
       canBlock: z.boolean().optional(),
     })
     .optional(),
-  traits: z.object({ weightKG: z.number().optional() }).optional(),
+  traits: z.object({ weightKG: weightSchema.optional() }).optional(),
 });
 
 const ResourceContentSchema = z.object({
   ...baseContentFields,
   groupType: z.literal(EHexobjectGroup.RESOURCE),
-  resource: resourceSchema,
 });
 
-const LootContentSchema = z.object({
-  ...baseContentFields,
-  groupType: z.literal(EHexobjectGroup.LOOT),
-  loot: lootSchema,
-});
+const LootContentSchema = z
+  .object({
+    ...baseContentFields,
+    groupType: z.literal(EHexobjectGroup.LOOT),
+    loot: lootSchema,
+  })
+  .refine(({ hexobjectKey, loot }) => (loot.traits.stackKey ?? hexobjectKey) === hexobjectKey, {
+    path: ['loot', 'traits', 'stackKey'],
+    message: 'STACK_KEY_MISMATCH',
+  })
+  .refine(
+    ({ actions, loot }) => {
+      const use = actions?.[EHexActionType.USE];
+      return !use || loot.usePrice === undefined || loot.usePrice === (use.willCost ?? 0);
+    },
+    { path: ['loot', 'usePrice'], message: 'USE_PRICE_MISMATCH' },
+  );
 
 const CreatureContentSchema = z.object({
   ...baseContentFields,
@@ -225,6 +290,8 @@ const HeroContentSchema = z.object({
   ...baseContentFields,
   dimension: locationDimensionSchema,
   groupType: z.literal(EHexobjectGroup.HERO),
+  stack: z.never().optional(),
+  twoSided: z.never().optional(),
 });
 
 const ToolContentSchema = z.object({
@@ -302,11 +369,6 @@ export const traderDefinitionSchema = z
 
 export type TTraderDefinition = z.infer<typeof traderDefinitionSchema>;
 
-export type THexYieldKey = 'wood' | 'coins' | 'stone';
-export type THexYields = Partial<Record<THexYieldKey, number>> & {
-  [key: string]: number | undefined;
-};
-
 export interface IHexobjectMeta {
   key: THexobjectKey;
   title: string;
@@ -318,7 +380,6 @@ export interface IHexobjectMeta {
         label: string;
         durationMs?: number;
         requiredTool?: TToolKeys;
-        durabilityCostPct?: number;
         willCost?: number;
         destination?: ActionDestination;
       }
@@ -330,7 +391,6 @@ export interface IHexobjectMeta {
     maxStack?: number;
     weightKG?: number;
   };
-  yields?: THexYields;
   enter?: { requires?: EntryRequirement[] } & (
     { type: 'WORLD'; transition?: TransitionContract } | { type: 'HERO_PORTAL' }
   );

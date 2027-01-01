@@ -1,10 +1,11 @@
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
-import { EHexActionType } from '../enums/hex-action-type';
+import type { THexobjectKey } from '../registry/hexobjects-registry';
+import type { EHexActionType } from '../enums/hex-action-type';
 import { coordinateKey } from '../utils/hex-utils';
 import { createKnowledgeState } from '../knowledge/state';
 import type { HexEngineState } from '../commands/apply-command';
 import { applyCommand } from '../commands/apply-command';
+import { startSquadAction, type SquadStart } from './apply-squad';
 import { createContext } from '../commands/command-test-context';
 import type { DomainEvent } from '../commands/types';
 import { exploreCells } from '../world/exploration-test-setup';
@@ -18,7 +19,6 @@ export interface FixtureOptions {
   squads: { key: THexobjectKey; at: IHexCoordinates }[];
   hero: IHexCoordinates;
   hidden?: IHexCoordinates[];
-  will?: number;
 }
 
 export function squadWorld(options: FixtureOptions): HexEngineState {
@@ -33,7 +33,6 @@ export function squadWorld(options: FixtureOptions): HexEngineState {
       .filter((at) => !hidden.has(coordinateKey(at))),
   );
   const knowledge = createKnowledgeState(HERO);
-  knowledge.current = options.will ?? 20;
   return {
     map,
     heroes: {
@@ -60,21 +59,12 @@ export function idAt(key: THexobjectKey, at: IHexCoordinates): string {
   return `${coordinateKey(at)}:${key}`;
 }
 
-export function hexAction(
+export function squadAction(
   state: HexEngineState,
   actionType: EHexActionType,
   at: IHexCoordinates,
-  now = 1000,
-  toolKey: string = HEXOBJECT_KEYS.HAND,
-): DomainEvent[] {
-  return applyCommand(
-    state,
-    {
-      type: 'START_HEX_ACTION',
-      payload: { heroId: HERO, coordinates: at, actionType, toolKey, now },
-    },
-    createContext(),
-  ).events;
+): SquadStart {
+  return startSquadAction(state, state.map.tileAt(at)!, { heroId: HERO, actionType, now: 1000 });
 }
 
 export function moveHero(state: HexEngineState, target: IHexCoordinates): DomainEvent[] {
@@ -87,11 +77,4 @@ export function moveHero(state: HexEngineState, target: IHexCoordinates): Domain
 
 export function eventTypes(events: DomainEvent[]): string[] {
   return events.map((e) => e.type);
-}
-
-export function rejection(events: DomainEvent[]): string | undefined {
-  const squad = events.find((e) => e.type === 'SQUAD_REJECTED');
-  if (squad) return (squad.payload as { reason?: string }).reason;
-  const will = events.find((e) => e.type === 'WILL_REJECTED');
-  return (will?.payload as { reason?: string } | undefined)?.reason;
 }

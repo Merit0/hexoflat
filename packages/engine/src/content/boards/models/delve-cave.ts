@@ -4,7 +4,7 @@ import type { BoardRecipeInput } from '../recipe-schema';
 export const DELVE_CAVE_MODEL = {
   id: 'delve-cave',
   dimension: EDimension.UNDERWORLD,
-  version: 1,
+  version: 2,
   kind: 'generated',
   frame: { columns: 18, rows: 17 },
   biome: 'CAVE',
@@ -15,7 +15,8 @@ export const DELVE_CAVE_MODEL = {
   params: { tier: [1, 4] },
   stages: {
     form: [{ kind: 'blobs', count: [4, 5], radius: 2, link: 'branch' }],
-    bounds: [{ kind: 'wall', enclose: true }],
+    bounds: [{ kind: 'wall', enclose: true, terrain: 'mountain' }],
+    gates: [{ kind: 'doorway' }],
     checks: [{ kind: 'shape', minRegions: 4, minRegionHexes: 19 }],
   },
 } satisfies BoardRecipeInput;

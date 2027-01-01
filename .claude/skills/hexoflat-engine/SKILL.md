@@ -96,7 +96,7 @@ Read only the file of the topic you touch. Paths are relative to this skill.
 | Containers, loot and graves        | `references/loot-containers.md`      | you touch `src/containers/`, `src/loot/`, `src/chests/`, graves, battle collection                                               |
 | Item tokens                        | `references/tokens.md`               | you touch `src/tokens/`, minting, sprites, names, uniques, token storage, secrets                                                |
 | Equipment core and content rules   | `references/equipment.md`            | you touch the attribute registry, its content rules, caps, `resolveHeroStats`, crit, the strike pipeline, hands                  |
-| Each attribute (A01–A10)           | `references/equipment-attributes.md` | you touch sight, Will, Deft Hands, Smart Step, Wisdom, Yield, Trophy, heal on block, block sides                                 |
+| Each attribute (A01–A10)           | `references/equipment-attributes.md` | you touch sight, Will, Deft Hands, Smart Step, Wisdom, Trophy, heal on block, block sides                                        |
 | Board generator and delves         | `references/boards-delves.md`        | you touch `src/boards/`, `src/board-creator/`, `src/board-setup/`, `src/delves/`, `content/delves/`, `src/effort/`               |
 | Token types from content           | `references/token-types.md`          | you add a token type, touch `HEXOBJECT_KEYS`, `contentKey`, `hexobjectKeySchema`, content records or `TOKEN_*` checks            |
 
@@ -107,4 +107,5 @@ Read only the file of the topic you touch. Paths are relative to this skill.
 - [ ] Rules are pure functions; `apply-command.ts` only orchestrates
 - [ ] No `Math.random()` — generator injected
 - [ ] Tests run without Pinia or jsdom
+- [ ] After `vi.doMock`, `await` each dynamic `import()` in turn. `Promise.all` of imports resolves the mock queue several times, and a pending `doUnmock` can remove a mock that another import needs (TEST-STABILITY-01)
 - [ ] `CONTENT_VERSION` not bumped without Oleh; only a genuinely breaking change may ask for it

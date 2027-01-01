@@ -5,6 +5,10 @@ import {
   type AttributeProfiles,
 } from '../tokens/equipment/attribute-profile-schema';
 import {
+  attributeCountFailures,
+  countTypeFailures,
+} from '../tokens/equipment/attribute-count-rules';
+import {
   adjectivesFor as adjectivesForRule,
   bandFailures,
   itemMaxFailures,
@@ -135,6 +139,14 @@ function profileFailures(content: EquipmentContent): string[] {
     ...unreachableWeightFailures(parsed.data, content.attributes, content.types),
     ...unprofiledAttributeFailures(parsed.data, content.attributes),
     ...dependencyFailures(parsed.data, content.attributes, content.types),
+    ...countTypeFailures(parsed.data, content.types),
+    ...attributeCountFailures(
+      parsed.data,
+      content.attributes,
+      content.types
+        .filter(({ enabled }) => enabled)
+        .map((type) => ({ name: `type ${type.key}`, type })),
+    ),
     ...bandFailures(parsed.data, Math.min(ADJECTIVE_BANDS.length, PRICE_BANDS)),
   ];
 }

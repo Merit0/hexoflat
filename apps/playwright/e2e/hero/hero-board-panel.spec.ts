@@ -218,7 +218,7 @@ test.describe('hero board panel', { tag: ['@hero'] }, () => {
 
     await verifyBoard.grantSkillRank('a_crest', 1);
     await verifyBoard.grantSkillRank('a_teleport', 4);
-    await verifyBoard.verifyHandWillCost('right', 7);
+    await verifyBoard.verifyHandWillCost('right', 10);
   });
 
   test('Verify clicking a hand icon puts the held item back into the bag', async () => {
@@ -235,7 +235,7 @@ test.describe('hero board panel', { tag: ['@hero'] }, () => {
       EquipSlot.WEAPON,
     );
     await switchTab.switchTo('hero');
-    await verifyBoard.verifyHandHolds('right', /scroll/i);
+    await verifyBoard.verifyHandHolds('right', /teleport scroll/i);
 
     await verifyBoard.emptyHandByIcon('right');
 

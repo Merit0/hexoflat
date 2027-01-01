@@ -1,3 +1,5 @@
+import type { THexobject } from '../abstraction/hexobject-abstraction';
+import { delveBoundarySchema } from '../content/delves/delve-profile-schema';
 import type { ProgressState } from '../aggregates/progress-state';
 import { portalOptions, toolUsesOf } from '../hero-portal/options';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
@@ -15,11 +17,12 @@ import {
   type HandItems,
 } from '../token-interaction/interaction-options';
 import { coordinateKey } from '../utils/hex-utils';
+import { activeBehaviorOf } from './active-behavior';
 import { explorerOf } from './game-boards';
 import { isHeroToken } from './hero-presence';
-import { tokensOnBoard } from './token-commands';
+import { isCovered, tokensOnBoard } from './token-commands';
 import { TokenRegistry } from './token-registry';
-import { worldDropContext } from './server-world';
+import { shownKindOf, worldDropContext } from './server-world';
 
 export type ProjectedBoard = 'FOGGED' | 'UNFOGGED';
 
@@ -52,11 +55,16 @@ export function projectEngagementForClient(engagement: Engagement | null): Clien
 function projectDescriptorForClient(descriptor: BoardDescriptor | null) {
   if (descriptor?.kind !== 'RECIPE') return structuredClone(descriptor);
   const { kind, recipeId, version, attempt, params } = descriptor;
+  const { tier } = params;
+  const boundary = delveBoundarySchema.safeParse(params.boundary).data;
   return {
     kind,
     recipeId,
     version,
-    params: params.tier === undefined ? {} : { tier: params.tier },
+    params: {
+      ...(tier === undefined ? {} : { tier }),
+      ...(boundary ? { boundaryKind: boundary.hexobjectKey } : {}),
+    },
     attempt,
   };
 }
@@ -93,6 +101,14 @@ function isCellShown(map: HexMapModel, at: IHexCoordinates, board: ProjectedBoar
   return board === 'UNFOGGED' || explorerOf(map).isExplored(at);
 }
 
+function faceViewOf(token: THexobject): Pick<ClientTokenView, 'face' | 'activeKind'> {
+  if (!token.twoSided) return {};
+  const { activeFace: face } = token.twoSided;
+  return face === 'BACK'
+    ? { face, activeKind: activeBehaviorOf(token)?.hexobjectKey ?? null }
+    : { face };
+}
+
 export function visibleTokensOf(
   map: HexMapModel,
   board: ProjectedBoard,
@@ -104,25 +120,31 @@ export function visibleTokensOf(
       registry
         .stackAt(map, coordinates)
         .filter(({ concealed }) => !concealed)
-        .map(({ id, hexobjectKey }) => ({
-          id,
-          kind: hexobjectKey,
+        .map((token) => ({
+          id: token.id,
+          kind: token.hexobjectKey,
           coordinates: { ...coordinates },
+          ...faceViewOf(token),
         })),
     );
 }
 
 function withOptions(
+  { map, locationKey }: Pick<ServerWorld, 'map' | 'locationKey'>,
   tokens: readonly Omit<ClientTokenView, 'options'>[],
   tools: readonly ActorTool[],
   handItems: HandItems,
-  mapId: string,
   heroPortal?: ProgressState['heroPortal'],
 ): ClientTokenView[] {
   const slotTokens = slotTokensOf(tools, handItems);
   return tokens.map((token) => {
-    const options = interactionOptions(token.kind, slotTokens);
-    return { ...token, options: portalOptions(token, mapId, heroPortal, options) };
+    if (token.activeKind === null || isCovered(map, token.id)) return { ...token, options: [] };
+    const kind = shownKindOf(token);
+    const options = interactionOptions(kind, slotTokens, locationKey);
+    return {
+      ...token,
+      options: portalOptions({ id: token.id, kind }, map.id, heroPortal, options),
+    };
   });
 }
 
@@ -145,7 +167,7 @@ export function revealedTokensOf(
   const tokens = visibleTokensOf(map, board).filter(({ coordinates }) =>
     revealed.has(coordinateKey(coordinates)),
   );
-  return withOptions(tokens, actorToolsOn(map), handItems, map.id, progress?.heroPortal);
+  return withOptions(world, tokens, actorToolsOn(map), handItems, progress?.heroPortal);
 }
 
 export function projectWorldForClient(world: ServerWorld, view: BoardView) {
@@ -183,10 +205,10 @@ export function projectWorldSnapshot(
 ) {
   const projected = projectWorldForClient(world, view);
   const tokens = withOptions(
+    world,
     projected.tokens,
     projected.tools,
     handItems,
-    world.map.id,
     progress?.heroPortal,
   );
   const toolUses = progress ? toolUsesOf(world, progress, handItems) : [];

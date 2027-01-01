@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { priceRangeSchema, type PriceRange } from '../dimensions/dimensions';
-import { EHexActionType } from '../enums/hex-action-type';
+import { TOOL_ACTIONS } from '../enums/hex-action-type';
 import { equipmentTypeFieldShape } from './equipment/equipment-keys';
 import {
   BASE_TOKEN_TYPES,
@@ -16,19 +16,13 @@ function distinct<T>(values: readonly T[]): boolean {
 
 export const ITEM_SLOTS = ['weapon', 'shield', 'any'] as const;
 export type TItemSlot = (typeof ITEM_SLOTS)[number];
-export const TOOL_ACTIONS = [EHexActionType.CUT, EHexActionType.MINE] as const;
 
 export const itemTypeDefinitionSchema = z.strictObject({
   key: itemTypeKeySchema,
   slot: z.enum(ITEM_SLOTS),
   strike: z.number().int().positive(),
   block: z.strictObject({ sides: z.number().int().positive() }).optional(),
-  tool: z
-    .strictObject({
-      action: z.enum(TOOL_ACTIONS),
-      durabilityCostPct: z.number().positive().max(1),
-    })
-    .nullable(),
+  tool: z.strictObject({ action: z.enum(TOOL_ACTIONS) }).nullable(),
   nounKey: wordKeySchemaFor('noun'),
   tokenTypes: z.array(baseTokenTypeSchema).min(1).refine(distinct, 'a token type is listed twice'),
   group: equipmentTypeFieldShape.group.optional(),

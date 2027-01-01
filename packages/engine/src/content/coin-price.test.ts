@@ -12,6 +12,9 @@ const NEVER_PRICED = new Set<THexobjectKey>([
   HEXOBJECT_KEYS.COINS,
   HEXOBJECT_KEYS.HAND,
   HEXOBJECT_KEYS.DELVE_KEY,
+  HEXOBJECT_KEYS.WOODEN_LOG,
+  HEXOBJECT_KEYS.STONE,
+  HEXOBJECT_KEYS.DIAMOND,
 ]);
 const bagKeys = ALL_KEYS.filter((key) => BAG_GROUPS.has(CONTENT[key].groupType));
 
@@ -21,7 +24,7 @@ describe('coinPrice: what an item costs at a trader', () => {
     expect(missing).toEqual([]);
   });
 
-  it('never prices coins, the bare hand or a delve key', () => {
+  it('never prices coins, the bare hand, a delve key or a harvested item', () => {
     for (const key of NEVER_PRICED) expect(coinPriceOf(key)).toBeNull();
   });
 

@@ -16,8 +16,12 @@ export class UnknownDelveProfileError extends Error {
   }
 }
 
+export function knownDelveProfile(id: string | undefined): DelveProfile | null {
+  return DELVE_PROFILES.find((candidate) => candidate.id === id) ?? null;
+}
+
 export function delveProfileOf(id: string | undefined): DelveProfile {
-  const profile = DELVE_PROFILES.find((candidate) => candidate.id === id);
+  const profile = knownDelveProfile(id);
   if (!profile) throw new UnknownDelveProfileError(id);
   return profile;
 }

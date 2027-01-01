@@ -36,7 +36,6 @@ const STAT_READS: Partial<Record<THeroStat, Reach>> = {
   critDamage: 'battle',
   graveLootBonus: 'battle',
   healOnBlock: 'battle',
-  harvestBonus: 'tool',
 };
 
 const HAND_SLOTS: readonly string[] = ['weapon', 'shield', 'any'];

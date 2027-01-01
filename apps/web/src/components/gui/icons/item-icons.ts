@@ -76,7 +76,9 @@ export const ITEM_ICON_BY_KEY: Partial<Record<THexobjectKey, TIconName>> = {
   'energy-bottle': 'energyBottle',
   'mana-bottle': 'manaBottle',
   'wood-and-leaves': 'wood',
-  rock: 'rock',
+  boulder: 'rock',
+  'wooden-log': 'wood',
+  stone: 'rock',
 };
 
 export const EQUIP_SLOT_ICON: Record<TEquipSlot, TIconName> = {

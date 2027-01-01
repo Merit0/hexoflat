@@ -11,4 +11,21 @@
 - **Nothing from a board survives its unmount (MAPFIX-3, 2026-11-16).** `runTween` catches a throwing frame (removes its handler, settles `done`, logs once); every shared-ticker tween should go through it (`token-layer.playWalk` does). Portal holds are tokens with tracked timers, cleared by the board's `registerPortalFx` unregister. Every board dispose calls `finishLootFlights()` (battle: `graveFlights.cancel()`). A new module-level timer or busy flag driven by a board must be reset by that board's dispose; guard with a mount/unmount test like `use-hex-board.lifecycle.test.ts` (warm Vue up with `createApp(Board)` in `beforeAll`, or its devtools-hook timer counts as pending).
 - **Ticker subscriptions go through one helper (MAPFIX-3b, 2026-11-17).** Never call `ticker.add`/`addOnce` (shared or app ticker) in `render/`; use `subscribeTicker(ticker, callback, { source, priority?, once?, onFailure? })` from `render/ticker-subscription.ts`, keep the returned unsubscribe as the owner's handle and null it in `onFailure`. A throwing callback is removed and logged once (`[ticker] <source> …`); every other listener keeps running. `render/ticker-guard.test.ts` enforces this (test files may still add raw listeners).
 
+## Token flip (RT-3, 2026-12-29)
+
+- `createTokenFlip(front, back, backReady)` borrows the two `HexToken` roots. A token root is clipped by its hex mask, so lift, body and shadow live in a container of the flip, not in the token.
+- `token-layer.ts` starts the flip in `nodeOf` and gives the back root its place in the draw order in `endFlip`. Every exit (landing, removed token, other board, destroy) goes through `endFlip`; a new snapshot during the flip does not restart it.
+- The front stays until the art of the back is loaded (`textureSettled`, at most 2 s).
+- `faceScale` of a token is 0.7 for loot and 1 for the rest: the outline changes size during the turn. The body fades in and out because some art is transparent.
+- `services/world/token-flips.ts` holds the tokens that turn now. The DOM reads it to hide actions and the hover card.
+
+## Token stacks (RT-5b, 2026-12-30)
+
+- The board is a strict top view. A stack looks the same as its top token: no edges, no offsets, no counter on the board.
+- `services/world/token-stack.ts` is the one client definition of a stack: one cell, one `kind` (not the shown kind) and a content `stack.max` above 1. The board uses `coveredTokenIds`, the hover card uses `stackOf`.
+- `coveredTokenIds` names a token when the token above it has the same face and shown kind; the token layer sets `visible = false` on it. The token below a turned or lifting top stays visible.
+- `boardTokenCardOf` shows the stack size (`×5`) beside the title of a `FRONT`, and "Boulders beneath: n" on a `BACK`.
+- `services/world/depleted-resources.ts` finds a harvested mountain: a revealed impassable cell with no token, whose terrain symbol lays a resource in the legend of the static drawing of its board. A generated board has no legend: its kind is `descriptor.params.boundaryKind`. The tiles layer draws the art of that kind as a part of the tile (`relief`) at 55% brightness (`DEPLETED_TINT`), never as a token.
+- During a walk playback the depleted cells come from the source snapshot, because the tokens of a revealed cell arrive only at the end.
+
 Block sides (2026-11-21): battle-tool-key identifies native shield tools through engine itemShieldBase; battle-overlay-model uses shieldCapacity for guarded foe decoys. BattleItem has no shieldCapacity field (T8-1). No layer/camera/geometry changes.

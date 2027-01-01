@@ -36,9 +36,9 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-function placeRock(map: HexMapModel) {
+function placeBoulder(map: HexMapModel) {
   const free = map.cells.find((tile) => tokenIdOn(map, tile) === null)!;
-  return placeNewTestToken(map, free, HEXOBJECT_KEYS.ROCK);
+  return placeNewTestToken(map, free, HEXOBJECT_KEYS.BOULDER);
 }
 
 function builderBoard(game: GameBoards): LoadedBoard {
@@ -63,7 +63,7 @@ function assembledBoard(game: GameBoards): LoadedBoard {
 
 function jsonBoard(game: GameBoards): LoadedBoard {
   const scratch = testBoard({ id: 'reg-json', width: 2, height: 1 });
-  placeNewTestToken(scratch, scratch.cells[1], HEXOBJECT_KEYS.ROCK);
+  placeNewTestToken(scratch, scratch.cells[1], HEXOBJECT_KEYS.BOULDER);
   const json = JSON.parse(JSON.stringify(scratch.toJSON())) as ISerializedHexMap;
   return { map: boardFromJson(json, scratch, game.tokens) };
 }
@@ -160,7 +160,7 @@ describe('REQ-REG-05 boards from every creation path share one GameBoards', () =
     (_, build) => {
       const game = testGame();
       const { map } = build(game);
-      const token = placeRock(map);
+      const token = placeBoulder(map);
       expect(TokenRegistry.of(map)).toBe(game.tokens);
       expect(game.tokenById(token.id)).toBe(tokenOnBoard(map, token.id));
     },
@@ -173,7 +173,7 @@ describe('REQ-REG-05 boards from every creation path share one GameBoards', () =
   it('REQ-REG-05 a board opened again under its map id replaces the earlier copy', () => {
     const game = testGame();
     const earlier = createServerWorld('camping', 'reg-camp', SEED, HERO, NO_GEAR, game);
-    const stale = placeRock(earlier.map);
+    const stale = placeBoulder(earlier.map);
     const later = createServerWorld('camping', 'reg-camp', SEED, HERO, NO_GEAR, game);
     expect(game.loaded()).toEqual(['reg-camp']);
     expect(game.boardOf('reg-camp')).toBe(later.map);
@@ -187,8 +187,8 @@ describe('REQ-REG-07 an unloaded board keeps only ids', () => {
     const game = testGame();
     const home = createServerWorld('camping', 'reg-camp', SEED, HERO, NO_GEAR, game);
     const field = createServerWorld('cave', 'reg-cave', SEED, HERO, NO_GEAR, game);
-    const homeToken = placeRock(home.map);
-    const fieldToken = placeRock(field.map);
+    const homeToken = placeBoulder(home.map);
+    const fieldToken = placeBoulder(field.map);
     game.unload(home.map.id);
     expect(game.tokens.ids()).toEqual([HERO, fieldToken.id]);
     expect(game.tokenById(fieldToken.id)).toBe(fieldToken);
@@ -200,7 +200,7 @@ describe('REQ-REG-07 an unloaded board keeps only ids', () => {
   it('REQ-REG-07 every read of an unloaded board throws BOARD_NOT_LOADED', () => {
     const game = testGame();
     const home = createServerWorld('camping', 'reg-camp', SEED, HERO, NO_GEAR, game);
-    const { id } = placeRock(home.map);
+    const { id } = placeBoulder(home.map);
     const [tile] = home.map.cells;
     game.unload(home.map.id);
     const notLoaded = expect.objectContaining({ code: 'BOARD_NOT_LOADED' }) as Error;

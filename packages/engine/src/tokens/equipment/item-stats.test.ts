@@ -19,25 +19,25 @@ describe('EA-16 item stats', () => {
     }),
   };
 
-  it('resolves only implemented item attributes without leaking them to hero stats', () => {
+  it('REQ-RT-048 resolves only implemented item attributes, an owned yield has no effect', () => {
     const stats = resolveItemStats(item);
-    expect(stats.harvestBonus).toBe(2);
+    expect(stats).not.toHaveProperty('harvestBonus');
     expect(stats.maxHearts).toBe(0);
     expect(stats.graveLootBonus).toBe(2);
-    expect(resolveHeroStats([item]).harvestBonus).toBe(0);
-    expect(resolveItemStats(null).harvestBonus).toBe(0);
+    expect(resolveHeroStats([item]).graveLootBonus).toBe(0);
+    expect(resolveItemStats(null).graveLootBonus).toBe(0);
   });
 
   it('retains deprecated owned attributes and applies the same cap rules', () => {
     const attributes = EQUIPMENT_ATTRIBUTES.map((definition) =>
-      definition.key === 'yield' ? { ...definition, deprecated: true } : definition,
+      definition.key === 'trophy' ? { ...definition, deprecated: true } : definition,
     );
-    expect(resolveItemStats(item, attributes).harvestBonus).toBe(2);
+    expect(resolveItemStats(item, attributes).graveLootBonus).toBe(2);
     expect(
       resolveItemStats({
         key: 'axe',
-        token: { ...item.token, attributes: [{ key: 'yield', value: 9 }] },
-      }).harvestBonus,
+        token: { ...item.token, attributes: [{ key: 'trophy', value: 9 }] },
+      }).graveLootBonus,
     ).toBe(2);
   });
 });

@@ -1,4 +1,3 @@
-import { vi } from 'vitest';
 import type HexMapModel from '../map/models/hex-map-model';
 import type { HeroState } from '../hero-movement/hero-state';
 import type { HexEngineActionContext, HexEngineState } from './apply-command';
@@ -21,8 +20,6 @@ export function createContext(
   overrides: Partial<HexEngineActionContext> = {},
 ): HexEngineActionContext {
   return {
-    hero: { hero: { name: 'Hero' } },
-    events: { push: vi.fn() },
     worldMap: { combatActive: false },
     ...overrides,
   };

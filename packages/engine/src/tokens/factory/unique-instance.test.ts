@@ -4,13 +4,15 @@ import { EQUIPMENT_ATTRIBUTES } from '../../content/equipment-attributes.content
 import { TOKEN_CONTENT } from '../../content/token-content';
 import { TOKEN_UNIQUES } from '../../content/token-uniques.content';
 import { UNIQUE_ATTRIBUTE_MULTIPLIER } from '../../content/unique-rules.content';
-import { ITEM_TYPES } from '../../content/item-types.content';
+import { EQUIPMENT_TYPES } from '../../content/item-types.content';
 import { SPRITE_MANIFEST } from '../sprite-manifest';
 import { MAP_TIERS, type TMapTier } from '../token-keys';
 import { currentItemTokenSchema, type ItemToken } from '../token-schema';
 import { uniqueAttributeProfiles } from '../unique-attribute-profiles';
 import { uniqueTextKeys, type UniqueTokenContent } from '../unique-schema';
 import { uniqueContentFailures } from '../../content/validate-tokens';
+import { RegistryAttributePoolFilter } from '../equipment/generator/pool-filter';
+import { AttributeRegistry } from '../registries';
 import { createTokenFactory } from './create-token-factory';
 
 const ITERATIONS = 500;
@@ -42,6 +44,7 @@ const TEMPLATES: readonly UniqueTokenContent[] = [
 ];
 
 const factory = createTokenFactory(TOKEN_CONTENT, SPRITE_MANIFEST, TEMPLATES);
+const POOL = new RegistryAttributePoolFilter(new AttributeRegistry(EQUIPMENT_ATTRIBUTES));
 const UNIQUE_PROFILES = uniqueAttributeProfiles(ATTRIBUTE_PROFILES, EQUIPMENT_ATTRIBUTES);
 
 function mint(key: string, n: number, mapTier: TMapTier, seed = 'da4b-instances'): ItemToken {
@@ -61,7 +64,8 @@ describe('DA4b-1: 500 instances of every template over every map level', () => {
       const authored = new Map(
         template.authoredAttributes.map((entry) => [entry.attribute, entry] as const),
       );
-      const group = ITEM_TYPES.find((type) => type.key === template.type)!.group;
+      const type = EQUIPMENT_TYPES.find(({ key: typeKey }) => typeKey === template.type)!;
+      const { group } = type;
       const instanceIds = new Set<string>();
       for (const mapTier of MAP_TIERS) {
         const profile = UNIQUE_PROFILES[`tier-${mapTier}`];
@@ -84,7 +88,9 @@ describe('DA4b-1: 500 instances of every template over every map level', () => {
           }
         }
         const { countWeights } = profile;
-        expect([...counts].sort()).toEqual([...countWeights.keys()]);
+        const { length: poolSize } = POOL.poolFor({ profile, group, type });
+        const highest = Math.min(profile.maxCount, poolSize);
+        expect([...counts].sort()).toEqual([...countWeights.keys()].slice(0, highest + 1));
       }
       expect(instanceIds.size).toBe(ITERATIONS * MAP_TIERS.length);
     },

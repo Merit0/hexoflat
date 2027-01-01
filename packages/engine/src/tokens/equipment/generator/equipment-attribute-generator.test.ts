@@ -72,11 +72,13 @@ describe('EA-3: pool rules', () => {
     );
   const rolls = allRolls();
 
-  it('yield appears only on types with a tool, and does appear on them', () => {
-    const withYield = rolls.filter(({ attributes }) => attributes.some((a) => a.key === 'yield'));
-    expect(withYield.length).toBeGreaterThan(0);
-    for (const { type } of withYield) expect(type.tool).not.toBeNull();
-    expect(new Set(withYield.map(({ type }) => type.key))).toEqual(new Set(['axe', 'pickaxe']));
+  it('REQ-RT-048 yield never appears, and a tool still gets the attribute that it allows', () => {
+    const keys = rolls.flatMap(({ attributes }) => attributes.map(({ key }) => key));
+    expect(keys).not.toContain('yield');
+    const onTools = rolls.filter(({ type }) => type.tool !== null);
+    expect(new Set(onTools.flatMap(({ attributes }) => attributes.map(({ key }) => key)))).toEqual(
+      new Set(['will']),
+    );
   });
 
   it('attributes with onlyTypes appear only on those types', () => {
@@ -226,7 +228,6 @@ describe('real content', () => {
               'will',
               'fog',
               'trophy',
-              'yield',
               'heal-on-block',
               'smart-step',
               'deft-hands',

@@ -6,7 +6,7 @@ import { assertNever } from '../utils/assert-never';
 import { objectActionDestination } from './object-transition';
 import type HexMapModel from './models/hex-map-model';
 import type { HexTileModel } from './models/hex-tile-model';
-import { tokenOn } from '../world/token-commands';
+import { behaviorOn } from '../world/token-commands';
 
 export function transitionContractOf(
   object: THexobject | null | undefined,
@@ -21,7 +21,7 @@ export function tileTransitionContract(
   map: HexMapModel,
   tile: HexTileModel,
 ): TransitionContract | null {
-  return transitionContractOf(tokenOn(map, tile));
+  return transitionContractOf(behaviorOn(map, tile));
 }
 
 export function transitionNamedBoard({ to }: TransitionContract): string | null {

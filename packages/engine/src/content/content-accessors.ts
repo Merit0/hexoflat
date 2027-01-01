@@ -1,10 +1,24 @@
-import { EHexobjectGroup, type THexobjectPrototype } from '../abstraction/hexobject-abstraction';
+import {
+  EHexobjectGroup,
+  type TBackOutcome,
+  type THexobjectPrototype,
+  type TokenFace,
+} from '../abstraction/hexobject-abstraction';
 import { EHexActionType } from '../enums/hex-action-type';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { assertNever } from '../utils/assert-never';
+import { BACK_POOLS } from './back-pools.content';
 import { CONTENT } from './content-map';
 import { DEFAULT_ITEM_TOKEN_TYPE } from './token-type-rules';
-import type { IHexobjectMeta, ObjectTag, TContentDefinition } from './content-schema';
+import type {
+  IHexobjectMeta,
+  ObjectTag,
+  TBackPool,
+  TContentDefinition,
+  TPoolOutcome,
+} from './content-schema';
+
+const INITIAL_FACE: TokenFace = 'FRONT';
 
 export function getPrototype(key: THexobjectKey): THexobjectPrototype {
   const content = CONTENT[key];
@@ -12,17 +26,17 @@ export function getPrototype(key: THexobjectKey): THexobjectPrototype {
 
   const base = {
     hexobjectKey: content.hexobjectKey,
-    isInteractable: content.isInteractable,
     collision: content.collision,
     spritePath: content.spritePath,
     description: content.description,
     alwaysVisible: content.alwaysVisible,
     tileBackground: content.tileBackground,
+    ...(content.twoSided ? { twoSided: { activeFace: INITIAL_FACE } } : {}),
   };
 
   switch (content.groupType) {
     case EHexobjectGroup.RESOURCE:
-      return { ...base, groupType: content.groupType, resource: content.resource };
+      return { ...base, groupType: content.groupType };
     case EHexobjectGroup.LOOT:
       return { ...base, groupType: content.groupType, loot: content.loot };
     case EHexobjectGroup.CREATURE:
@@ -80,7 +94,6 @@ export function getMeta(key: THexobjectKey): IHexobjectMeta {
     subtitle: content.subtitle,
     actions: content.actions,
     traits: deriveMetaTraits(content),
-    yields: content.yields,
     enter: content.enter,
     heal: content.heal,
   };
@@ -99,6 +112,32 @@ export function coinPriceOf(key: THexobjectKey): number | null {
   const content = CONTENT[key];
   if (!content) throw new Error(`Unknown Hexobject key: [ ${key} ]`);
   return content.coinPrice ?? null;
+}
+
+export function stackLimitOf(key: THexobjectKey): number {
+  return CONTENT[key]?.stack?.max ?? 1;
+}
+
+type BackDeclaration = NonNullable<TContentDefinition['twoSided']>['back'];
+
+export function backOf(key: THexobjectKey): BackDeclaration | null {
+  return CONTENT[key]?.twoSided?.back ?? null;
+}
+
+export function backPoolOf(poolId: string): TBackPool {
+  if (!Object.hasOwn(BACK_POOLS, poolId)) throw new Error(`BACK_UNKNOWN_POOL: ${poolId}`);
+  return BACK_POOLS[poolId];
+}
+
+export function backOutcomeOf(drawn: TPoolOutcome): TBackOutcome {
+  return drawn.type === 'TOKEN' ? { type: 'TOKEN', hexobjectKey: drawn.hexobjectKey } : drawn;
+}
+
+export function possibleOutcomesOf(key: THexobjectKey): readonly TBackOutcome[] {
+  const back = backOf(key);
+  if (!back) return [];
+  if (back.type === 'TOKEN') return [back];
+  return backPoolOf(back.poolId).entries.map(({ outcome }) => backOutcomeOf(outcome));
 }
 
 export function getTags(key: THexobjectKey): readonly ObjectTag[] {

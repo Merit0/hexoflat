@@ -2,7 +2,7 @@ import { exploreCells } from './exploration-test-setup';
 import { describe, expect, it } from 'vitest';
 import { openDelveAt } from '../delves/delve-record';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { game, inside, through, travel } from './delve-world-test-setup';
+import { changeLevel, game, inside, travel } from './delve-world-test-setup';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { delveSeedFixtureSchema, pinDelveSeed } from './world-fixtures';
@@ -32,13 +32,13 @@ describe('the e2e pin-delve-seed fixture fixes the levels below the entry', () =
     expect(record.levels[0]).toEqual(
       openDelveAt(table.run.progress.delves, table.run.world.map.id)!.levels[0],
     );
-    const { run } = through(table, { ...table.run, progress: pinned }, DELVE_DESCENT);
+    const run = changeLevel(table, { ...table.run, progress: pinned }, 'DESCEND_DELVE');
     expect(keysOn(run)).toContain(key);
   });
 
   it('refuses once a level below the entry is built', () => {
     const table = inside();
-    const { run } = through(table, table.run, DELVE_DESCENT);
+    const run = changeLevel(table, table.run, 'DESCEND_DELVE');
     expect(pinDelveSeed(run.progress, 'delve-boss-on-level-2')).toBeNull();
   });
 
@@ -72,10 +72,10 @@ describe('the seed of the e2e flee spec', () => {
     const out = travel(table.run, NORTH_ENTRANCE);
     table.save(out.destination);
     const pinned = pinDelveSeed(out.progress, GUARDED_KEY_SEED)!;
-    const { run } = through(
+    const run = changeLevel(
       table,
       { ...table.run, world: out.destination, progress: pinned, inventory: out.inventory },
-      DELVE_DESCENT,
+      'DESCEND_DELVE',
     );
     const placed = (key: string) =>
       run.world.map.cells.filter(

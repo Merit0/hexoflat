@@ -9,6 +9,19 @@ export const heroTokenAt = (coordinates: ClientTokenView['coordinates']): Client
   options: [],
 });
 
+export const tokenPileAt = (
+  kind: string,
+  count: number,
+  at: ClientTokenView['coordinates'],
+): ClientTokenView[] =>
+  Array.from({ length: count }, (_, index) => ({
+    id: `${kind}:${at.columnIndex}:${at.rowIndex}#${index}`,
+    kind,
+    coordinates: at,
+    face: 'FRONT',
+    options: [],
+  }));
+
 export function withHeroAt(
   board: BoardSnapshot,
   coordinates: ClientTokenView['coordinates'],

@@ -88,7 +88,7 @@ describe('REQ-CMD-04 token notices use the visible endpoints of a command', () =
     game.tokenEvents.drain();
     const visible = new Map([['b', visibleTokenSpots(map, 'FOGGED')]]);
 
-    croupierOf(map).changeTokenState(map, { ...token, quantity: 2 });
+    croupierOf(map).changeTokenState(map, token.id, { ...token, quantity: 2 });
 
     expect(projectTokenEvents(game.tokenEvents.drain(), visible, visible)).toEqual([
       {
@@ -157,7 +157,7 @@ describe('REQ-CMD-01 each token command emits exactly one matching event', () =>
     croupierOf(map).placeToken(map, a.coordinates, token);
     game.tokenEvents.drain();
 
-    croupierOf(map).changeTokenState(map, { ...token, quantity: 3 });
+    croupierOf(map).changeTokenState(map, token.id, { ...token, quantity: 3 });
 
     expect(tokenOn(map, a)).toBe(token);
     expect(token.quantity).toBe(3);
@@ -175,7 +175,7 @@ describe('REQ-CMD-01 each token command emits exactly one matching event', () =>
     croupierOf(map).placeToken(map, a.coordinates, token);
     game.tokenEvents.drain();
 
-    croupierOf(map).changeTokenState(map, { ...token });
+    croupierOf(map).changeTokenState(map, token.id, { ...token });
 
     expect(game.tokenEvents.size).toBe(0);
   });
@@ -249,7 +249,7 @@ describe('REQ-CMD-01 placement ends as PLACED or REFUSED, never as an exception'
       'TOKEN_MISSING',
     );
     expect(codeOf(() => croupierOf(map).removeToken(map, 'b:none'))).toBe('TOKEN_MISSING');
-    expect(codeOf(() => croupierOf(map).changeTokenState(map, tree('b:none')))).toBe(
+    expect(codeOf(() => croupierOf(map).changeTokenState(map, 'b:none', tree('b:none')))).toBe(
       'TOKEN_MISSING',
     );
   });
@@ -272,7 +272,10 @@ describe('REQ-CMD-01 tokens of a cell form one ordered stack', () => {
     const hidden = concealed('b:t1');
     croupierOf(setup.map).placeToken(setup.map, setup.a.coordinates, hidden);
 
-    croupierOf(setup.map).changeTokenState(setup.map, { ...hidden, concealed: undefined });
+    croupierOf(setup.map).changeTokenState(setup.map, hidden.id, {
+      ...hidden,
+      concealed: undefined,
+    });
 
     expect(tokenOn(setup.map, setup.a)).toBe(hidden);
     expect(concealedTokenOn(setup.map, setup.a)).toBeNull();

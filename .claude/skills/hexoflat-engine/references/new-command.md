@@ -24,7 +24,7 @@ All game-state changes go through validated commands that produce domain events.
 
 6. **Unit tests without Pinia**, colocated as `*.test.ts`. If a test needs a store, the logic is in the wrong layer.
 
-Current commands, for reference (engine `applyCommand`; player commands such as `SHOP_*` live in `PLAYER_COMMAND_SCHEMAS`): `START_HEX_ACTION`, `MOVE_HERO`, `CROSS_EXIT`, `KNOWLEDGE`, `SACRIFICE_TO_SKILL`, `RESET_SKILLS`.
+Current commands, for reference (engine `applyCommand`; player commands such as `SHOP_*` live in `PLAYER_COMMAND_SCHEMAS`): `MOVE_HERO`, `CROSS_EXIT`, `KNOWLEDGE`, `SACRIFICE_TO_SKILL`, `RESET_SKILLS`.
 
 `APPLY_EFFECTS` is handled by `effects/apply-effects.ts` and validates its whole batch with `ApplyEffectsCommandSchema`. Keep it out of `HEX_ENGINE_COMMAND_SCHEMAS` and `PLAYER_COMMAND_SCHEMAS`, which are read by the client gateways.
 

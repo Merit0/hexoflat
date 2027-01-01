@@ -1,15 +1,8 @@
 import { applyCommand, type HexEngineState } from '../commands/apply-command';
-import type { StartHexActionCommand } from '../commands/hex-engine-commands';
 import type { DomainEvent } from '../commands/types';
 import type { HeroState } from '../hero-movement/hero-state';
 import { isEnterableTile } from '../hero-movement/move-planner';
 import type { InventoryState } from '../inventory/inventory-state';
-import { heldToolFor } from '../inventory/apply-inventory';
-import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
-import { carriedDelveKey, consumeDelveKey } from '../delves/delve-keys';
-import { applyEffectsCommand } from '../effects/apply-effects';
-import { EHexActionType } from '../enums/hex-action-type';
-import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import {
   executeProgressCommand,
   serverKnowledgeContext,
@@ -22,13 +15,11 @@ import { fogRevealedSince } from './fog-events';
 import { explorerOf } from './game-boards';
 import { MapRegistry } from '../registry/world-map-registry';
 import { hexDistance } from '../utils/hex-utils';
-import { createRecordingPorts, type WorldClientHint, type WorldEffect } from './server-ports';
+import type { WorldEffect } from './server-ports';
 import { worldDropContext, type ServerWorld } from './server-world';
-import { tokenOn } from './token-commands';
 import { heroCellOf, moveHero } from './hero-presence';
 import { presenceOn } from './board-arrival';
 import { isPlayer, playerActor, type Actor, type ActorCommand } from '../actors/actor-command';
-import { assertNever } from '../utils/assert-never';
 
 export interface WorldRun {
   world: ServerWorld;
@@ -36,7 +27,6 @@ export interface WorldRun {
   inventory: InventoryState;
   heroId: string;
   now: number;
-  client?: WorldClientHint;
 }
 
 export type WorldOutcome =
@@ -134,7 +124,7 @@ function moveOneHex(run: WorldRun, hero: HeroState, target: IHexCoordinates): He
   const { events } = applyCommand(
     planning,
     { type: 'MOVE_HERO', payload: { heroId: run.heroId, target } },
-    createRecordingPorts().ctx,
+    { worldMap: { combatActive: false } },
   );
   if (!events.some((event) => event.type === 'HERO_MOVED'))
     return { ok: false, code: 'UNREACHABLE', events };
@@ -168,9 +158,7 @@ export function worldBattleOpen(world: ServerWorld): boolean {
   return world.engagement?.ambush === true;
 }
 
-export type WorldAction =
-  | { kind: 'step'; target: IHexCoordinates }
-  | { kind: 'act'; command: StartHexActionCommand['payload']; travelling: boolean };
+export type WorldAction = { kind: 'step'; target: IHexCoordinates };
 
 export function worldTurnRefusal(
   run: WorldRun,
@@ -183,30 +171,11 @@ export function worldTurnRefusal(
 export function actInWorld(run: WorldRun, command: ActorCommand<WorldAction>): WorldOutcome {
   const refused = worldTurnRefusal(run, command.actor);
   if (refused) return refuse(refused);
-  const { action } = command;
-  switch (action.kind) {
-    case 'step':
-      return stepPlayer(run, action.target);
-    case 'act':
-      return actPlayer(run, action.command, action.travelling);
-    default:
-      return assertNever(action);
-  }
+  return stepPlayer(run, command.action.target);
 }
 
 export function stepWorld(run: WorldRun, target: IHexCoordinates): WorldOutcome {
   return actInWorld(run, { actor: playerActor(run.heroId), action: { kind: 'step', target } });
-}
-
-export function actWorld(
-  run: WorldRun,
-  command: StartHexActionCommand['payload'],
-  travelling = false,
-): WorldOutcome {
-  return actInWorld(run, {
-    actor: playerActor(run.heroId),
-    action: { kind: 'act', command, travelling },
-  });
 }
 
 function stepPlayer(run: WorldRun, target: IHexCoordinates): WorldOutcome {
@@ -244,82 +213,4 @@ export function stepWithPayment(
   if (!paid || !paid.ok)
     return refuse(paid && !paid.ok ? paid.code : 'REJECTED', paid?.events ?? []);
   return arriveAt(run, target, move, paid);
-}
-
-function startRejected(command: StartHexActionCommand['payload'], message: string): DomainEvent {
-  const { coordinates, actionType } = command;
-  return { type: 'HEX_ACTION_START_REJECTED', payload: { coordinates, actionType, message } };
-}
-
-function actPlayer(
-  run: WorldRun,
-  command: StartHexActionCommand['payload'],
-  travelling: boolean,
-): WorldOutcome {
-  const hero = heroOf(run);
-  if (!hero) return refuse('NO_POSITION');
-  if (hexDistance(hero.coordinates, command.coordinates) > 1) return refuse('TOO_FAR');
-  const { held, missing } = heldToolFor(
-    run.inventory,
-    command.toolKey,
-    run.client?.tool.active,
-    run.client?.tool.itemId,
-  );
-  if (missing)
-    return refuse('ACTION_REJECTED', [startRejected(command, `Need a tool: ${missing}`)]);
-  if (held?.item.token?.durability === 0) {
-    return refuse('ACTION_REJECTED', [startRejected(command, 'Tool is broken!')]);
-  }
-  const descentTile =
-    command.actionType === EHexActionType.ENTER
-      ? run.world.map.cells.find((tile) => hexDistance(tile.coordinates, command.coordinates) === 0)
-      : undefined;
-  const descent = descentTile ? tokenOn(run.world.map, descentTile) : null;
-  const locked =
-    descent?.hexobjectKey === HEXOBJECT_KEYS.DELVE_DESCENT &&
-    descent.groupType === EHexobjectGroup.CONSTRUCTION &&
-    descent.construction.isLocked;
-  const key = locked && travelling ? carriedDelveKey(run.inventory, run.world.map.id) : undefined;
-  if (locked && !key) return refuse('DELVE_KEY_REQUIRED');
-
-  const from = { ...hero.coordinates };
-  const world: ServerWorld = { ...run.world, map: run.world.map };
-  const progress = structuredClone(run.progress);
-  const inventory = structuredClone(run.inventory);
-  const state = stateOf({ ...run, world, progress, inventory }, hero);
-  const toolKey = held?.item.key ?? HEXOBJECT_KEYS.HAND;
-  const { ctx, effects } = createRecordingPorts();
-  const { events } = applyCommand(
-    state,
-    {
-      type: 'START_HEX_ACTION',
-      payload: { ...command, heroId: run.heroId, now: run.now, toolKey },
-    },
-    ctx,
-  );
-  if (events.some((event) => event.type === 'HEX_ACTION_START_REJECTED')) {
-    return refuse('ACTION_REJECTED', events, effects);
-  }
-  if (key) {
-    const unlocked = applyEffectsCommand(state, {
-      type: 'APPLY_EFFECTS',
-      payload: { effects: [{ effectId: 'unlock', target: command.coordinates }] },
-    });
-    events.push(...unlocked.events);
-    state.inventory = consumeDelveKey(state.inventory ?? inventory, key, events);
-  }
-  world.engagement = state.engagement ?? world.engagement;
-  const stands = hero.coordinates;
-  if (hexDistance(stands, from) > 0) {
-    moveHero(world, { id: run.heroId, sight: run.inventory }, stands);
-    if (progress.presence) progress.presence = presenceOn(world);
-  }
-  return {
-    ok: true,
-    world,
-    progress,
-    inventory: state.inventory ?? inventory,
-    events,
-    effects,
-  };
 }

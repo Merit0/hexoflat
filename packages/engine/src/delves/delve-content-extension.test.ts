@@ -18,6 +18,7 @@ const profile: DelveProfile = {
   caveRecipe: 'audit-cave',
   bossRecipe: 'audit-boss',
   caveLevels: [1, 1],
+  boundary: undefined,
   chestChance: '1/1',
   guardedChestChance: '1/1',
   squads: [{ squad: contentKey('archer-watch'), spot: 'deep', minSteps: 3, guardsChest: true }],

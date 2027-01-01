@@ -31,7 +31,7 @@
 
 The replacement scenario exposed a real defect: inventory/battle hand comparison used keys alone. `HandKeys.tokenIds?` carries the prospective weapon/shield token identities; `set-hands.tokenIds?` carries right/left ids to the engine, which validates ownership/key and distinct ids before spending swap Will. Same-type token changes now count as hand changes, select the exact bag item and synchronize authoritative inventory by token id. `HANDS_SET` records requested ids when supplied. Legacy key-only commands remain valid; no snapshot/version migration. Regression tests: `equipment-tokens.test.ts` (same-type replacement + unowned token refusal), `inventory-moves.test.ts` (same-type replacement reaches the gate before mutation).
 
-Gate return placement (2026-11-19): `findEntryHex` accepts optional `fromLocation`; gate travel supplies the origin so arrival prefers a reciprocal WORLD ENTER gate (cave exit → cave entrance on Silesia). Falls back to the registered entry/board exit when missing. Keep border crossing/portal/respawn semantics independent. Regression: `world/travel.test.ts`, five seeds plus browser dungeon-exit cycles.
+Gate return placement: a gate lands the hero on a free cell beside the gate back or beside the cave entrance (`enter-portal.ts`, `leave-delve.ts`), and answers `NO_ARRIVAL` when there is none. Board edge, hero portal and respawn have their own rules.
 
 ## Smart Step (A04, 2026-11-20)
 
@@ -47,11 +47,11 @@ Focus is deferred to A16, the last attribute after A07–A15, before the final g
 
 Current attribute scope (user correction, 2026-11-20): weapons, shields, armor, boots, gloves and helmets only. Defer attributes exclusive to other types until their items are added to the game. A07 Trade waits for rings; its uncommitted work was removed. Keep completed Wisdom and owned-token compatibility. This overrides “next A07” and does not enable disabled types.
 
-## Yield (A08, 2026-11-20)
+## Yield (A08) is removed (RT-2, 2026-12-29)
 
-User includes axe/pickaxe in scope. Yield requires TOOL capability; plain swords/shields never roll it, and factory overrides must obey the same gate. `yield` → item-scoped harvestBonus, sum/cap 2, profiles +1 / +1 / +1…2 / +1…2. `resolveItemStats` resolves only the acting item's implemented item attributes (deprecated owned tokens retained); `stat-values.ts` shares aggregation/caps with the hero resolver. Do not sum other equipped tools or bag items.
+`yield`, its profiles and the stat `harvestBonus` are deleted: a harvest gives one token and no tool changes that. An owned item that still holds `yield` loads, shows no row and has no effect. Crit-chance, crit-dmg and trophy exclude tools, so `will` is the only attribute that an axe or a pickaxe can roll. The profile field `countWeightsByType` gives a type its own counts: 0 or 1 attribute for both tools, with zero at 55 / 40 / 25 / 10 % on tiers 1–4. These are the shares that the old cut of 2 to 1 gave, so tokens, names and prices of tools do not change. A tool never gets the third price band.
 
-CUT and MINE are off until the resource group returns (last at 63ddafa2), so nothing reads harvestBonus in the world now.
+`attributeCountFailures` (`tokens/equipment/attribute-count-rules.ts`) refuses `ATTRIBUTE_COUNT_UNSATISFIABLE` when an enabled type can ask for more attributes than it can roll. The factory also checks the allowlists of base tools and the authored attributes of unique tools. For a tool the generator throws and does not cut the count. A disabled type is not checked: the ring can roll only `will`, so it needs its own weights or a second attribute before it is enabled. A second tool attribute is a content change: the attribute, its profile row and the new weights (REQ-RT-048, REQ-RT-049, REQ-RT-053..055).
 
 ## Trophy (A09, 2026-11-20)
 

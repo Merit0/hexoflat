@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { EHexActionType } from '../enums/hex-action-type';
 import { KnowledgeCommandSchema, type KnowledgeCommand } from '../knowledge/commands';
 import {
   AutoPlaceItemCommandSchema,
@@ -21,18 +20,6 @@ export const hexCoordinatesSchema = z.object({
   columnIndex: z.number(),
   rowIndex: z.number(),
 });
-
-export const StartHexActionCommandSchema = z.object({
-  type: z.literal('START_HEX_ACTION'),
-  payload: z.object({
-    heroId: z.string(),
-    coordinates: hexCoordinatesSchema,
-    actionType: z.enum(EHexActionType),
-    toolKey: z.string(),
-    now: z.number(),
-  }),
-});
-export type StartHexActionCommand = z.infer<typeof StartHexActionCommandSchema>;
 
 export const MoveHeroCommandSchema = z.object({
   type: z.literal('MOVE_HERO'),
@@ -73,7 +60,6 @@ export const ResetSkillsCommandSchema = z.object({
 export type ResetSkillsCommand = z.infer<typeof ResetSkillsCommandSchema>;
 
 export type HexEngineCommand =
-  | StartHexActionCommand
   | MoveHeroCommand
   | CrossExitCommand
   | KnowledgeCommand
@@ -87,7 +73,6 @@ export const HEX_ENGINE_COMMAND_SCHEMAS: Record<
   HexEngineCommand['type'],
   z.ZodType<HexEngineCommand>
 > = {
-  START_HEX_ACTION: StartHexActionCommandSchema,
   MOVE_HERO: MoveHeroCommandSchema,
   CROSS_EXIT: CrossExitCommandSchema,
   KNOWLEDGE: KnowledgeCommandSchema,

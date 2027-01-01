@@ -14,6 +14,7 @@ import {
   type Ref,
 } from 'vue';
 import { heroTokenOn, pathOf, type BoardSnapshot } from '@/services/world/board-snapshot';
+import { depletedResourcesOf } from '@/services/world/depleted-resources';
 import { HEX_WORLD_SIZE, type BoardCamera, type PaneSize } from '@/render/board-camera';
 import { fogLookForBoardKind } from '@/render/fog-look';
 import { createHexBoardApp } from '@/render/pixi-app';
@@ -113,17 +114,25 @@ export function useHexBoard(opts: UseHexBoardOptions) {
       });
     });
 
-    function syncCells(snapshot: BoardSnapshot | null) {
+    function syncCells(
+      snapshot: BoardSnapshot | null,
+      depleted = snapshot ? depletedResourcesOf(snapshot) : undefined,
+    ) {
       displayedBoardId = snapshot?.boardId;
       const location = snapshot?.locationKey;
       tilesLayer.syncCells(
         snapshot?.cells ?? [],
         fogLookForBoardKind(location && MapRegistry.get(location)?.boardKind),
+        depleted,
       );
     }
 
     const stopCells = watch(
-      [() => opts.snapshot.value?.cells, () => opts.snapshot.value?.locationKey],
+      [
+        () => opts.snapshot.value?.cells,
+        () => opts.snapshot.value?.tokens,
+        () => opts.snapshot.value?.locationKey,
+      ],
       () => {
         if (!playing.value) syncCells(opts.snapshot.value);
       },
@@ -146,6 +155,7 @@ export function useHexBoard(opts: UseHexBoardOptions) {
     const unregisterWalk = registerWalkPlayback(async (source, steps, apply) => {
       const walker = heroTokenOn(source);
       if (!walker || source.boardId !== displayedBoardId) return apply();
+      const depleted = depletedResourcesOf(source);
       const cells = new Map(source.cells.map((cell) => [coordinateKey(cell.coordinates), cell]));
       playing.value = true;
       try {
@@ -154,7 +164,7 @@ export function useHexBoard(opts: UseHexBoardOptions) {
         if (cancelled) return destination;
         await tokenLayer.playWalk(walker.id, steps, ({ revealed }) => {
           for (const cell of revealed) cells.set(coordinateKey(cell.coordinates), cell);
-          if (revealed.length) syncCells({ ...source, cells: [...cells.values()] });
+          if (revealed.length) syncCells({ ...source, cells: [...cells.values()] }, depleted);
         });
         return destination;
       } finally {

@@ -1,17 +1,17 @@
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import type { HexTileModel } from '../map/models/hex-tile-model';
 import { freeCellNear } from '../world/cell-entry';
 import { arrivalStream, changeBoard, refuse } from '../world/change-board';
 import { boardAt, heroJourneyOf, visitExitOf } from '../world/journey';
 import { transitionCrossingRefusal, type AllowedTransition } from '../world/resolve-transition';
+import { consumeOrigin } from '../world/single-use-entrance';
 import { boardCellsWithTokens } from '../world/token-commands';
 import { passVisit } from '../world/travel';
-import type { TravelOutcome, TravelRun } from '../world/travel-types';
+import type { GateTarget, TravelOutcome, TravelRun } from '../world/travel-types';
 
 export function leaveDelve(
   run: TravelRun,
   heroAt: IHexCoordinates,
-  exit: HexTileModel,
+  exit: GateTarget,
   { contract }: AllowedTransition,
 ): TravelOutcome {
   const { world, progress, inventory } = run;
@@ -28,15 +28,17 @@ export function leaveDelve(
     arrivalStream(destination, progress),
   );
   if (!arrival) return refuse('NO_ARRIVAL');
+  const returned = { ...structuredClone(progress), delves: visit.delves };
+  const consumed = consumeOrigin(run, destination, 'LEAVE_DELVE', returned);
   return changeBoard(run, {
     to: back.board,
     destination,
     arrival,
     leftAt: heroAt,
     via: 'portal',
-    progress: { ...structuredClone(progress), delves: visit.delves },
+    progress: returned,
     inventory,
-    events: [...visit.events],
+    events: [...visit.events, ...consumed],
     effects: [],
   });
 }

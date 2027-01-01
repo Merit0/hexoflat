@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { TOKEN_FACES } from '../abstraction/hexobject-abstraction';
 import { CELL_TYPE_IDS } from '../boards/cell-type';
 import { isTerrainAlwaysVisible } from '../boards/terrain';
 import { EXIT_SIDES } from '../boards/exits';
@@ -18,7 +19,7 @@ import {
 } from '../boards/board-descriptors';
 import { mapTierSchema } from '../tokens/token-keys';
 import { HAND_SLOTS } from '../tools/hero-tools';
-import { TOKEN_ACTIONS } from '../token-interaction/analyse-interaction';
+import { TOKEN_ACTIONS } from '../enums/hex-action-type';
 import type { BoardGeneration } from '../board-setup/pipeline/generation-diagnostics';
 import { sha256Hex } from '../utils/hash/sha256';
 import { deriveStream } from '../utils/random-seeded';
@@ -27,7 +28,6 @@ import { findEntryHex } from './hero-placement';
 import { boardOwnerOf, type BoardOwner } from './board-owner';
 import { requireArrival } from './board-arrival';
 import { explorerOf } from './game-boards';
-import { cellsInSight, type HeroSight } from './hero-sight';
 import { BOARD_WORLD_FORMAT, documentFormatOf } from './world-document-format';
 
 export interface ServerWorld {
@@ -105,14 +105,23 @@ const clientTokenViewSchema = z.strictObject({
   id: z.string().min(1),
   kind: z.string().min(1),
   coordinates: cellCoordinatesSchema,
+  face: z.enum(TOKEN_FACES).optional(),
+  activeKind: z.string().min(1).nullable().optional(),
   options: z.array(z.strictObject({ toolId: z.string().min(1), action: z.enum(TOKEN_ACTIONS) })),
 });
 export type ClientTokenView = Readonly<z.infer<typeof clientTokenViewSchema>>;
 
+export function shownKindOf({ kind, activeKind }: Pick<ClientTokenView, 'kind' | 'activeKind'>) {
+  return activeKind ?? kind;
+}
+
 const clientBoardDescriptorSchema = z.discriminatedUnion('kind', [
   staticBoardDescriptorSchema,
   recipeBoardDescriptorSchema.omit({ seed: true }).extend({
-    params: z.strictObject({ tier: mapTierSchema.optional() }),
+    params: z.strictObject({
+      tier: mapTierSchema.optional(),
+      boundaryKind: z.string().min(1).optional(),
+    }),
   }),
 ]);
 
@@ -193,13 +202,12 @@ export function buildServerWorld(
   input: {
     locationKey: LocationKey;
     worldSeed: string;
-    sight: HeroSight;
     background: string;
     fogPolicy: TFogPolicy;
   },
   created: CreatedBoard,
 ): ServerWorld {
-  const { locationKey, worldSeed, sight, background, fogPolicy } = input;
+  const { locationKey, worldSeed, background, fogPolicy } = input;
   const { map, generation } = created;
   const boardGeneration = generation && {
     ...generation,
@@ -213,7 +221,6 @@ export function buildServerWorld(
     'BOARD_ENTRY',
     { locationKey, map },
   );
-  explorer.reveal(cellsInSight(map, entry, sight), 'arrival');
 
   return {
     locationKey,

@@ -19,7 +19,11 @@ import {
   storeHeroOn,
 } from './world-test-support';
 import { WorldService, type WorldResponse } from './world.service';
-import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
+import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
+import { croupierOf } from '@hexoflat/engine/world/game-boards';
+import { readSavedStacks } from './placement-documents';
+import { saveWorldDocument } from './world-documents';
+import { tokenIdOn, tokenOnBoard } from '@hexoflat/engine/world/token-commands';
 import { isExplored } from '@hexoflat/engine/world/exploration-test-setup';
 
 const dbAvailable = inject('dbAvailable');
@@ -138,31 +142,21 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
     };
   }
 
-  it('REQ-TOOL-59 a hero saved in placement-v1 before the ring loads and walks', async () => {
-    const { userId, heroId, hero } = await newHeroIn(CAMP);
-    const { mapId, coordinates } = hero as Presence;
-    const placement = await savedPlacementOf(userId, heroId);
-    const token = {
-      id: heroId,
-      hexobjectKey: 'hero',
-      groupType: 'hero',
-      isInteractable: false,
-      collision: 'none',
-    };
-    const old = JSON.stringify({
-      format: 'placement-v1',
-      boards: { [mapId]: { [coordinateKey(coordinates)]: [token] } },
-    });
-    await placement.write(old);
+  it.each(['placement-v1', 'placement-v3', 'placement-v4'])(
+    'REQ-RT-039 REQ-RT-080 REQ-TM-057 a %s document is refused as an unsupported save and stays',
+    async (format) => {
+      const { userId, heroId } = await newHeroIn(CAMP);
+      const placement = await savedPlacementOf(userId, heroId);
+      const saved = JSON.parse(await placement.read()) as object;
+      const old = JSON.stringify({ ...saved, format });
+      await placement.write(old);
 
-    expect(heroOf((await world.snapshot(userId, heroId)) as Projection)).toEqual(hero);
-    const target = await freeStep(userId, heroId);
-    expect(await send(userId, heroId, 'WORLD_MOVE_TO', { target })).toMatchObject({
-      result: 'applied',
-      hero: { coordinates: target },
-    });
-    await expectHeroOnItsBoard(userId, heroId);
-  });
+      await expect(world.snapshot(userId, heroId)).rejects.toMatchObject({
+        code: 'SAVE_FORMAT_UNSUPPORTED',
+      });
+      expect(await placement.read()).toBe(old);
+    },
+  );
 
   it('REQ-TOOL-59 a placement-v2 document is refused as an unsupported save and stays', async () => {
     const { userId, heroId } = await newHeroIn(CAMP);
@@ -171,7 +165,7 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
       format: string;
       boards: Record<string, Record<string, object[]>>;
     };
-    expect(format).toBe('placement-v1');
+    expect(format).toBe('placement-v5');
     const leveled = Object.fromEntries(
       Object.entries(boards).map(([mapId, cells]) => [
         mapId,
@@ -190,6 +184,166 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
       code: 'SAVE_FORMAT_UNSUPPORTED',
     });
     expect(await placement.read()).toBe(newer);
+  });
+
+  describe('REQ-TF the saved state of a token', () => {
+    type SavedToken = Record<string, unknown> & { id: string };
+    type SavedPlacement = { format: string; boards: Record<string, Record<string, SavedToken[]>> };
+
+    const chestAt = (extra: object) => ({
+      container: {
+        id: 'chest:1',
+        kind: 'chest',
+        at: { q: 0, r: 0 },
+        contents: null,
+        status: 'full',
+        ...extra,
+      },
+    });
+
+    async function heroSavedWith(fields: object) {
+      const { userId, heroId, hero } = await newHeroIn(CAMP);
+      const placement = await savedPlacementOf(userId, heroId);
+      const saved = JSON.parse(await placement.read()) as SavedPlacement;
+      const { mapId, coordinates } = hero as Presence;
+      Object.assign(saved.boards[mapId][coordinateKey(coordinates)][0], fields);
+      const raw = JSON.stringify(saved);
+      await placement.write(raw);
+      return { userId, heroId, hero, placement, raw };
+    }
+
+    it.each([
+      { damage: 'an unknown field', fields: { reverse: { outcome: 'cave-entrance' } } },
+      { damage: 'a wrong type', fields: { quantity: 'two' } },
+      { damage: 'an invalid nested state', fields: chestAt({ status: 'open' }) },
+      { damage: 'an unknown nested field', fields: chestAt({ trap: true }) },
+      { damage: 'the state of another group', fields: { creature: { hp: 7 } } },
+      { damage: 'the removed resource state', fields: { resource: { amount: 7 } } },
+      { damage: 'the group of another kind', fields: { groupType: 'resource' } },
+    ])('REQ-TF-012 REQ-TF-017 $damage makes a damaged save that stays as it is', async (row) => {
+      const { userId, heroId, placement, raw } = await heroSavedWith(row.fields);
+
+      await expect(world.snapshot(userId, heroId)).rejects.toMatchObject({
+        code: 'SAVE_DOCUMENT_INVALID',
+      });
+      expect(await placement.read()).toBe(raw);
+    });
+
+    it('REQ-TF-019 a save with copies of content properties opens and content wins', async () => {
+      const { userId, heroId, hero, placement } = await heroSavedWith({
+        collision: 'solid',
+        spritePath: '/old/hero.png',
+        description: 'old text',
+        alwaysVisible: true,
+      });
+
+      expect(heroOf((await world.snapshot(userId, heroId)) as Projection)).toEqual(hero);
+      const target = await freeStep(userId, heroId);
+      expect(await send(userId, heroId, 'WORLD_MOVE_TO', { target })).toMatchObject({
+        result: 'applied',
+      });
+
+      const saved = JSON.parse(await placement.read()) as SavedPlacement;
+      expect(saved.format).toBe('placement-v5');
+      expect(saved.boards[(hero as Presence).mapId][coordinateKey(target)]).toEqual([
+        {
+          id: heroId,
+          hexobjectKey: 'hero',
+          groupType: 'hero',
+        },
+      ]);
+    });
+
+    it('REQ-TF-012 REQ-TF-020 two boulders keep their own state, id and order in the database', async () => {
+      const { userId, heroId, hero } = await newHeroIn('silesia');
+      const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+      const { mapId } = hero as Presence;
+      const at = await freeStep(userId, heroId);
+      const held = await readStoredWorld(kit.db, expeditionId, mapId);
+      const boulderWith = (id: string, state: object, hidden: boolean) => {
+        const boulder = HexObjectFactory.create(id, 'boulder');
+        Object.assign(boulder, state);
+        if (hidden) boulder.concealed = true;
+        return boulder;
+      };
+      const lower = boulderWith('play:t901', { quantity: 3 }, true);
+      const upper = boulderWith('play:t902', { quantity: 9 }, false);
+      for (const boulder of [lower, upper])
+        expect(croupierOf(held.map).placeToken(held.map, at, boulder)).toEqual({ kind: 'PLACED' });
+      const stackIn = async () =>
+        (await kit.db.transaction((tx) => readSavedStacks(tx, expeditionId, mapId))).find(
+          (stack) => coordinateKey(stack.at) === coordinateKey(at),
+        )!.tokens;
+
+      await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
+      const first = await stackIn();
+      const again = await readStoredWorld(kit.db, expeditionId, mapId);
+      await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, again));
+
+      expect(first).toEqual([lower, upper]);
+      expect(await stackIn()).toEqual(first);
+      const { tokens } = (await world.snapshot(userId, heroId)) as Projection;
+      expect(tokens.filter(({ id }) => id.startsWith('play:t90'))).toEqual([
+        { id: 'play:t902', kind: 'boulder', coordinates: at, face: 'FRONT', options: [] },
+      ]);
+    });
+
+    it('REQ-TF-025 REQ-TF-027 REQ-TF-029 the database keeps an accepted state and never a refused one', async () => {
+      const { userId, heroId, hero } = await newHeroIn('silesia');
+      const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+      const { mapId } = hero as Presence;
+      const at = await freeStep(userId, heroId);
+      const held = await readStoredWorld(kit.db, expeditionId, mapId);
+      const croupier = croupierOf(held.map);
+      const boulder = HexObjectFactory.create('play:t901', 'boulder');
+      expect(croupier.placeToken(held.map, at, boulder)).toEqual({ kind: 'PLACED' });
+
+      croupier.changeTokenState(held.map, boulder.id, { ...boulder, quantity: 3 });
+      expect(() =>
+        croupier.changeTokenState(
+          held.map,
+          boulder.id,
+          HexObjectFactory.create(boulder.id, 'coins'),
+        ),
+      ).toThrow(expect.objectContaining({ code: 'TOKEN_STATE_REFUSED' }));
+      await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
+
+      const again = await readStoredWorld(kit.db, expeditionId, mapId);
+      expect(tokenOnBoard(again.map, boulder.id)).toEqual(boulder);
+      expect(tokenOnBoard(again.map, boulder.id)).toMatchObject({
+        hexobjectKey: 'boulder',
+        quantity: 3,
+      });
+    });
+
+    it('REQ-TF-035 REQ-TF-039 the database keeps an admitted token and never a refused one', async () => {
+      const { userId, heroId, hero } = await newHeroIn('silesia');
+      const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+      const { mapId } = hero as Presence;
+      const at = await freeStep(userId, heroId);
+      const held = await readStoredWorld(kit.db, expeditionId, mapId);
+      const croupier = croupierOf(held.map);
+      const serial = croupier.nextTokenSerial;
+      const place = (quantity: number) =>
+        croupier.placeNewToken(held.map, at, (id) => ({
+          ...HexObjectFactory.create(id, 'boulder'),
+          quantity,
+        }));
+
+      expect(place(0)).toEqual({
+        kind: 'REFUSED',
+        code: 'TOKEN_STATE_REFUSED',
+        reasons: ['quantity'],
+      });
+      expect(croupier.nextTokenSerial).toBe(serial);
+      const placed = place(3);
+      if (placed.kind === 'REFUSED') throw new Error('the boulder was refused');
+      await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
+
+      const again = await readStoredWorld(kit.db, expeditionId, mapId);
+      expect(placed.token.id).toBe(`play:t${serial}`);
+      expect(tokenOnBoard(again.map, placed.token.id)).toEqual(placed.token);
+    });
   });
 
   it('REQ-HERO-04 a fresh hero stands nowhere', async () => {

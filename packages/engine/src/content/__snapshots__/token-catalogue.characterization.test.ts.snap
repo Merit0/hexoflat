@@ -24,7 +24,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": undefined,
     "title": "content.archer-watch.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -50,7 +49,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "creature",
     "hexobjectKey": "archer-watch",
     "id": "0:0:archer-watch",
-    "isInteractable": true,
     "spritePath": "/enemy-assets/enemies-sprites/skeleton-hex.png",
     "tileBackground": undefined,
   },
@@ -77,7 +75,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "content.archer-watch.tableRule",
     "groupType": "creature",
     "hexobjectKey": "archer-watch",
-    "isInteractable": true,
     "spritePath": "/enemy-assets/enemies-sprites/skeleton-hex.png",
     "tileBackground": undefined,
   },
@@ -100,16 +97,14 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "traits": {
       "weightKG": 1,
     },
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
     "collision": "solid",
-    "description": "This is the Axe! Use it to cut the trees. This tool can make damage! It is very durable.",
+    "description": "This is the Axe! Use it to cut the trees. This tool can make damage!",
     "groupType": "tool",
     "hexobjectKey": "axe",
     "id": "0:0:axe",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-loot/axe-token.png",
     "tileBackground": undefined,
     "tool": {
@@ -117,8 +112,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
       "capabilities": {
         "canAttack": true,
       },
-      "durability": 100,
-      "durabilityMax": 100,
       "tokenType": {
         "boss": false,
         "kind": "idol",
@@ -131,10 +124,9 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
   "prototype": {
     "alwaysVisible": undefined,
     "collision": "solid",
-    "description": "This is the Axe! Use it to cut the trees. This tool can make damage! It is very durable.",
+    "description": "This is the Axe! Use it to cut the trees. This tool can make damage!",
     "groupType": "tool",
     "hexobjectKey": "axe",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-loot/axe-token.png",
     "tileBackground": undefined,
     "tool": {
@@ -142,8 +134,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
       "capabilities": {
         "canAttack": true,
       },
-      "durability": 100,
-      "durabilityMax": 100,
       "tokenType": {
         "boss": false,
         "kind": "idol",
@@ -182,7 +172,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": undefined,
     "title": "content.bone-court.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -209,7 +198,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "creature",
     "hexobjectKey": "bone-court",
     "id": "0:0:bone-court",
-    "isInteractable": true,
     "spritePath": "/enemy-assets/boss-hex-images/skeleton-king-hex.png",
     "tileBackground": undefined,
   },
@@ -237,13 +225,59 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "content.bone-court.tableRule",
     "groupType": "creature",
     "hexobjectKey": "bone-court",
-    "isInteractable": true,
     "spritePath": "/enemy-assets/boss-hex-images/skeleton-king-hex.png",
     "tileBackground": undefined,
   },
   "tags": [
     "enemy",
   ],
+  "transition": null,
+}
+`;
+
+exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TOK-03 boulder resolves to the same prototype, meta, tags and object 1`] = `
+{
+  "meta": {
+    "actions": {
+      "MINE": {
+        "label": "Mine",
+        "requiredTool": "pickaxe",
+        "willCost": 2,
+      },
+    },
+    "enter": undefined,
+    "heal": undefined,
+    "key": "boulder",
+    "subtitle": "content.boulder.subtitle",
+    "title": "content.boulder.title",
+    "traits": undefined,
+  },
+  "object": {
+    "alwaysVisible": undefined,
+    "collision": "solid",
+    "description": "content.boulder.description",
+    "groupType": "resource",
+    "hexobjectKey": "boulder",
+    "id": "0:0:boulder",
+    "spritePath": "/hex-assets/hex-resources/rock-token-image.png",
+    "tileBackground": undefined,
+    "twoSided": {
+      "activeFace": "FRONT",
+    },
+  },
+  "prototype": {
+    "alwaysVisible": undefined,
+    "collision": "solid",
+    "description": "content.boulder.description",
+    "groupType": "resource",
+    "hexobjectKey": "boulder",
+    "spritePath": "/hex-assets/hex-resources/rock-token-image.png",
+    "tileBackground": undefined,
+    "twoSided": {
+      "activeFace": "FRONT",
+    },
+  },
+  "tags": [],
   "transition": null,
 }
 `;
@@ -276,7 +310,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "Camping",
     "title": "Camping Gate",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -289,7 +322,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "construction",
     "hexobjectKey": "camping-entrance",
     "id": "0:0:camping-entrance",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-constructs/camping-door-hex.png",
     "tileBackground": undefined,
   },
@@ -303,13 +335,10 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "This is the Camping",
     "groupType": "construction",
     "hexobjectKey": "camping-entrance",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-constructs/camping-door-hex.png",
     "tileBackground": undefined,
   },
-  "tags": [
-    "portal",
-  ],
+  "tags": [],
   "transition": {
     "arrival": "RETURN_GATE",
     "from": [
@@ -352,7 +381,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "Forgotten Cave",
     "title": "Cave Entrance",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -365,7 +393,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "construction",
     "hexobjectKey": "cave-entrance",
     "id": "0:0:cave-entrance",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-constructs/cave-entrance-token-image.png",
     "tileBackground": undefined,
   },
@@ -379,13 +406,10 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "This is the Cave",
     "groupType": "construction",
     "hexobjectKey": "cave-entrance",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-constructs/cave-entrance-token-image.png",
     "tileBackground": undefined,
   },
-  "tags": [
-    "portal",
-  ],
+  "tags": [],
   "transition": {
     "arrival": "VISIT",
     "crossesDimension": true,
@@ -429,7 +453,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "Silesia",
     "title": "Cave Exit",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -442,7 +465,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "construction",
     "hexobjectKey": "cave-exit",
     "id": "0:0:cave-exit",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-constructs/cave-exit-token-image.png",
     "tileBackground": undefined,
   },
@@ -456,13 +478,10 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "A way back out of the cave",
     "groupType": "construction",
     "hexobjectKey": "cave-exit",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-constructs/cave-exit-token-image.png",
     "tileBackground": undefined,
   },
-  "tags": [
-    "portal",
-  ],
+  "tags": [],
   "transition": {
     "arrival": "VISIT",
     "crossesDimension": true,
@@ -493,7 +512,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "Treasure",
     "title": "Chest",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -508,7 +526,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "construction",
     "hexobjectKey": "chest",
     "id": "0:0:chest",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-loot/chest-token.png",
     "tileBackground": undefined,
   },
@@ -524,7 +541,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "A locked chest. Someone left it here.",
     "groupType": "construction",
     "hexobjectKey": "chest",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-loot/chest-token.png",
     "tileBackground": undefined,
   },
@@ -545,7 +561,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "Empty",
     "title": "Open Chest",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -559,7 +574,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "construction",
     "hexobjectKey": "chest-open",
     "id": "0:0:chest-open",
-    "isInteractable": false,
     "spritePath": "/hex-assets/hex-loot/chest-token.png",
     "tileBackground": undefined,
   },
@@ -574,7 +588,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "The lid is up and nothing is left inside.",
     "groupType": "construction",
     "hexobjectKey": "chest-open",
-    "isInteractable": false,
     "spritePath": "/hex-assets/hex-loot/chest-token.png",
     "tileBackground": undefined,
   },
@@ -593,11 +606,9 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "Lucky find",
     "title": "Coins",
     "traits": {
-      "stackKey": "coins",
       "stackable": true,
       "weightKG": 0.001,
     },
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -606,12 +617,8 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "loot",
     "hexobjectKey": "coins",
     "id": "0:0:coins",
-    "isInteractable": true,
     "loot": {
-      "amount": 1,
-      "name": "Coins",
       "traits": {
-        "stackKey": "coins",
         "stackable": true,
         "weightKG": 0.001,
       },
@@ -625,12 +632,8 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "U are lucky and find the Coins",
     "groupType": "loot",
     "hexobjectKey": "coins",
-    "isInteractable": true,
     "loot": {
-      "amount": 1,
-      "name": "Coins",
       "traits": {
-        "stackKey": "coins",
         "stackable": true,
         "weightKG": 0.001,
       },
@@ -671,7 +674,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "content.delveDescent.subtitle",
     "title": "content.delveDescent.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -684,7 +686,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "construction",
     "hexobjectKey": "delve-descent",
     "id": "0:0:delve-descent",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-constructs/delve-descent-token-image.png",
     "tileBackground": undefined,
   },
@@ -698,7 +699,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "content.delveDescent.description",
     "groupType": "construction",
     "hexobjectKey": "delve-descent",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-constructs/delve-descent-token-image.png",
     "tileBackground": undefined,
   },
@@ -746,7 +746,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "content.delveExitPortal.subtitle",
     "title": "content.delveExitPortal.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -759,7 +758,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "construction",
     "hexobjectKey": "delve-exit-portal",
     "id": "0:0:delve-exit-portal",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-constructs/hero-portal/portal-runes-frame.png",
     "tileBackground": undefined,
   },
@@ -773,7 +771,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "content.delveExitPortal.description",
     "groupType": "construction",
     "hexobjectKey": "delve-exit-portal",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-constructs/hero-portal/portal-runes-frame.png",
     "tileBackground": undefined,
   },
@@ -807,7 +804,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
       "stackable": false,
       "weightKG": 0,
     },
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -816,7 +812,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "loot",
     "hexobjectKey": "delve-key",
     "id": "0:0:delve-key",
-    "isInteractable": true,
     "loot": {
       "amount": 1,
       "name": "content.delveKey.title",
@@ -835,7 +830,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "content.delveKey.description",
     "groupType": "loot",
     "hexobjectKey": "delve-key",
-    "isInteractable": true,
     "loot": {
       "amount": 1,
       "name": "content.delveKey.title",
@@ -853,6 +847,68 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
 }
 `;
 
+exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TOK-03 diamond resolves to the same prototype, meta, tags and object 1`] = `
+{
+  "meta": {
+    "actions": {
+      "TAKE": {
+        "label": "content.token.take.label",
+        "requiredTool": "hand",
+        "willCost": 0,
+      },
+    },
+    "enter": undefined,
+    "heal": undefined,
+    "key": "diamond",
+    "subtitle": "content.diamond.subtitle",
+    "title": "content.diamond.title",
+    "traits": {
+      "stackable": true,
+      "weightKG": 0.1,
+    },
+  },
+  "object": {
+    "alwaysVisible": undefined,
+    "collision": "solid",
+    "description": "content.diamond.description",
+    "groupType": "loot",
+    "hexobjectKey": "diamond",
+    "id": "0:0:diamond",
+    "loot": {
+      "tokenType": {
+        "kind": "idol",
+      },
+      "traits": {
+        "stackable": true,
+        "weightKG": 0.1,
+      },
+    },
+    "spritePath": "/hex-assets/items/base/_placeholder.png",
+    "tileBackground": undefined,
+  },
+  "prototype": {
+    "alwaysVisible": undefined,
+    "collision": "solid",
+    "description": "content.diamond.description",
+    "groupType": "loot",
+    "hexobjectKey": "diamond",
+    "loot": {
+      "tokenType": {
+        "kind": "idol",
+      },
+      "traits": {
+        "stackable": true,
+        "weightKG": 0.1,
+      },
+    },
+    "spritePath": "/hex-assets/items/base/_placeholder.png",
+    "tileBackground": undefined,
+  },
+  "tags": [],
+  "transition": null,
+}
+`;
+
 exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TOK-03 emitter resolves to the same prototype, meta, tags and object 1`] = `
 {
   "meta": {
@@ -863,7 +919,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "content.emitter.subtitle",
     "title": "content.emitter.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -880,7 +935,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "creature",
     "hexobjectKey": "emitter",
     "id": "0:0:emitter",
-    "isInteractable": true,
     "spritePath": "/enemy-assets/boss-hex-images/emitter-token-image.png",
     "tileBackground": undefined,
   },
@@ -898,7 +952,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "content.emitter.description",
     "groupType": "creature",
     "hexobjectKey": "emitter",
-    "isInteractable": true,
     "spritePath": "/enemy-assets/boss-hex-images/emitter-token-image.png",
     "tileBackground": undefined,
   },
@@ -924,7 +977,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
       "stackable": true,
       "weightKG": 0.1,
     },
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -933,7 +985,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "loot",
     "hexobjectKey": "energy-bottle",
     "id": "0:0:energy-bottle",
-    "isInteractable": true,
     "loot": {
       "amount": 10,
       "name": "Energy Potion",
@@ -957,7 +1008,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "Bottle of Energy potion!",
     "groupType": "loot",
     "hexobjectKey": "energy-bottle",
-    "isInteractable": true,
     "loot": {
       "amount": 10,
       "name": "Energy Potion",
@@ -999,7 +1049,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "Rest spot",
     "title": "Fireplace",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -1012,7 +1061,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "construction",
     "hexobjectKey": "fireplace",
     "id": "0:0:fireplace",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-constructs/fireplace-token-image.png",
     "tileBackground": undefined,
   },
@@ -1026,7 +1074,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "This is the best place to relex!",
     "groupType": "construction",
     "hexobjectKey": "fireplace",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-constructs/fireplace-token-image.png",
     "tileBackground": undefined,
   },
@@ -1047,7 +1094,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "A fallen enemy rests here.",
     "title": "Grave",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -1060,7 +1106,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "construction",
     "hexobjectKey": "grave",
     "id": "0:0:grave",
-    "isInteractable": false,
     "spritePath": undefined,
     "tileBackground": undefined,
   },
@@ -1074,7 +1119,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "A fresh grave marks a fallen enemy.",
     "groupType": "construction",
     "hexobjectKey": "grave",
-    "isInteractable": false,
     "spritePath": undefined,
     "tileBackground": undefined,
   },
@@ -1095,7 +1139,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "traits": {
       "weightKG": 0,
     },
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -1104,7 +1147,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "tool",
     "hexobjectKey": "hand",
     "id": "0:0:hand",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-tools/hand-hex.png",
     "tileBackground": undefined,
     "tool": {
@@ -1119,10 +1161,7 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
         "canUse": true,
       },
       "defense": 0.1,
-      "durability": 1000000,
-      "durabilityMax": 1000000,
       "tokenType": {
-        "boss": false,
         "kind": "idol",
       },
       "traits": {
@@ -1136,7 +1175,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "This is the Hand! Use it to pick something.",
     "groupType": "tool",
     "hexobjectKey": "hand",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-tools/hand-hex.png",
     "tileBackground": undefined,
     "tool": {
@@ -1151,10 +1189,7 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
         "canUse": true,
       },
       "defense": 0.1,
-      "durability": 1000000,
-      "durabilityMax": 1000000,
       "tokenType": {
-        "boss": false,
         "kind": "idol",
       },
       "traits": {
@@ -1186,7 +1221,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "Rest spot",
     "title": "Healing Spring",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -1199,7 +1233,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "construction",
     "hexobjectKey": "healing-spring",
     "id": "0:0:healing-spring",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-constructs/fireplace-token-image.png",
     "tileBackground": undefined,
   },
@@ -1213,7 +1246,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "A spring whose waters mend wounds faster than a campfire.",
     "groupType": "construction",
     "hexobjectKey": "healing-spring",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-constructs/fireplace-token-image.png",
     "tileBackground": undefined,
   },
@@ -1239,7 +1271,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
       "stackable": true,
       "weightKG": 0.1,
     },
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -1248,7 +1279,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "loot",
     "hexobjectKey": "health-bottle",
     "id": "0:0:health-bottle",
-    "isInteractable": true,
     "loot": {
       "amount": 1,
       "name": "Health Potion",
@@ -1273,7 +1303,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "Bottle of Health potion!",
     "groupType": "loot",
     "hexobjectKey": "health-bottle",
-    "isInteractable": true,
     "loot": {
       "amount": 1,
       "name": "Health Potion",
@@ -1333,7 +1362,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "content.heavenPortal.subtitle",
     "title": "content.heavenPortal.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -1346,7 +1374,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "construction",
     "hexobjectKey": "heaven-portal",
     "id": "0:0:heaven-portal",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-constructs/heaven/heaven-portal/heaven-portal.png",
     "tileBackground": undefined,
   },
@@ -1360,13 +1387,10 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "content.heavenPortal.description",
     "groupType": "construction",
     "hexobjectKey": "heaven-portal",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-constructs/heaven/heaven-portal/heaven-portal.png",
     "tileBackground": undefined,
   },
-  "tags": [
-    "portal",
-  ],
+  "tags": [],
   "transition": {
     "arrival": "RETURN_GATE",
     "crossesDimension": true,
@@ -1391,7 +1415,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": undefined,
     "title": "content.battle.hero.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -1400,7 +1423,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "hero",
     "hexobjectKey": "hero",
     "id": "0:0:hero",
-    "isInteractable": false,
     "spritePath": "/hero-asssets/human-hex.png",
     "tileBackground": undefined,
   },
@@ -1410,7 +1432,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": undefined,
     "groupType": "hero",
     "hexobjectKey": "hero",
-    "isInteractable": false,
     "spritePath": "/hero-asssets/human-hex.png",
     "tileBackground": undefined,
   },
@@ -1425,21 +1446,19 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "actions": {
       "USE": {
         "label": "Use",
-        "requiredTool": "hero-portal",
+        "willCost": 10,
       },
     },
     "enter": undefined,
     "heal": undefined,
     "key": "hero-portal",
     "subtitle": "Opens a portal home",
-    "title": "Hero Portal",
+    "title": "Teleport Scroll",
     "traits": {
       "maxStack": 50,
-      "stackKey": "hero-portal",
       "stackable": true,
       "weightKG": 0.05,
     },
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -1448,21 +1467,15 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "loot",
     "hexobjectKey": "hero-portal",
     "id": "0:0:hero-portal",
-    "isInteractable": true,
     "loot": {
-      "amount": 1,
-      "name": "Hero Portal",
       "tokenType": {
-        "boss": false,
         "kind": "spark",
       },
       "traits": {
         "maxStack": 50,
-        "stackKey": "hero-portal",
         "stackable": true,
         "weightKG": 0.05,
       },
-      "usePrice": 10,
     },
     "spritePath": "/hex-assets/hex-loot/teleport-scroll-token.png",
     "tileBackground": undefined,
@@ -1473,29 +1486,20 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "A one-use scroll. Use it next to you to open a portal to the camp.",
     "groupType": "loot",
     "hexobjectKey": "hero-portal",
-    "isInteractable": true,
     "loot": {
-      "amount": 1,
-      "name": "Hero Portal",
       "tokenType": {
-        "boss": false,
         "kind": "spark",
       },
       "traits": {
         "maxStack": 50,
-        "stackKey": "hero-portal",
         "stackable": true,
         "weightKG": 0.05,
       },
-      "usePrice": 10,
     },
     "spritePath": "/hex-assets/hex-loot/teleport-scroll-token.png",
     "tileBackground": undefined,
   },
-  "tags": [
-    "portal",
-    "rare",
-  ],
+  "tags": [],
   "transition": null,
 }
 `;
@@ -1524,7 +1528,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "Way home",
     "title": "Hero Portal",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -1537,7 +1540,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "construction",
     "hexobjectKey": "hero-portal-endpoint",
     "id": "0:0:hero-portal-endpoint",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-constructs/hero-portal/portal-runes-frame.png",
     "tileBackground": undefined,
   },
@@ -1551,13 +1553,10 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "A passage between the camp and the place where the scroll was used.",
     "groupType": "construction",
     "hexobjectKey": "hero-portal-endpoint",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-constructs/hero-portal/portal-runes-frame.png",
     "tileBackground": undefined,
   },
-  "tags": [
-    "portal",
-  ],
+  "tags": [],
   "transition": null,
 }
 `;
@@ -1590,7 +1589,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "Silesia",
     "title": "Homeland Gate",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -1603,7 +1601,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "construction",
     "hexobjectKey": "homeland-gate",
     "id": "0:0:homeland-gate",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-constructs/camping-door-hex.png",
     "tileBackground": undefined,
   },
@@ -1617,13 +1614,10 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "This is the Silesia entrance!",
     "groupType": "construction",
     "hexobjectKey": "homeland-gate",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-constructs/camping-door-hex.png",
     "tileBackground": undefined,
   },
-  "tags": [
-    "portal",
-  ],
+  "tags": [],
   "transition": {
     "arrival": "RETURN_GATE",
     "from": [
@@ -1647,7 +1641,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "content.inferno.subtitle",
     "title": "content.inferno.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -1664,7 +1657,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "creature",
     "hexobjectKey": "inferno",
     "id": "0:0:inferno",
-    "isInteractable": true,
     "spritePath": "/enemy-assets/boss-hex-images/inferno-token-image.png",
     "tileBackground": undefined,
   },
@@ -1682,7 +1674,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "content.inferno.description",
     "groupType": "creature",
     "hexobjectKey": "inferno",
-    "isInteractable": true,
     "spritePath": "/enemy-assets/boss-hex-images/inferno-token-image.png",
     "tileBackground": undefined,
   },
@@ -1709,7 +1700,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "content.knowledgeBook.subtitle",
     "title": "content.knowledgeBook.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -1722,7 +1712,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "construction",
     "hexobjectKey": "knowledge-book",
     "id": "0:0:knowledge-book",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-constructs/open-book-table-token-image.png",
     "tileBackground": undefined,
   },
@@ -1736,7 +1725,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "content.knowledgeBook.description",
     "groupType": "construction",
     "hexobjectKey": "knowledge-book",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-constructs/open-book-table-token-image.png",
     "tileBackground": undefined,
   },
@@ -1752,6 +1740,7 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
   "archer-watch",
   "axe",
   "bone-court",
+  "boulder",
   "camping-entrance",
   "cave-entrance",
   "cave-exit",
@@ -1761,6 +1750,7 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
   "delve-descent",
   "delve-exit-portal",
   "delve-key",
+  "diamond",
   "emitter",
   "energy-bottle",
   "fireplace",
@@ -1780,7 +1770,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
   "mountain",
   "pickaxe",
   "quest-board",
-  "rock",
   "saw",
   "shield",
   "skeleton-archer",
@@ -1789,12 +1778,14 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
   "skeleton-warrior",
   "skeletor",
   "stash-chest",
+  "stone",
   "sword",
   "trader-stall",
   "training-grounds",
   "treasure-map",
   "tree",
   "wood-and-leaves",
+  "wooden-log",
 ]
 `;
 
@@ -1822,7 +1813,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": undefined,
     "title": "content.lone-skeleton.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -1847,7 +1837,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "creature",
     "hexobjectKey": "lone-skeleton",
     "id": "0:0:lone-skeleton",
-    "isInteractable": true,
     "spritePath": "/enemy-assets/enemies-sprites/skeleton-hex.png",
     "tileBackground": undefined,
   },
@@ -1873,7 +1862,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "content.lone-skeleton.tableRule",
     "groupType": "creature",
     "hexobjectKey": "lone-skeleton",
-    "isInteractable": true,
     "spritePath": "/enemy-assets/enemies-sprites/skeleton-hex.png",
     "tileBackground": undefined,
   },
@@ -1899,7 +1887,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
       "stackable": true,
       "weightKG": 0.1,
     },
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -1908,7 +1895,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "loot",
     "hexobjectKey": "mana-bottle",
     "id": "0:0:mana-bottle",
-    "isInteractable": true,
     "loot": {
       "amount": 10,
       "name": "Mana Potion",
@@ -1932,7 +1918,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "Bottle of Mana potion!",
     "groupType": "loot",
     "hexobjectKey": "mana-bottle",
-    "isInteractable": true,
     "loot": {
       "amount": 10,
       "name": "Mana Potion",
@@ -1960,7 +1945,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
   "meta": {
     "actions": {
       "MINE": {
-        "durationMs": 10000,
         "label": "Mine",
         "requiredTool": "pickaxe",
         "willCost": 2,
@@ -1972,9 +1956,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "Can be mined through",
     "title": "Mountain",
     "traits": undefined,
-    "yields": {
-      "stone": 10,
-    },
   },
   "object": {
     "alwaysVisible": true,
@@ -1983,17 +1964,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "resource",
     "hexobjectKey": "mountain",
     "id": "0:0:mountain",
-    "isInteractable": true,
-    "resource": {
-      "amount": 10000,
-      "isAvailable": true,
-      "maxAmount": 10000,
-      "regrowAt": null,
-      "regrowMs": null,
-      "traits": {
-        "mineable": true,
-      },
-    },
     "spritePath": "/hex-assets/hex-resources/rock-token-image.png",
     "tileBackground": "/hex-assets/board-hexes/stone-hex.png",
   },
@@ -2003,17 +1973,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "A rock wall. Mine it away to open a path.",
     "groupType": "resource",
     "hexobjectKey": "mountain",
-    "isInteractable": true,
-    "resource": {
-      "amount": 10000,
-      "isAvailable": true,
-      "maxAmount": 10000,
-      "regrowAt": null,
-      "regrowMs": null,
-      "traits": {
-        "mineable": true,
-      },
-    },
     "spritePath": "/hex-assets/hex-resources/rock-token-image.png",
     "tileBackground": "/hex-assets/board-hexes/stone-hex.png",
   },
@@ -2037,16 +1996,14 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "traits": {
       "weightKG": 1.5,
     },
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
     "collision": "solid",
-    "description": "This is the Pickaxe! Use it to mine the resources. This tool can make damage! It is very durable.",
+    "description": "This is the Pickaxe! Use it to mine the resources. This tool can make damage!",
     "groupType": "tool",
     "hexobjectKey": "pickaxe",
     "id": "0:0:pickaxe",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-tools/pickaxe-token-image.png",
     "tileBackground": undefined,
     "tool": {
@@ -2054,8 +2011,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
       "capabilities": {
         "canAttack": true,
       },
-      "durability": 100,
-      "durabilityMax": 100,
       "tokenType": {
         "boss": false,
         "kind": "idol",
@@ -2068,10 +2023,9 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
   "prototype": {
     "alwaysVisible": undefined,
     "collision": "solid",
-    "description": "This is the Pickaxe! Use it to mine the resources. This tool can make damage! It is very durable.",
+    "description": "This is the Pickaxe! Use it to mine the resources. This tool can make damage!",
     "groupType": "tool",
     "hexobjectKey": "pickaxe",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-tools/pickaxe-token-image.png",
     "tileBackground": undefined,
     "tool": {
@@ -2079,8 +2033,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
       "capabilities": {
         "canAttack": true,
       },
-      "durability": 100,
-      "durabilityMax": 100,
       "tokenType": {
         "boss": false,
         "kind": "idol",
@@ -2111,7 +2063,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "content.questBoard.subtitle",
     "title": "content.questBoard.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -2124,7 +2075,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "construction",
     "hexobjectKey": "quest-board",
     "id": "0:0:quest-board",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-constructs/camping/quests-hex.png",
     "tileBackground": undefined,
   },
@@ -2138,80 +2088,10 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "content.questBoard.description",
     "groupType": "construction",
     "hexobjectKey": "quest-board",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-constructs/camping/quests-hex.png",
     "tileBackground": undefined,
   },
   "tags": [],
-  "transition": null,
-}
-`;
-
-exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TOK-03 rock resolves to the same prototype, meta, tags and object 1`] = `
-{
-  "meta": {
-    "actions": {
-      "MINE": {
-        "durationMs": 10000,
-        "label": "Mine",
-        "requiredTool": "pickaxe",
-        "willCost": 2,
-      },
-    },
-    "enter": undefined,
-    "heal": undefined,
-    "key": "rock",
-    "subtitle": "Can be mined",
-    "title": "Rock",
-    "traits": undefined,
-    "yields": {
-      "stone": 10,
-    },
-  },
-  "object": {
-    "alwaysVisible": undefined,
-    "collision": "solid",
-    "description": "This is the minable Rock!",
-    "groupType": "resource",
-    "hexobjectKey": "rock",
-    "id": "0:0:rock",
-    "isInteractable": true,
-    "resource": {
-      "amount": 10000,
-      "isAvailable": true,
-      "maxAmount": 10000,
-      "regrowAt": null,
-      "regrowMs": null,
-      "traits": {
-        "mineable": true,
-      },
-    },
-    "spritePath": "/hex-assets/hex-resources/rock-token-image.png",
-    "tileBackground": undefined,
-  },
-  "prototype": {
-    "alwaysVisible": undefined,
-    "collision": "solid",
-    "description": "This is the minable Rock!",
-    "groupType": "resource",
-    "hexobjectKey": "rock",
-    "isInteractable": true,
-    "resource": {
-      "amount": 10000,
-      "isAvailable": true,
-      "maxAmount": 10000,
-      "regrowAt": null,
-      "regrowMs": null,
-      "traits": {
-        "mineable": true,
-      },
-    },
-    "spritePath": "/hex-assets/hex-resources/rock-token-image.png",
-    "tileBackground": undefined,
-  },
-  "tags": [
-    "resource",
-  ],
   "transition": null,
 }
 `;
@@ -2226,7 +2106,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": undefined,
     "title": "content.battle.saw.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -2239,7 +2118,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "construction",
     "hexobjectKey": "saw",
     "id": "0:0:saw",
-    "isInteractable": false,
     "spritePath": "/hex-assets/hex-constructs/saw-token.png",
     "tileBackground": undefined,
   },
@@ -2253,7 +2131,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": undefined,
     "groupType": "construction",
     "hexobjectKey": "saw",
-    "isInteractable": false,
     "spritePath": "/hex-assets/hex-constructs/saw-token.png",
     "tileBackground": undefined,
   },
@@ -2274,7 +2151,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "traits": {
       "weightKG": 2.6,
     },
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -2299,7 +2175,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "equipment",
     "hexobjectKey": "shield",
     "id": "0:0:shield",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-equipment/hex-weapons/hex-shield/shield-token-image.png",
     "tileBackground": undefined,
     "weapon": undefined,
@@ -2326,7 +2201,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     },
     "groupType": "equipment",
     "hexobjectKey": "shield",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-equipment/hex-weapons/hex-shield/shield-token-image.png",
     "tileBackground": undefined,
     "weapon": undefined,
@@ -2346,7 +2220,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": undefined,
     "title": "content.battle.skeleton-archer.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -2362,7 +2235,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "creature",
     "hexobjectKey": "skeleton-archer",
     "id": "0:0:skeleton-archer",
-    "isInteractable": true,
     "spritePath": "/enemy-assets/enemies-sprites/skeleton-hex.png",
     "tileBackground": undefined,
   },
@@ -2379,7 +2251,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "content.battle.skeleton-archer.tableRule",
     "groupType": "creature",
     "hexobjectKey": "skeleton-archer",
-    "isInteractable": true,
     "spritePath": "/enemy-assets/enemies-sprites/skeleton-hex.png",
     "tileBackground": undefined,
   },
@@ -2400,7 +2271,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": undefined,
     "title": "content.battle.skeleton-king.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -2416,7 +2286,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "creature",
     "hexobjectKey": "skeleton-king",
     "id": "0:0:skeleton-king",
-    "isInteractable": true,
     "spritePath": "/enemy-assets/boss-hex-images/skeleton-king-hex.png",
     "tileBackground": undefined,
   },
@@ -2433,7 +2302,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "content.battle.skeleton-king.tableRule",
     "groupType": "creature",
     "hexobjectKey": "skeleton-king",
-    "isInteractable": true,
     "spritePath": "/enemy-assets/boss-hex-images/skeleton-king-hex.png",
     "tileBackground": undefined,
   },
@@ -2468,7 +2336,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": undefined,
     "title": "content.skeleton-pack.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -2494,7 +2361,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "creature",
     "hexobjectKey": "skeleton-pack",
     "id": "0:0:skeleton-pack",
-    "isInteractable": true,
     "spritePath": "/enemy-assets/enemies-sprites/skeleton-hex.png",
     "tileBackground": undefined,
   },
@@ -2521,7 +2387,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "content.skeleton-pack.tableRule",
     "groupType": "creature",
     "hexobjectKey": "skeleton-pack",
-    "isInteractable": true,
     "spritePath": "/enemy-assets/enemies-sprites/skeleton-hex.png",
     "tileBackground": undefined,
   },
@@ -2542,7 +2407,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": undefined,
     "title": "content.battle.skeleton-warrior.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -2558,7 +2422,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "creature",
     "hexobjectKey": "skeleton-warrior",
     "id": "0:0:skeleton-warrior",
-    "isInteractable": true,
     "spritePath": "/enemy-assets/enemies-sprites/skeleton-hex.png",
     "tileBackground": undefined,
   },
@@ -2575,7 +2438,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "content.battle.skeleton-warrior.tableRule",
     "groupType": "creature",
     "hexobjectKey": "skeleton-warrior",
-    "isInteractable": true,
     "spritePath": "/enemy-assets/enemies-sprites/skeleton-hex.png",
     "tileBackground": undefined,
   },
@@ -2596,7 +2458,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "content.skeletor.subtitle",
     "title": "content.skeletor.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -2613,7 +2474,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "creature",
     "hexobjectKey": "skeletor",
     "id": "0:0:skeletor",
-    "isInteractable": true,
     "spritePath": "/enemy-assets/enemies-sprites/skeleton-hex.png",
     "tileBackground": undefined,
   },
@@ -2631,7 +2491,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "content.skeletor.description",
     "groupType": "creature",
     "hexobjectKey": "skeletor",
-    "isInteractable": true,
     "spritePath": "/enemy-assets/enemies-sprites/skeleton-hex.png",
     "tileBackground": undefined,
   },
@@ -2658,7 +2517,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "Storage",
     "title": "Stash Chest",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -2672,7 +2530,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "construction",
     "hexobjectKey": "stash-chest",
     "id": "0:0:stash-chest",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-loot/stash-chest-token-image.png",
     "tileBackground": undefined,
   },
@@ -2687,8 +2544,69 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "A shared storage crate for the camp.",
     "groupType": "construction",
     "hexobjectKey": "stash-chest",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-loot/stash-chest-token-image.png",
+    "tileBackground": undefined,
+  },
+  "tags": [],
+  "transition": null,
+}
+`;
+
+exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TOK-03 stone resolves to the same prototype, meta, tags and object 1`] = `
+{
+  "meta": {
+    "actions": {
+      "TAKE": {
+        "label": "content.token.take.label",
+        "requiredTool": "hand",
+        "willCost": 0,
+      },
+    },
+    "enter": undefined,
+    "heal": undefined,
+    "key": "stone",
+    "subtitle": "content.stone.subtitle",
+    "title": "content.stone.title",
+    "traits": {
+      "stackable": true,
+      "weightKG": 1,
+    },
+  },
+  "object": {
+    "alwaysVisible": undefined,
+    "collision": "solid",
+    "description": "content.stone.description",
+    "groupType": "loot",
+    "hexobjectKey": "stone",
+    "id": "0:0:stone",
+    "loot": {
+      "tokenType": {
+        "kind": "idol",
+      },
+      "traits": {
+        "stackable": true,
+        "weightKG": 1,
+      },
+    },
+    "spritePath": "/hex-assets/hex-constructs/rock-token-hex.png",
+    "tileBackground": undefined,
+  },
+  "prototype": {
+    "alwaysVisible": undefined,
+    "collision": "solid",
+    "description": "content.stone.description",
+    "groupType": "loot",
+    "hexobjectKey": "stone",
+    "loot": {
+      "tokenType": {
+        "kind": "idol",
+      },
+      "traits": {
+        "stackable": true,
+        "weightKG": 1,
+      },
+    },
+    "spritePath": "/hex-assets/hex-constructs/rock-token-hex.png",
     "tileBackground": undefined,
   },
   "tags": [],
@@ -2708,7 +2626,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "traits": {
       "weightKG": 1.8,
     },
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -2731,7 +2648,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "equipment",
     "hexobjectKey": "sword",
     "id": "0:0:sword",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-loot/sword-hex.png",
     "tileBackground": undefined,
     "weapon": {
@@ -2759,7 +2675,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     },
     "groupType": "equipment",
     "hexobjectKey": "sword",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-loot/sword-hex.png",
     "tileBackground": undefined,
     "weapon": {
@@ -2788,7 +2703,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "content.traderStall.subtitle",
     "title": "content.traderStall.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -2801,7 +2715,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "construction",
     "hexobjectKey": "trader-stall",
     "id": "0:0:trader-stall",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-constructs/camping/shop-hex.png",
     "tileBackground": undefined,
   },
@@ -2815,7 +2728,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "content.traderStall.description",
     "groupType": "construction",
     "hexobjectKey": "trader-stall",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-constructs/camping/shop-hex.png",
     "tileBackground": undefined,
   },
@@ -2840,7 +2752,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "content.trainingGrounds.subtitle",
     "title": "content.trainingGrounds.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -2853,7 +2764,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "construction",
     "hexobjectKey": "training-grounds",
     "id": "0:0:training-grounds",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-constructs/camping/training-grounds-hex.png",
     "tileBackground": undefined,
   },
@@ -2867,7 +2777,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "content.trainingGrounds.description",
     "groupType": "construction",
     "hexobjectKey": "training-grounds",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-constructs/camping/training-grounds-hex.png",
     "tileBackground": undefined,
   },
@@ -2896,7 +2805,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "content.treasureMap.subtitle",
     "title": "content.treasureMap.title",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -2909,7 +2817,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "construction",
     "hexobjectKey": "treasure-map",
     "id": "0:0:treasure-map",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-constructs/quests/treasure-map-hex.png",
     "tileBackground": undefined,
   },
@@ -2923,7 +2830,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "content.treasureMap.description",
     "groupType": "construction",
     "hexobjectKey": "treasure-map",
-    "isInteractable": true,
     "spritePath": "/hex-assets/hex-constructs/quests/treasure-map-hex.png",
     "tileBackground": undefined,
   },
@@ -2939,7 +2845,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
   "meta": {
     "actions": {
       "CUT": {
-        "durationMs": 5000,
         "label": "Chop",
         "requiredTool": "axe",
         "willCost": 1,
@@ -2951,9 +2856,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "Can be chopped",
     "title": "Tree",
     "traits": undefined,
-    "yields": {
-      "wood": 1,
-    },
   },
   "object": {
     "alwaysVisible": undefined,
@@ -2962,19 +2864,11 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "resource",
     "hexobjectKey": "tree",
     "id": "0:0:tree",
-    "isInteractable": true,
-    "resource": {
-      "amount": 1,
-      "isAvailable": true,
-      "maxAmount": 1,
-      "regrowAt": null,
-      "regrowMs": null,
-      "traits": {
-        "cuttable": true,
-      },
-    },
     "spritePath": "/hex-assets/hex-resources/tree-hex.png",
     "tileBackground": undefined,
+    "twoSided": {
+      "activeFace": "FRONT",
+    },
   },
   "prototype": {
     "alwaysVisible": undefined,
@@ -2982,23 +2876,13 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "This is the Tree",
     "groupType": "resource",
     "hexobjectKey": "tree",
-    "isInteractable": true,
-    "resource": {
-      "amount": 1,
-      "isAvailable": true,
-      "maxAmount": 1,
-      "regrowAt": null,
-      "regrowMs": null,
-      "traits": {
-        "cuttable": true,
-      },
-    },
     "spritePath": "/hex-assets/hex-resources/tree-hex.png",
     "tileBackground": undefined,
+    "twoSided": {
+      "activeFace": "FRONT",
+    },
   },
-  "tags": [
-    "resource",
-  ],
+  "tags": [],
   "transition": null,
 }
 `;
@@ -3013,7 +2897,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "subtitle": "Decoration",
     "title": "Nature",
     "traits": undefined,
-    "yields": undefined,
   },
   "object": {
     "alwaysVisible": undefined,
@@ -3026,7 +2909,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "construction",
     "hexobjectKey": "wood-and-leaves",
     "id": "0:0:wood-and-leaves",
-    "isInteractable": false,
     "spritePath": "/hex-assets/hex-resources/tree-hex.png",
     "tileBackground": undefined,
   },
@@ -3040,8 +2922,69 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "This is the nature!",
     "groupType": "construction",
     "hexobjectKey": "wood-and-leaves",
-    "isInteractable": false,
     "spritePath": "/hex-assets/hex-resources/tree-hex.png",
+    "tileBackground": undefined,
+  },
+  "tags": [],
+  "transition": null,
+}
+`;
+
+exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TOK-03 wooden-log resolves to the same prototype, meta, tags and object 1`] = `
+{
+  "meta": {
+    "actions": {
+      "TAKE": {
+        "label": "content.token.take.label",
+        "requiredTool": "hand",
+        "willCost": 0,
+      },
+    },
+    "enter": undefined,
+    "heal": undefined,
+    "key": "wooden-log",
+    "subtitle": "content.woodenLog.subtitle",
+    "title": "content.woodenLog.title",
+    "traits": {
+      "stackable": true,
+      "weightKG": 1,
+    },
+  },
+  "object": {
+    "alwaysVisible": undefined,
+    "collision": "solid",
+    "description": "content.woodenLog.description",
+    "groupType": "loot",
+    "hexobjectKey": "wooden-log",
+    "id": "0:0:wooden-log",
+    "loot": {
+      "tokenType": {
+        "kind": "idol",
+      },
+      "traits": {
+        "stackable": true,
+        "weightKG": 1,
+      },
+    },
+    "spritePath": "/hex-assets/hex-resources/log-token.png",
+    "tileBackground": undefined,
+  },
+  "prototype": {
+    "alwaysVisible": undefined,
+    "collision": "solid",
+    "description": "content.woodenLog.description",
+    "groupType": "loot",
+    "hexobjectKey": "wooden-log",
+    "loot": {
+      "tokenType": {
+        "kind": "idol",
+      },
+      "traits": {
+        "stackable": true,
+        "weightKG": 1,
+      },
+    },
+    "spritePath": "/hex-assets/hex-resources/log-token.png",
     "tileBackground": undefined,
   },
   "tags": [],

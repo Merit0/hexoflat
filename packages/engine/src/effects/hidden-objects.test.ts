@@ -1,16 +1,13 @@
 import { exploreCells, isExplored } from '../world/exploration-test-setup';
 import { reloadedWorld } from '../world/saved-board-test-setup';
 import { expect, it } from 'vitest';
-import { EHexActionType } from '../enums/hex-action-type';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { isEnterableTile } from '../hero-movement/move-planner';
 
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { getHexNeighbors, coordinateKey } from '../utils/hex-utils';
 import { projectWorldForClient } from '../world/client-projection';
-import { inside } from '../world/delve-world-test-setup';
-import { travelWorld } from '../world/travel';
-import { actWorld } from '../world/world-commands';
+import { enterGateAt, inside } from '../world/delve-world-test-setup';
 import { applyEffectsCommand } from './apply-effects';
 import { fixtureTokenId } from '../world/token-ids-test-setup';
 import { coverTestToken } from '../world/game-boards-test-setup';
@@ -18,7 +15,7 @@ import { coverTestToken } from '../world/game-boards-test-setup';
 import { concealedTokenOn, tokenIdOn } from '../world/token-commands';
 import { teleportHero } from '../world/hero-presence-test-setup';
 
-it.skip('reveal-object makes the saved descent visible and usable through the ordinary gate command @needs-tokens:drawn', () => {
+it.skip('reveal-object makes the saved descent visible to the ordinary ENTER @needs-tokens:drawn', () => {
   const { run } = inside();
   run.world = reloadedWorld(run.world);
   const { world } = run;
@@ -34,19 +31,9 @@ it.skip('reveal-object makes the saved descent visible and usable through the or
     )!.coordinates,
   );
   exploreCells(world.map, tile.coordinates);
-  const via = { kind: 'gate', coordinates } as const;
   const sent = projectWorldForClient(world, 'PLAYER');
   expect(JSON.stringify(sent)).not.toContain(HEXOBJECT_KEYS.DELVE_DESCENT);
-  expect(travelWorld(run, via)).toMatchObject({ ok: false, code: 'NOT_A_GATE' });
-  expect(
-    actWorld(run, {
-      actionType: EHexActionType.ENTER,
-      toolKey: HEXOBJECT_KEYS.HAND,
-      coordinates,
-      heroId: run.heroId,
-      now: run.now,
-    }).ok,
-  ).toBe(false);
+  expect(enterGateAt(run, coordinates)).toMatchObject({ ok: false, code: 'HIDDEN' });
 
   applyEffectsCommand(
     { map: world.map, heroes: {} },
@@ -56,7 +43,7 @@ it.skip('reveal-object makes the saved descent visible and usable through the or
     },
   );
 
-  expect(travelWorld(run, via).ok).toBe(true);
+  expect(enterGateAt(run, coordinates)).toMatchObject({ ok: false, code: 'DUNGEON_CLOSED' });
 });
 
 it('hidden objects block movement on the server without exposing their state in snapshots', () => {

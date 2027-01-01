@@ -2,17 +2,22 @@ import { heroCellOf } from './hero-presence';
 import { vi } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
 import { DELVE_PROFILES } from '../content/delves';
-import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
-import { grantDelveKey } from '../delves/delve-keys';
-import { delveEntranceId } from '../delves/delve-record';
+import { executeDelveCommand } from '../delves/delve-commands';
+import { currentLevelOf, delveEntranceId } from '../delves/delve-record';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { applyEffectsCommand } from '../effects/apply-effects';
 import { emptyInventoryState } from '../inventory/inventory-state';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type { LocationKey } from '../registry/location-key';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { type ServerWorld } from './server-world';
-import { travelWorld, type TravelRun } from './travel';
+import { EHexActionType } from '../enums/hex-action-type';
+import { interact } from '../token-interaction/interact';
+import { toolsOf } from '../tools/hero-tools';
+import { presenceOn } from './board-arrival';
+import { createDelveWorld } from './delve-world';
+import type { TravelOutcome, TravelRun } from './travel-types';
 import { NO_GEAR } from './hero-sight-test-setup';
 
 import { exploreCells } from './exploration-test-setup';
@@ -89,9 +94,17 @@ export function entrance(world: ServerWorld, profileId: string) {
   return { coordinates, id: delveEntranceId('silesia', coordinates) };
 }
 
+export function enterGateAt(run: TravelRun, coordinates: IHexCoordinates): TravelOutcome {
+  return interact(run, {
+    toolId: toolsOf(run.heroId)[0].id,
+    targetId: tokenIdOn(run.world.map, { coordinates }) ?? 'missing',
+    action: EHexActionType.ENTER,
+  });
+}
+
 export function travel(run: TravelRun, coordinates: { columnIndex: number; rowIndex: number }) {
   if (!heroCellOf(run.world)) withTestHeroBack(run.world);
-  const out = travelWorld(run, { kind: 'gate', coordinates });
+  const out = enterGateAt(run, coordinates);
   if (!out.ok) throw new Error(out.code);
   return out;
 }
@@ -142,23 +155,45 @@ export function through(
   run: TravelRun,
   key: THexobjectKey,
 ) {
-  const coordinates = standBeside(run.world, key);
-  const gateTile = run.world.map.cells.find((tile) => tile.coordinates === coordinates);
-  const gate = gateTile ? tokenOn(run.world.map, gateTile) : undefined;
-  const draft = { current: run.inventory, events: [] };
-  if (
-    key === HEXOBJECT_KEYS.DELVE_DESCENT &&
-    gate?.groupType === EHexobjectGroup.CONSTRUCTION &&
-    gate.construction.isLocked
-  )
-    grantDelveKey(draft, run.world.map.id);
-  const out = travel({ ...run, inventory: draft.current }, coordinates);
+  const out = travel(run, standBeside(run.world, key));
   for (const mapId of out.removed) docs.delete(mapId);
   if (!out.removed.includes(out.departed.map.id)) save(out.departed);
   save(out.destination);
   return {
     out,
     run: { ...run, world: out.destination, progress: out.progress, inventory: out.inventory },
+  };
+}
+
+export function changeLevel(
+  { save, docs }: Pick<Table, 'save' | 'docs'>,
+  run: TravelRun,
+  type: 'DESCEND_DELVE' | 'ASCEND_DELVE',
+): TravelRun {
+  const { world: departed, heroId, inventory, progress } = run;
+  const outcome = executeDelveCommand(
+    progress.delves,
+    { type, payload: { heroId } },
+    {
+      dayId: 1,
+      mapId: departed.map.id,
+      secret: departed.worldSeed,
+      profile: null,
+      holdsLevel: (mapId) => docs.has(mapId),
+    },
+  );
+  if (!outcome.ok || !outcome.entered) throw new Error('NO_LEVEL');
+  const { record, fresh } = outcome.entered;
+  const world = fresh
+    ? createDelveWorld(record, heroId, inventory, run.game)
+    : docs.get(currentLevelOf(record).mapId)!;
+  departed.returnHex = heroCellOf(departed);
+  withTestHeroBack(world);
+  save(world);
+  return {
+    ...run,
+    world,
+    progress: { ...progress, delves: outcome.delves, presence: presenceOn(world) },
   };
 }
 

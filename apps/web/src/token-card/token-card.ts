@@ -3,14 +3,13 @@ import { contentKey } from '@hexoflat/engine/content/content-keys';
 import { CONTENT } from '@hexoflat/engine/content/content-map';
 import type { TContentDefinition } from '@hexoflat/engine/content/content-schema';
 import type { TLightName } from '@hexoflat/engine/content/token-type-rules';
-import type { THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
-import {
-  TOKEN_ACTIONS,
-  type TokenAction,
-} from '@hexoflat/engine/token-interaction/analyse-interaction';
+import { HAND_ACTIONS, type HandAction } from '@hexoflat/engine/enums/hex-action-type';
+import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { tokenTypeTextKey } from '@hexoflat/engine/tokens/factory/description-builder';
+import { shownKindOf } from '@hexoflat/engine/world/server-world';
 import type { TIconName } from '@/components/gui/icons/item-icons';
 import { getObjectLightName, getObjectTokenType, LIGHT_NAME_COLOR } from '@/render/light';
+import type { BoardSnapshot } from '@/services/world/board-snapshot';
 import { tokenLookOf } from './token-card-look';
 
 export interface TokenCardTexts {
@@ -19,7 +18,7 @@ export interface TokenCardTexts {
 }
 
 export interface TokenCardAction {
-  readonly id: TokenAction;
+  readonly id: HandAction;
   readonly label: string;
   readonly will: number;
 }
@@ -40,9 +39,11 @@ interface TokenCardStat {
 export interface TokenCard extends TokenCardSeal {
   readonly key: THexobjectKey;
   readonly title: string;
+  readonly count: number | null;
   readonly kind: string;
   readonly subtitle: string | null;
   readonly description: string | null;
+  readonly beneath: string | null;
   readonly note: string | null;
   readonly icon: TIconName | null;
   readonly accent: string;
@@ -51,7 +52,6 @@ export interface TokenCard extends TokenCardSeal {
     readonly color: string;
     readonly tone: TLightName;
   } | null;
-  readonly supply: { readonly label: string; readonly value: number; readonly max: number } | null;
   readonly stats: readonly TokenCardStat[];
   readonly actions: readonly TokenCardAction[];
 }
@@ -75,22 +75,16 @@ function tokenTypeOf(key: THexobjectKey, { t }: TokenCardTexts): TokenCard['toke
   return { label: t(tokenTypeTextKey(tokenType.kind)), color: LIGHT_NAME_COLOR[tone], tone };
 }
 
-function supplyOf(content: TContentDefinition, { t }: TokenCardTexts): TokenCard['supply'] {
-  if (!('resource' in content) || content.resource.maxAmount <= 1) return null;
-  const { amount, maxAmount: max } = content.resource;
-  return { label: t('hexInfo.stats.amount'), value: amount ?? max, max };
-}
-
 function sealOf(content: TContentDefinition): TokenCardSeal {
   if (!('construction' in content)) {
     return { sealed: false, locked: false, broken: false, empty: false };
   }
-  const { construction, isInteractable } = content;
+  const { construction, actions } = content;
   return {
     sealed: true,
     locked: !!construction.isLocked,
-    broken: !!isInteractable && construction.integrity <= 0,
-    empty: !!construction.chestType && !isInteractable,
+    broken: !!actions && construction.integrity <= 0,
+    empty: !!construction.chestType && !actions,
   };
 }
 
@@ -112,7 +106,7 @@ function statsOf(content: TContentDefinition, { t }: TokenCardTexts): TokenCardS
 }
 
 function actionsOf({ actions }: TContentDefinition, texts: TokenCardTexts): TokenCardAction[] {
-  return TOKEN_ACTIONS.flatMap((id) => {
+  return HAND_ACTIONS.flatMap((id) => {
     const action = actions?.[id];
     if (!action) return [];
     return [{ id, label: contentText(texts, action.label), will: action.willCost ?? 0 }];
@@ -128,14 +122,45 @@ export function tokenCardOf(kind: string, texts: TokenCardTexts): TokenCard {
     key,
     ...headingOf(content, texts),
     title: contentText(texts, content.title),
+    count: null,
     description: content.description ? contentText(texts, content.description) : null,
+    beneath: null,
     note: noteOf(content, texts),
     icon,
     accent: tokenType?.color ?? accent,
     tokenType,
-    supply: supplyOf(content, texts),
     ...sealOf(content),
     stats: statsOf(content, texts),
     actions: actionsOf(content, texts),
+  };
+}
+
+const isBoulder = (kind: string) => kind === HEXOBJECT_KEYS.BOULDER;
+
+function beneathOf(kind: string, n: number, { t }: TokenCardTexts): string | null {
+  if (!n) return null;
+  return isBoulder(kind) ? t('hexInfo.beneath.boulder', { n }) : t('hexInfo.beneath.other', { n });
+}
+
+export function boardTokenCardOf(
+  token: BoardSnapshot['tokens'][number],
+  stackSize: number,
+  texts: TokenCardTexts,
+): TokenCard {
+  const card = tokenCardOf(shownKindOf(token), texts);
+  if (!stackSize) return card;
+  if (token.face !== 'BACK') return { ...card, count: stackSize };
+  return { ...card, beneath: beneathOf(token.kind, stackSize - 1, texts) };
+}
+
+export function depletedCardOf(kind: string, texts: TokenCardTexts): TokenCard {
+  return {
+    ...tokenCardOf(kind, texts),
+    count: 0,
+    subtitle: null,
+    description: isBoulder(kind)
+      ? texts.t('hexInfo.depleted.boulder')
+      : texts.t('hexInfo.depleted.other'),
+    actions: [],
   };
 }

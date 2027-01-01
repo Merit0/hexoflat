@@ -18,6 +18,8 @@ export class ContentAttributeProfileProvider implements IAttributeProfileProvide
       }
       Object.freeze(profile.attributes);
       Object.freeze(profile.countWeights);
+      Object.values(profile.countWeightsByType ?? {}).forEach(Object.freeze);
+      Object.freeze(profile.countWeightsByType);
       Object.freeze(profile);
     }
     this.profiles = Object.freeze(snapshot);

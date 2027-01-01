@@ -6,35 +6,35 @@ export const SILESIA_BOARD = {
   dimension: EDimension.EARTH,
   background: '/hex-assets/board-hexes/grass-hex.png',
   legend: {
-    A: { hexobjectKey: 'tree', overrides: { regrowMs: 25000 } },
+    '&': { hexobjectKey: 'boulder', instances: 5 },
+    A: { hexobjectKey: 'tree' },
     C: { hexobjectKey: 'camping-entrance', replacement: 'tree' },
-    H: { hexobjectKey: 'health-bottle' },
-    K: { hexobjectKey: 'mountain' },
-    R: { hexobjectKey: 'rock' },
+    R: { hexobjectKey: 'boulder' },
     V: {
       hexobjectKey: 'cave-entrance',
-      replacement: 'rock',
+      replacement: 'boulder',
       overrides: { delveProfileId: 'silesia-cave-north' },
     },
+    '^': { hexobjectKey: 'boulder', instances: 5 },
   },
   // 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17
   rows: [
-    '~ = = = ^ ^ ^ ^ > ^ ^ ^ ^ ^ ^ ^ ^ ~', // r00
-    ' = = = = K K K . . K K ^ ^ ^ ^ ^ ^ ^', // r01
-    '= = = . . K . . . . R K K = ^ ^ ^ ^', // r02
-    ' = = = . . . . . . . V . K = = ^ ^ ^', // r03
-    '= = . . . . . . . . . . R K K K ^ ^', // r04
-    ' = = = . . A . H . C . . . . A K ^ ^', // r05
-    '= = = = . A A . . . . . . A A K K ^', // r06
-    ' > . . . . . A . . . . . . . A A . >', // r07
+    '~ ^ ^ ^ ^ ^ ^ ^ > ^ ^ ^ ^ ^ ^ ^ ^ ~', // r00
+    ' ^ . . . A A . . . . . & & & & & & ^', // r01
+    '^ . = . A . . . . . R . . = & & & ^', // r02
+    ' ^ . = . . . A A A A V . . = = & & ^', // r03
+    '^ . . . . . . A A A A A R . . . & ^', // r04
+    ' ^ . = . . A A A A C A A . . A . & ^', // r05
+    '^ . = = . A A A A . . A A A A . . ^', // r06
+    ' > . . . . . A A . . . A . . A A . >', // r07
     '> . . . . . . . . . . . R . . . . >', // r08
     ' > . . . . A A A . . A A A . . A . >', // r09
-    '= . . . A A A A . A A K A A . A K ^', // r10
-    ' = = = . A A A A . . A K K A . A K ^', // r11
-    '= = = . . A A . . . A A A . . A K ^', // r12
-    ' = = = = . A A . . . . A A A . A ^ ^', // r13
-    '= = = = . . A A . A . A A A A A ^ ^', // r14
-    ' = = = = = . . . . A A A A A ^ ^ ^ ^', // r15
-    '~ = = = = = ^ ^ > ^ ^ ^ ^ ^ ^ ^ ^ ~', // r16
+    '^ . . . A A A A . A A . A A . A . ^', // r10
+    ' ^ . = . A A A A . . A . . A . A . ^', // r11
+    '^ . = . . A A . . . A A A . . A . ^', // r12
+    ' ^ . = = . A A . . . . A A A . A & ^', // r13
+    '^ . = = . . A A . A . A A A A A & ^', // r14
+    ' ^ . . . . . . . . A A A A A & & & ^', // r15
+    '~ ^ ^ ^ ^ ^ ^ ^ > ^ ^ ^ ^ ^ ^ ^ ^ ~', // r16
   ],
 } satisfies StaticBoardDrawing;

@@ -1,6 +1,5 @@
 import { heroCellOf } from './hero-presence';
 import { emptyProgressState, type ProgressState } from '../aggregates/progress-state';
-import { EHexActionType } from '../enums/hex-action-type';
 import { grantToDraft } from '../inventory/apply-stock';
 import { emptyInventoryState, mintItem, type InventoryState } from '../inventory/inventory-state';
 import { testItemToken } from '../tokens/item-token-test-setup';
@@ -11,14 +10,14 @@ import { NO_GEAR } from './hero-sight-test-setup';
 import { ALL_QUEST_DEFINITIONS } from '../quests/all-quests';
 import { catalogueOf } from '../quests/quests.content';
 import { installQuestEntrances } from '../quests/world-entrances';
-import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
+import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import type { LocationKey } from '../registry/location-key';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { type ServerWorld } from './server-world';
-import { actWorld, stepWorld, type WorldOutcome, type WorldRun } from './world-commands';
+import { stepWorld, type WorldOutcome, type WorldRun } from './world-commands';
 import { testGame } from './game-boards-test-setup';
-import { tokenIdOn, tokenOn } from './token-commands';
-import { createServerWorld, teleportHero } from './hero-presence-test-setup';
+import { tokenIdOn } from './token-commands';
+import { createServerWorld } from './hero-presence-test-setup';
 
 const HERO = 'hero-s3';
 
@@ -75,45 +74,6 @@ const tileAt = (world: ServerWorld, at: IHexCoordinates) =>
 const standable = (world: ServerWorld, tile: HexTileModel | undefined): tile is HexTileModel =>
   !!tile && !tile.mapConnector && tokenIdOn(world.map, tile) === null && tile.cellType === 'ground';
 
-function standBeside(session: Session, key: THexobjectKey, skip = 0): IHexCoordinates | null {
-  const { world } = session;
-  const targets = world.map.cells.filter((tile) => tokenOn(world.map, tile)?.hexobjectKey === key);
-  for (const target of targets.slice(skip)) {
-    const stand = getHexNeighbors(target.coordinates)
-      .map((hex) => tileAt(world, hex))
-      .find((tile) => standable(world, tile));
-    if (!stand) continue;
-    teleportHero(world, { ...stand.coordinates });
-    if (session.progress.presence)
-      session.progress.presence = {
-        ...session.progress.presence,
-        coordinates: { ...stand.coordinates },
-      };
-    return { ...target.coordinates };
-  }
-  return null;
-}
-
-function act(
-  session: Session,
-  label: string,
-  at: IHexCoordinates,
-  type: EHexActionType,
-  tool: string,
-) {
-  commit(
-    session,
-    `${label} start`,
-    actWorld(runOf(session), {
-      heroId: HERO,
-      coordinates: at,
-      actionType: type,
-      toolKey: tool,
-      now: session.now,
-    }),
-  );
-}
-
 function stepAside(session: Session, label: string) {
   const { world } = session;
   const target = getHexNeighbors(heroCellOf(world)!).find((hex) => {
@@ -163,8 +123,6 @@ export function playStaticBoard(locationKey: LocationKey): Session {
   const session: Session = { world, progress, inventory: startingInventory(), now: 1_000, log: [] };
 
   stepAside(session, 'first step');
-  const chest = standBeside(session, HEXOBJECT_KEYS.CHEST);
-  if (chest) act(session, 'open chest', chest, EHexActionType.OPEN, HEXOBJECT_KEYS.HAND);
   stepAside(session, 'step');
   placeQuestEntrance(session);
   stepAside(session, 'last step');

@@ -35,21 +35,6 @@ export class HexObjectFactory {
       obj.token = token;
     }
 
-    if (obj.groupType === EHexobjectGroup.RESOURCE) {
-      if (typeof overrides.regrowMs === 'number') obj.resource.regrowMs = overrides.regrowMs;
-      if (typeof overrides.amount === 'number') obj.resource.amount = overrides.amount;
-      if (typeof overrides.isAvailable === 'boolean')
-        obj.resource.isAvailable = overrides.isAvailable;
-      if (typeof overrides.regrowAt === 'number' || overrides.regrowAt === null)
-        obj.resource.regrowAt = overrides.regrowAt;
-    }
-
-    if (obj.groupType === EHexobjectGroup.TOOL) {
-      if (typeof overrides.durability === 'number') obj.tool.durability = overrides.durability;
-      if (typeof overrides.durabilityMax === 'number')
-        obj.tool.durabilityMax = overrides.durabilityMax;
-    }
-
     if (obj.groupType === EHexobjectGroup.CREATURE && obj.creature.squad) {
       if (typeof overrides.guards === 'string') obj.creature.guards = overrides.guards;
       const { visionRange } = overrides;

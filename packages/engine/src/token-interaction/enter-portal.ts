@@ -1,13 +1,12 @@
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
-import type { HexTileModel } from '../map/models/hex-tile-model';
 import { tileTransitionContract, transitionNamedBoard } from '../map/transition-contract-of';
 import type { LocationKey } from '../registry/world-map-registry';
 import { freeCellNear } from '../world/cell-entry';
 import { arrivalStream, changeBoard, refuse } from '../world/change-board';
 import { transitionCrossingRefusal, type AllowedTransition } from '../world/resolve-transition';
 import { boardCellsWithTokens } from '../world/token-commands';
-import type { TravelOutcome, TravelRun } from '../world/travel-types';
+import type { GateTarget, TravelOutcome, TravelRun } from '../world/travel-types';
 
 function portalBackOn(map: HexMapModel, to: LocationKey): IHexCoordinates | null {
   const portal = map.cells.find((cell) => {
@@ -20,7 +19,7 @@ function portalBackOn(map: HexMapModel, to: LocationKey): IHexCoordinates | null
 export function enterPortal(
   run: TravelRun,
   heroAt: IHexCoordinates,
-  _portal: HexTileModel,
+  _portal: GateTarget,
   { contract, source }: AllowedTransition,
 ): TravelOutcome {
   const { locationKey } = run.world;

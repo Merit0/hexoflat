@@ -19,7 +19,6 @@ import {
   requestEffortStep,
   travelWorld,
   type ServerWorld,
-  type WorldClientHint,
 } from '@hexoflat/engine';
 import {
   clientEngagement,
@@ -30,7 +29,8 @@ import {
 } from './fake-world-builders';
 import { enterRefusal } from '@hexoflat/engine/world/enter-rule';
 import { WORLD_COMMAND_SCHEMAS } from '@hexoflat/engine/aggregates/world-player-commands';
-import { interact } from '@hexoflat/engine/token-interaction/interact';
+import { actOnToken, interact } from '@hexoflat/engine/token-interaction/interact';
+import { isBoardInteraction } from '@hexoflat/engine/token-interaction/interaction-options';
 import { mapRefusal } from '@hexoflat/engine/world/map-guard';
 import { presenceOn } from '@hexoflat/engine/world/board-arrival';
 import { withTestHeroBack, teleportHero } from '@hexoflat/engine/world/hero-presence-test-setup';
@@ -277,15 +277,12 @@ function handleWorld(envelope: PlayerEnvelope) {
   const base = fakeWorldBase(commandId);
   const payload = command.payload as Parameters<typeof answerEffortStep>[1] & {
     target: Parameters<typeof walkWorld>[1];
-    client?: WorldClientHint;
-    via: Parameters<typeof travelWorld>[1];
   };
   const run = {
     ...moverOf(s),
     world,
     heroId: s.heroId,
     now: Date.now(),
-    client: payload.client,
   };
   const { type } = command;
   const finders = fakeFinders(run.world);
@@ -295,11 +292,12 @@ function handleWorld(envelope: PlayerEnvelope) {
     type === 'WORLD_INTERACT'
       ? WORLD_COMMAND_SCHEMAS.WORLD_INTERACT.parse(command).payload
       : undefined;
+  const boardAction = interaction && isBoardInteraction(interaction) ? interaction : undefined;
   const travel =
     type === 'WORLD_TRAVEL'
-      ? travelWorld(travelRun, payload.via)
+      ? travelWorld(travelRun)
       : interaction?.action === EHexActionType.ENTER
-        ? interact(travelRun, interaction)
+        ? interact(travelRun, { ...interaction, action: interaction.action })
         : undefined;
   if (travel) return travelFake(base, run.world, travel);
   const { revealCount } = explorerOf(run.world.map);
@@ -317,7 +315,8 @@ function handleWorld(envelope: PlayerEnvelope) {
           WORLD_COMMAND_SCHEMAS.WORLD_EXPIRE_PORTAL.parse(command).payload.originId,
         )
       : undefined) ??
-    (interaction && interaction.action !== EHexActionType.ENTER
+    (boardAction ? actOnToken(run, boardAction) : undefined) ??
+    (interaction?.action === EHexActionType.USE
       ? openHeroPortal(travelRun, interaction)
       : undefined) ??
     (type === 'REQUEST_EFFORT_STEP' ? requestEffortStep(run, payload.target) : undefined);
@@ -335,7 +334,7 @@ function handleWorld(envelope: PlayerEnvelope) {
   }
   let walk = movement?.kind === 'walk' ? movement.walk : undefined;
   if (walk?.stopReason === 'MAP_CONNECTOR') {
-    const crossed = travelWorld({ ...travelRun, ...outcome }, { kind: 'exit' });
+    const crossed = travelWorld({ ...travelRun, ...outcome });
     if (crossed.ok) {
       const response = travelFake(base, run.world, crossed);
       return {
@@ -351,7 +350,7 @@ function handleWorld(envelope: PlayerEnvelope) {
   saveFakeWorld(outcome.world, outcome);
   return {
     ...base,
-    ...(boards.length > 1 || type === 'WORLD_EXPIRE_PORTAL'
+    ...(boards.length > 1 || type === 'WORLD_EXPIRE_PORTAL' || boardAction
       ? { touched: boards.map(fixtureWorldDocument) }
       : {}),
     walk,

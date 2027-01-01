@@ -1,4 +1,5 @@
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
+import { isItemKey } from '../content/collectible';
 import { getMeta, getPrototype } from '../content/content-accessors';
 import type { InventoryItem } from '../abstraction/inventory-abstraction';
 import { canFitAdditionalWeight, getItemUnitWeightKg } from '../utils/inventory/traits-resolver';
@@ -18,21 +19,14 @@ export type TGrantResult =
 export type TConsumeResult =
   { ok: true; next: IInventoryAggregate } | { ok: false; reason: TConsumeError };
 
-const KNOWN_KEYS: ReadonlySet<string> = new Set(Object.values(HEXOBJECT_KEYS));
-
 function stackRules(key: THexobjectKey) {
   const traits = getMeta(key)?.traits;
-  const stackable = !!traits?.stackable;
-  return {
-    stackable,
-    stackKey: stackable ? (traits?.stackKey ?? key) : undefined,
-    maxStack: traits?.maxStack ?? null,
-  };
+  return { stackable: !!traits?.stackable, maxStack: traits?.maxStack ?? null };
 }
 
 function newItem(
   key: THexobjectKey,
-  stackKey: string | undefined,
+  stackable: boolean,
   amount: number,
   id: string,
   token: ItemToken | undefined,
@@ -41,7 +35,7 @@ function newItem(
     id,
     key,
     type: getPrototype(key).groupType,
-    stackKey,
+    stackKey: stackable ? key : undefined,
     amount,
     slotKey: '',
     isNew: true,
@@ -57,14 +51,14 @@ export function planGrant(
   newId: () => string,
   tokenAt?: (piece: number) => ItemToken | undefined,
 ): TGrantResult {
-  if (!KNOWN_KEYS.has(key)) return { ok: false, reason: 'UNKNOWN_ITEM' };
+  if (!isItemKey(key)) return { ok: false, reason: 'UNKNOWN_ITEM' };
   if (key === HEXOBJECT_KEYS.HAND) return { ok: false, reason: 'NOT_STORABLE' };
   const incoming = getItemUnitWeightKg(key) * amount;
   if (!canFitAdditionalWeight(carriedWeightKg(agg), capacityKg, incoming)) {
     return { ok: false, reason: 'TOO_HEAVY' };
   }
 
-  const { stackable, stackKey, maxStack } = stackRules(key);
+  const { stackable, maxStack } = stackRules(key);
   const bag = agg.bag.slice();
   const equip = { ...agg.equip };
   const placedAt: TItemLocation[] = [];
@@ -80,7 +74,7 @@ export function planGrant(
 
   if (stackable) {
     bag.forEach((item, index) => {
-      if (!item || item.stackKey !== stackKey || left <= 0) return;
+      if (!item || item.key !== key || !item.stackKey || left <= 0) return;
       const next = topUp(item);
       if (next !== item) {
         bag[index] = next;
@@ -89,7 +83,7 @@ export function planGrant(
     });
     for (const slot of EQUIP_SLOTS) {
       const item = equip[slot];
-      if (!item || item.stackKey !== stackKey || left <= 0) continue;
+      if (!item || item.key !== key || !item.stackKey || left <= 0) continue;
       const next = topUp(item);
       if (next !== item) {
         equip[slot] = next;
@@ -104,7 +98,7 @@ export function planGrant(
     const chunk = stackable ? (maxStack === null ? left : Math.min(left, maxStack)) : 1;
     const token = stackable ? undefined : tokenAt?.(piece);
     piece += 1;
-    bag[index] = newItem(key, stackKey, chunk, newId(), token);
+    bag[index] = newItem(key, stackable, chunk, newId(), token);
     placedAt.push({ container: 'bag', index });
     left -= chunk;
   }
@@ -123,7 +117,7 @@ export function planConsume(
   amount: number,
   preferredSlot?: TEquipSlot,
 ): TConsumeResult {
-  if (!KNOWN_KEYS.has(key)) return { ok: false, reason: 'UNKNOWN_ITEM' };
+  if (!isItemKey(key)) return { ok: false, reason: 'UNKNOWN_ITEM' };
   if (countItem(agg, key) < amount) return { ok: false, reason: 'NOT_ENOUGH' };
   let left = amount;
   const take = (item: InventoryItem | null): InventoryItem | null => {

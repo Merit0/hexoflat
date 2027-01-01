@@ -11,7 +11,7 @@
 
 `apps/web/src/token-card/` shows the details of any token under the mouse. The last full commit of the old card is `167b9bfa`.
 
-- `token-card.ts` `tokenCardOf(kind, texts)` builds the card from the content of the token kind: texts, group, token type, supply, seal, and the label and Will price of each action in `TOKEN_ACTIONS`. A new token type gets its card with no code.
+- `token-card.ts` `tokenCardOf(kind, texts)` builds the card from the content of the token kind: texts, group, token type, seal, and the label and Will price of each action in `TOKEN_ACTIONS`. A new token type gets its card with no code.
 - `token-card-look.ts` is the only table of the look: kind or group to icon and colour, with a default. No game rule reads it.
 - `hex-info-popover.vue`, `hex-info-card.vue` and `hex-info-actions.vue` are the old templates and styles; only the lines that read the data differ. Do not redraw them.
 - `use-token-hover.ts` keeps the hovered cell and gives the top token (the last one in `tokens` on that cell). A board change, an open overlay and the open Book of Will (`knowledgePanelMode`) close the card.

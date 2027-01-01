@@ -5,7 +5,6 @@ import { BOARD_COLUMNS, BOARD_ROWS } from '../boards/board-size';
 import { cellIndexOf, neighbourCells } from '../boards/board-queries';
 import { freeNeighbour, putObject, runOf } from '../chests/chest-test-setup';
 import { DELVE_SMALL_CAVE_MODEL } from '../content/boards/models/delve-small-cave';
-import { UnknownDelveProfileError } from '../content/delves';
 import { EHexActionType } from '../enums/hex-action-type';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
@@ -16,7 +15,7 @@ import { coordinateKey, hexDistance } from '../utils/hex-utils';
 import { terrainPassable } from '../world/cell-entry';
 import { ENABLED_TOKEN_KINDS } from '../world/enabled-token-kinds';
 import { exploreCells } from '../world/exploration-test-setup';
-import type { GameBoards } from '../world/game-boards';
+import { croupierOf, type GameBoards } from '../world/game-boards';
 import { productionGame, testGameOfKinds } from '../world/game-boards-test-setup';
 import { heroCellOf } from '../world/hero-presence';
 import { createServerWorldWithoutHero, teleportHero } from '../world/hero-presence-test-setup';
@@ -32,7 +31,7 @@ const SEEDS = Array.from({ length: 500 }, (_, index) => `small-cave-${index}`);
 const SILESIA = {
   board: 'silesia',
   at: { columnIndex: 10, rowIndex: 3 },
-  beside: { columnIndex: 9, rowIndex: 3 },
+  beside: { columnIndex: 11, rowIndex: 3 },
   scheme: 'silesia-cave-north',
 } as const;
 const ENTRANCES = [
@@ -46,7 +45,7 @@ const ENTRANCES = [
   {
     board: 'silesia-south',
     at: { columnIndex: 11, rowIndex: 3 },
-    beside: { columnIndex: 12, rowIndex: 2 },
+    beside: { columnIndex: 12, rowIndex: 4 },
     scheme: 'silesia-cave-south',
   },
 ] as const;
@@ -106,12 +105,15 @@ function runIn(run: TravelRun, { destination, progress }: TravelArrival): Travel
 function writeScheme({ world }: TravelRun, at: IHexCoordinates, scheme: string): void {
   const token = tokenAtHex(world.map, at);
   if (token?.groupType !== EHexobjectGroup.CONSTRUCTION) throw new Error('no entrance');
-  token.construction.delveProfileId = scheme;
+  croupierOf(world.map).changeTokenState(world.map, token.id, {
+    ...token,
+    construction: { ...token.construction, delveProfileId: scheme },
+  });
 }
 
 function connectedCells(map: HexMapModel): number {
   const cells = cellIndexOf(map);
-  const [first] = map.cells;
+  const first = map.cells.find(terrainPassable)!;
   const seen = new Map([[coordinateKey(first.coordinates), first]]);
   for (const cell of seen.values())
     for (const next of neighbourCells(cells, cell.coordinates).filter(terrainPassable))
@@ -125,13 +127,13 @@ function smallCaves(): HexMapModel[] {
 }
 
 describe('REQ-CAVE-009 the small cave is one room', () => {
-  it('REQ-CAVE-009 500 seeds give 37 walkable cells that are all connected', () => {
+  it('REQ-CAVE-009 500 seeds give 19 floor cells and a doorway that are all connected', () => {
     const maps = smallCaves();
 
     const walkable = maps.map(({ cells }) => cells.filter(terrainPassable).length);
 
-    expect(new Set(walkable)).toEqual(new Set([37]));
-    expect(new Set(maps.map(connectedCells))).toEqual(new Set([37]));
+    expect(new Set(walkable)).toEqual(new Set([20]));
+    expect(new Set(maps.map(connectedCells))).toEqual(new Set([20]));
   });
 
   it('REQ-CAVE-009 500 seeds stay inside the 18x17 frame', () => {
@@ -148,12 +150,15 @@ describe('REQ-CAVE-009 the small cave is one room', () => {
 });
 
 describe('REQ-CAVE-010 the cave holds the exit and the hero', () => {
-  it('REQ-CAVE-010 the board has exactly two tokens', () => {
+  it('REQ-CAVE-010 REQ-DB-006 the board has the exit, the hero and the boulders of its border', () => {
     const { destination } = arrived(enter(besideEntrance(SILESIA), SILESIA.at));
 
     const kinds = tokensOnBoard(destination.map).map(({ hexobjectKey }) => hexobjectKey);
+    const others = kinds.filter((kind) => kind !== HEXOBJECT_KEYS.BOULDER);
+    const walls = destination.map.cells.filter((cell) => !terrainPassable(cell));
 
-    expect(kinds.sort()).toEqual([HEXOBJECT_KEYS.CAVE_EXIT, HEXOBJECT_KEYS.HERO]);
+    expect(others.sort()).toEqual([HEXOBJECT_KEYS.CAVE_EXIT, HEXOBJECT_KEYS.HERO]);
+    expect(kinds).toHaveLength(others.length + 5 * walls.length);
   });
 
   it('REQ-CAVE-010 the hero stands beside the exit', () => {
@@ -214,6 +219,26 @@ describe('REQ-CAVE-014 ENTER on the exit', () => {
     expect(back.progress.delves?.records).toEqual({});
   });
 
+  it.each(ENTRANCES)(
+    'REQ-RESOURCE-004 the way out of the cave of $board lands on a cell without a token',
+    (entrance) => {
+      for (let steps = 0; steps < 20; steps += 1) {
+        game = productionGame();
+        const run = besideEntrance(entrance);
+        const there = arrived(enter(run, entrance.at));
+        there.progress.steps = steps;
+        const exit = exitOf(there.destination);
+        exploreCells(there.destination.map, exit);
+
+        const back = arrived(enter(runIn(run, there), exit));
+
+        const landing = heroCellOf(back.destination)!;
+        expect(hexDistance(landing, entrance.at)).toBe(1);
+        expect(tokenAtHex(back.destination.map, landing)).toBeNull();
+      }
+    },
+  );
+
   it('REQ-CAVE-014 the exit is free at zero Will', () => {
     const run = besideEntrance(SILESIA);
     run.progress.knowledge.current = 2;
@@ -243,12 +268,12 @@ it.each(ENTRANCES)('REQ-CAVE-017 the entrance of $board opens $scheme', (entranc
   expect(Object.values(progress.delves!.records)).toMatchObject([{ profileId: entrance.scheme }]);
 });
 
-it('REQ-CAVE-018 an unknown scheme id fails with a typed error and takes no Will', () => {
+it('REQ-CAVE-018 an unknown scheme id is refused and takes no Will', () => {
   const run = besideEntrance(SILESIA);
   const before = structuredClone(run.progress);
   writeScheme(run, SILESIA.at, 'no-such-scheme');
 
-  expect(() => enter(run, SILESIA.at)).toThrow(UnknownDelveProfileError);
+  expect(enter(run, SILESIA.at)).toMatchObject({ ok: false, code: 'UNKNOWN_DELVE_PROFILE' });
   expect(run.progress).toEqual(before);
 });
 

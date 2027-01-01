@@ -153,7 +153,7 @@ export function heldToolFor(
     return { held, missing: held ? null : requested };
   }
 
-  const held = matching.find(({ item }) => item.token?.durability !== 0) ?? matching[0];
+  const held = matching[0];
   const missing =
     toolKey !== HEXOBJECT_KEYS.HAND && !held
       ? toolKey

@@ -8,7 +8,6 @@ import { emptyProgressState } from '../aggregates/progress-state';
 import { DELVE_PROFILES } from '../content/delves';
 import { GAME_DAY_RULES } from '../content/game-day.content';
 import { putObject, runOf, snapshotOf } from '../chests/chest-test-setup';
-import { EHexActionType } from '../enums/hex-action-type';
 import { effortChallengeView } from '../effort/effort-state';
 import { trackGameDay } from '../game-day/game-day';
 import { travelStepBudget } from '../knowledge/math';
@@ -17,8 +16,8 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import type { LocationKey } from '../registry/location-key';
 import { coordinateKey, getHexNeighbors, hexDistance } from '../utils/hex-utils';
 import { answerEffortStep, requestEffortStep, type TEffortRefusal } from './effort-world';
-import { travelWorld } from './travel';
-import { actWorld, stepWorld, type WorldOutcome, type WorldRun } from './world-commands';
+import { enterGateAt } from './delve-world-test-setup';
+import { stepWorld, type WorldOutcome, type WorldRun } from './world-commands';
 import { NO_GEAR } from './hero-sight-test-setup';
 import type { CellGeometry } from '../map/models/hex-tile-model';
 import { testBoard, testGame } from './game-boards-test-setup';
@@ -310,7 +309,7 @@ describe('REQ-DELVE-020 the rest of the game at zero Will', () => {
       delveProfileId: DELVE_PROFILES[0].id,
     };
     const run = runOf(world);
-    const out = travelWorld(
+    const out = enterGateAt(
       {
         ...run,
         loadStored: () => null,
@@ -318,7 +317,7 @@ describe('REQ-DELVE-020 the rest of the game at zero Will', () => {
         create: () => world,
         game: testGame(),
       },
-      { kind: 'gate', coordinates: spot },
+      spot,
     );
     if (!out.ok) throw new Error(out.code);
     out.progress.knowledge.current = 0;
@@ -341,29 +340,6 @@ describe('REQ-DELVE-020 the rest of the game at zero Will', () => {
     expect(run.world.locationKey).toBe('cave');
     expect(Object.values(run.progress.delves!.records)[0].status).toBe('OPEN');
     expect(run.progress.knowledge.current).toBe(0);
-  });
-
-  it.each([
-    ['ATTACK', HEXOBJECT_KEYS.SKELETON_PACK, EHexActionType.ATTACK],
-    ['SCOUT', HEXOBJECT_KEYS.SKELETON_PACK, EHexActionType.SCOUT],
-    ['OPEN', HEXOBJECT_KEYS.CHEST, EHexActionType.OPEN],
-    ['ENTER', HEXOBJECT_KEYS.CAVE_ENTRANCE, EHexActionType.ENTER],
-  ])('REQ-DELVE-020 %s still answers INSUFFICIENT_WILL', (_name, key, actionType) => {
-    const run = asked(scene());
-    putObject(run.world, TARGET, key);
-    const before = structuredClone(run.progress);
-    const out = actWorld(run, {
-      heroId: HERO,
-      coordinates: TARGET,
-      actionType,
-      toolKey: HEXOBJECT_KEYS.HAND,
-      now: 1_000,
-    });
-    expect(out.ok).toBe(false);
-    expect(out.events.find(({ type }) => type === 'WILL_REJECTED')?.payload).toMatchObject({
-      reason: 'INSUFFICIENT_WILL',
-    });
-    expect(run.progress).toEqual(before);
   });
 
   it('REQ-DELVE-020 a plain step still answers INSUFFICIENT_WILL while a challenge is open', () => {

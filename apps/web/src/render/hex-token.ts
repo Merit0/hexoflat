@@ -1,12 +1,13 @@
 import { Container, Sprite } from 'pixi.js';
 import type { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import { createHexMask, drawHexMask } from '@/render/hex-geometry';
-import { applyObjectFit } from '@/render/object-fit';
+import { applyObjectFit, tokenFaceScale } from '@/render/object-fit';
 import { getTexture, onTextureReady } from '@/render/texture-cache';
 
 export interface HexToken {
   root: Container;
   body: Container;
+  faceScale: number;
   setSprite(url: string): void;
   layout(w: number, h: number): void;
   destroy(): void;
@@ -44,6 +45,7 @@ export function createHexToken(url: string | undefined, group: EHexobjectGroup):
   return {
     root,
     body,
+    faceScale: tokenFaceScale(group),
     setSprite,
     layout(w, h) {
       size = { w, h };

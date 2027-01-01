@@ -8,7 +8,6 @@ export const SPRITELESS_TOKEN_KEYS: readonly string[] = [HEXOBJECT_KEYS.GRAVE];
 
 export const LITERAL_TITLE_TOKEN_KEYS: readonly string[] = [
   'tree',
-  'rock',
   'mountain',
   'coins',
   'health-bottle',
