@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { heldAmount } from '../aggregates/execute-player-command';
 import { BACK_POOLS } from '../content/back-pools.content';
-import { getPrototype } from '../content/content-accessors';
+import { getMeta, getPrototype } from '../content/content-accessors';
 import { CONTENT } from '../content/content-map';
 import { backFaceFailures } from '../content/validate-two-sided';
 import { EHexActionType, TOOL_ACTIONS } from '../enums/hex-action-type';
@@ -16,9 +16,10 @@ import { tokenOnBoard } from '../world/token-commands';
 import { besideCell, enter, HAND, take, travelRun } from './back-face-test-setup';
 import { after, applied, BESIDE, expectRefused, pile, willOf } from './harvest-play-test-setup';
 import { harvest, offeredTo, servedTo, toolRun } from './harvest-test-setup';
+import { matchingInteractions } from './interaction-options';
 import { actionFor, bareHanded, productionPile } from './production-harvest-test-setup';
 
-const { CUT, MINE } = EHexActionType;
+const { CUT, MINE, TAKE } = EHexActionType;
 const BOULDER: THexobjectKey = 'boulder';
 const PRICE = { tree: 1, boulder: 2 } as const;
 const LEGACY = /amount|maxAmount|quantity|regrow|isAvailable|yields|durability/;
@@ -121,6 +122,17 @@ describe('REQ-RT-032 the whole life of a shipped resource', () => {
     const grove = toolRun(besideCell(TREE, '4:5'));
     expect(offeredTo(grove.run, idAt(TREE))).toEqual([[grove.axe, CUT]]);
     expectRefused(run, () => harvest(run, axe, top, MINE), 'INVALID_ACTION');
+  });
+
+  it.each([
+    ['axe', 'tree', CUT],
+    ['pickaxe', BOULDER, MINE],
+    ['hand', 'stone', TAKE],
+  ] as const)('REQ-TM-047 %s acts on %s and is no target itself', (kind, target, action) => {
+    const held = { id: 'tool', kind };
+
+    expect(getMeta(kind).actions).toBeUndefined();
+    expect(matchingInteractions(target, [held], 'silesia')).toEqual([{ toolId: 'tool', action }]);
   });
 
   it('REQ-RT-032 the drawn tree is cut, taken and stays away after a load', () => {

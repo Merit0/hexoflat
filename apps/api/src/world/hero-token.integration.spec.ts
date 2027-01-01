@@ -142,8 +142,8 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
     };
   }
 
-  it.each(['placement-v1', 'placement-v3'])(
-    'REQ-RT-039 REQ-RT-080 a %s document is refused as an unsupported save and stays',
+  it.each(['placement-v1', 'placement-v3', 'placement-v4'])(
+    'REQ-RT-039 REQ-RT-080 REQ-TM-057 a %s document is refused as an unsupported save and stays',
     async (format) => {
       const { userId, heroId } = await newHeroIn(CAMP);
       const placement = await savedPlacementOf(userId, heroId);
@@ -165,7 +165,7 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
       format: string;
       boards: Record<string, Record<string, object[]>>;
     };
-    expect(format).toBe('placement-v4');
+    expect(format).toBe('placement-v5');
     const leveled = Object.fromEntries(
       Object.entries(boards).map(([mapId, cells]) => [
         mapId,
@@ -231,7 +231,6 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
 
     it('REQ-TF-019 a save with copies of content properties opens and content wins', async () => {
       const { userId, heroId, hero, placement } = await heroSavedWith({
-        isInteractable: true,
         collision: 'solid',
         spritePath: '/old/hero.png',
         description: 'old text',
@@ -245,14 +244,12 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
       });
 
       const saved = JSON.parse(await placement.read()) as SavedPlacement;
-      expect(saved.format).toBe('placement-v4');
+      expect(saved.format).toBe('placement-v5');
       expect(saved.boards[(hero as Presence).mapId][coordinateKey(target)]).toEqual([
         {
           id: heroId,
           hexobjectKey: 'hero',
           groupType: 'hero',
-          isInteractable: false,
-          collision: 'none',
         },
       ]);
     });

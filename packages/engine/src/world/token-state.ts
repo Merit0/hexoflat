@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import {
-  EHexCollision,
   EHexobjectGroup,
   TOKEN_FACES,
   type THexobject,
@@ -90,8 +89,6 @@ const GROUP_DEFINITION = {
 const SAVED_TOKEN = {
   id: z.string().min(1),
   hexobjectKey: z.custom<THexobjectKey>(isContentKey, { message: TOKEN_UNKNOWN_KEY }),
-  isInteractable: z.boolean(),
-  collision: z.enum(EHexCollision),
   ...TOKEN_STATE,
 };
 

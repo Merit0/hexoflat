@@ -1,5 +1,4 @@
 import { EHexobjectGroup, type THexobject } from '../abstraction/hexobject-abstraction';
-import { getPrototype } from '../content/content-accessors';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { assertNever } from '../utils/assert-never';
 import { ownsItsLock, type SavedToken } from './token-state';
@@ -18,12 +17,7 @@ function builtAs<G extends EHexobjectGroup>(
   return built;
 }
 
-export function hydrateToken(saved: SavedToken): THexobject {
-  const { isInteractable, collision } = getPrototype(saved.hexobjectKey);
-  return withState({ ...saved, isInteractable, collision });
-}
-
-function withState(state: SavedToken): THexobject {
+export function hydrateToken(state: SavedToken): THexobject {
   switch (state.groupType) {
     case EHexobjectGroup.HERO:
     case EHexobjectGroup.RESOURCE:

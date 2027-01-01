@@ -26,7 +26,6 @@ const FIXTURE_GATE_BACK: TContentEntry = {
   dimension: EDimension.HEAVEN,
   tags: ['portal'],
   groupType: EHexobjectGroup.CONSTRUCTION,
-  isInteractable: true,
   title: 'content.testGateBack.title',
   subtitle: 'content.testGateBack.subtitle',
   description: 'content.testGateBack.description',

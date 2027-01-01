@@ -26,7 +26,6 @@ export function getPrototype(key: THexobjectKey): THexobjectPrototype {
 
   const base = {
     hexobjectKey: content.hexobjectKey,
-    isInteractable: content.isInteractable,
     collision: content.collision,
     spritePath: content.spritePath,
     description: content.description,

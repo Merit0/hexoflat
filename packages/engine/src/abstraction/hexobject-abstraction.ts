@@ -59,7 +59,6 @@ export interface IBaseHexobject {
   id: string;
   hexobjectKey: THexobjectKey;
   groupType: THexobjectGroup;
-  isInteractable: boolean;
   spritePath?: string;
   description?: string;
   collision: THexCollision;

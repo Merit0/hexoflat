@@ -145,12 +145,6 @@ const REFUSED = [
     reason: 'collision',
   },
   {
-    req: '024',
-    what: 'another interaction flag',
-    next: boulderWith({ isInteractable: false }),
-    reason: 'isInteractable',
-  },
-  {
     req: '026',
     what: 'a content property of the group',
     kind: HEXOBJECT_KEYS.CAVE_EXIT,

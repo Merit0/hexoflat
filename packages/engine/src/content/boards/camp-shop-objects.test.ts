@@ -135,9 +135,8 @@ describe.skip('Training Grounds @needs-tokens:drawn', () => {
     ({ map, tile, hexobject } = tileOf(GROUNDS));
   });
 
-  it('is solid, interactable and not marked locked @needs-tokens:drawn', () => {
+  it('is solid and not marked locked @needs-tokens:drawn', () => {
     expect(canEnter(tile, HERO_STEP, boardCellsWithTokens(map))).toBe(false);
-    expect(hexobject.isInteractable).toBe(true);
     expect(
       hexobject.groupType === EHexobjectGroup.CONSTRUCTION && hexobject.construction.isLocked,
     ).toBe(false);

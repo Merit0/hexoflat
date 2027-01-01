@@ -14,6 +14,7 @@ import { TokenRegistry } from '@hexoflat/engine/world/token-registry';
 import { ensureExpedition, readServerDocument } from '../expedition/expedition-store';
 import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
 import { harvestPlay, type Player } from './harvest-play-kit';
+import { saveWorldDocument } from './world-documents';
 import { findStoredWorld, onHeldMap, placeHeroIn, storeHeroOn } from './world-test-support';
 
 const { TAKE, ENTER } = EHexActionType;
@@ -182,17 +183,25 @@ describe.skipIf(!inject('dbAvailable'))('the boundary of a delve (real Postgres)
     });
   }
 
+  const viewOf = async ({ userId, heroId }: Player) =>
+    (await world().snapshot(userId, heroId)) as ClientWorldSnapshot;
+
+  async function openPortal(player: Player): Promise<void> {
+    const toolId = await giveScroll(player);
+    const { toolUses } = await viewOf(player);
+    const uses = toolUses!.flatMap((use) => ('places' in use ? use.places : []));
+    const opened = await sendInteract(player, { action: 'USE', toolId, at: uses[0] });
+    expect(opened).toMatchObject({ result: 'applied' });
+  }
+
   it('REQ-DB-016 REQ-DB-018 a trip to the camp by Hero Portal keeps a mined wall', async () => {
     const player = await heroInDelve();
     const cell = await besideItems(player);
     await mineTop(player, cell);
     const mined = layoutOf(await boardOf(player));
-    const toolId = await giveScroll(player);
-    const { userId, heroId, boardId } = player;
-    const view = async () => (await world().snapshot(userId, heroId)) as ClientWorldSnapshot;
-    const uses = (await view()).toolUses!.flatMap((use) => ('places' in use ? use.places : []));
-    const opened = await sendInteract(player, { action: 'USE', toolId, at: uses[0] });
-    expect(opened).toMatchObject({ result: 'applied' });
+    await openPortal(player);
+    const { heroId, boardId } = player;
+    const view = () => viewOf(player);
 
     for (const locationKey of ['camping', 'cave']) {
       const { tokens } = await view();
@@ -221,6 +230,37 @@ describe.skipIf(!inject('dbAvailable'))('the boundary of a delve (real Postgres)
     const saved = placement.boards[player.boardId];
     for (const { cell } of walls) expect(saved[cell]).toHaveLength(5);
     expect((await read('srv-drawn-tokens')) ?? '').not.toContain(player.boardId);
+  });
+
+  it('REQ-TM-057 REQ-TM-066 REQ-TM-070 hero, wall, turned boulder and portal survive a save and a load', async () => {
+    const player = await heroInDelve();
+    const cell = await besideItems(player);
+    const turned = await mineTop(player, cell);
+    await openPortal(player);
+    const read = async () =>
+      (await readServerDocument(kit().db, player.expeditionId, 'srv-placement'))!;
+    const raw = await read();
+    const board = await boardOf(player);
+
+    await kit().db.transaction((tx) => saveWorldDocument(tx, player.expeditionId, board));
+
+    const { format, boards } = JSON.parse(raw) as {
+      format: string;
+      boards: Record<string, Record<string, Record<string, unknown>[]>>;
+    };
+    const saved = Object.values(boards[player.boardId]).flat();
+    expect(format).toBe('placement-v5');
+    expect(new Set(saved.map(({ hexobjectKey }) => hexobjectKey))).toEqual(
+      new Set(['hero', 'boulder', 'cave-exit', 'hero-portal-endpoint']),
+    );
+    expect(new Set(saved.flatMap((token) => Object.keys(token)))).toEqual(
+      new Set(['id', 'hexobjectKey', 'groupType', 'twoSided', 'construction']),
+    );
+    expect(saved.find(({ id }) => id === turned)).toMatchObject({
+      twoSided: { activeFace: 'BACK' },
+    });
+    expect(JSON.parse(await read())).toEqual(JSON.parse(raw));
+    expect(tokensOnBoard((await boardOf(player)).map)).toEqual(tokensOnBoard(board.map));
   });
 
   it('REQ-DB-020 leaving deletes the stacks and the next delve is new and full', async () => {

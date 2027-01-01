@@ -150,7 +150,6 @@ const baseContentFields = {
   dimension: dimensionSchema,
   sharedWith: sharedWithSchema.optional(),
   tags: z.array(objectTagSchema).optional(),
-  isInteractable: z.boolean(),
   collision: z.enum(EHexCollision),
   actorStands: z.boolean().optional(),
   placement: tokenPlacementSchema.optional(),

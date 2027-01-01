@@ -79,12 +79,12 @@ function sealOf(content: TContentDefinition): TokenCardSeal {
   if (!('construction' in content)) {
     return { sealed: false, locked: false, broken: false, empty: false };
   }
-  const { construction, isInteractable } = content;
+  const { construction, actions } = content;
   return {
     sealed: true,
     locked: !!construction.isLocked,
-    broken: !!isInteractable && construction.integrity <= 0,
-    empty: !!construction.chestType && !isInteractable,
+    broken: !!actions && construction.integrity <= 0,
+    empty: !!construction.chestType && !actions,
   };
 }
 

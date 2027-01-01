@@ -163,13 +163,28 @@ describe('REQ-TF-012 REQ-TF-020 the state of a token survives a save and a load'
 });
 
 describe('REQ-TF-013 content properties are not saved state', () => {
+  it.each(TOKEN_KEYS)('REQ-TM-066 a saved %s holds only its identity and its state', (key) => {
+    const { groupType } = CONTENT[key];
+    const allowed = ['id', 'hexobjectKey', 'groupType', String(groupType)];
+
+    const saved = savedTokenOf(HexObjectFactory.create('play:t1', key));
+
+    expect([...allowed, ...Object.keys(TOKEN_STATE)]).toEqual(
+      expect.arrayContaining(Object.keys(saved)),
+    );
+  });
+
+  it.each(TOKEN_KEYS)('REQ-TM-067 a loaded %s takes its collision from content', (key) => {
+    const token = reloaded(HexObjectFactory.create('play:t1', key));
+
+    expect(token.collision).toBe(CONTENT[key].collision);
+  });
+
   it('REQ-TF-013 a saved boulder holds only the fields that the save requires', () => {
     expect(savedTokenOf(HexObjectFactory.create('play:t1', 'boulder'))).toEqual({
       id: 'play:t1',
       hexobjectKey: 'boulder',
       groupType: 'resource',
-      isInteractable: true,
-      collision: 'solid',
       twoSided: { activeFace: 'FRONT' },
     });
   });
@@ -177,7 +192,6 @@ describe('REQ-TF-013 content properties are not saved state', () => {
   it('REQ-TF-013 REQ-TF-019 copies of content properties are read and never applied', () => {
     const old = {
       ...plain(HexObjectFactory.create('play:t1', 'boulder')),
-      isInteractable: false,
       collision: 'none',
       spritePath: '/old.png',
       description: 'old',

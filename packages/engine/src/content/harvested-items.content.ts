@@ -17,7 +17,6 @@ function harvestedItem(
     dimension: EDimension.EARTH,
     groupType: EHexobjectGroup.LOOT,
     placement: { terrain: 'PASSABLE' },
-    isInteractable: true,
     title: `${texts}.title`,
     subtitle: `${texts}.subtitle`,
     description: `${texts}.description`,

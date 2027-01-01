@@ -17,7 +17,6 @@ const IDENTITY_FIELDS = [
   'id',
   'hexobjectKey',
   'groupType',
-  'isInteractable',
   'collision',
 ];
 
