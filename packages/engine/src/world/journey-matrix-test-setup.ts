@@ -1,5 +1,3 @@
-import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
-import { carriedDelveKey, grantDelveKey } from '../delves/delve-keys';
 import { toAggregate } from '../inventory/inventory-adapter';
 import { grantToDraft } from '../inventory/apply-stock';
 import type { InventoryState } from '../inventory/inventory-state';
@@ -7,7 +5,7 @@ import { countItem } from '../inventory/plan-stock';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
-import { game, inside, standBeside } from './delve-world-test-setup';
+import { enterGateAt, game, inside, standBeside } from './delve-world-test-setup';
 import { heroJourneyOf, journeyOf, type Journey } from './journey';
 import type { BoardOwner } from './board-owner';
 import type { ServerWorld } from './server-world';
@@ -23,9 +21,6 @@ import { presenceOn } from './board-arrival';
 import type { Presence } from '../aggregates/progress-state';
 import type { THexobject } from '../abstraction/hexobject-abstraction';
 import { teleportHero } from './hero-presence-test-setup';
-import { EHexActionType } from '../enums/hex-action-type';
-import { interact } from '../token-interaction/interact';
-import { toolsOf } from '../tools/hero-tools';
 import { exploreCells } from './exploration-test-setup';
 import { PORTAL_KINDS } from './enabled-token-kinds';
 import { withTokensLaidOut } from './token-layout';
@@ -243,26 +238,6 @@ function landed(table: JourneyTable, move: Move, out: TravelOutcome): JourneyRow
   return rowOf(table, path, arrival.departed, arrival.removed, arrival.events);
 }
 
-function unlockedFor(
-  table: JourneyTable,
-  key: THexobjectKey,
-  gate: IHexCoordinates,
-): InventoryState {
-  const gateTile = table.run.world.map.cells.find(
-    (tile) => coordinateKey(tile.coordinates) === coordinateKey(gate),
-  );
-  const object = gateTile ? tokenOn(table.run.world.map, gateTile) : undefined;
-  const draft = { current: table.run.inventory, events: [] };
-  if (
-    key === HEXOBJECT_KEYS.DELVE_DESCENT &&
-    object?.groupType === EHexobjectGroup.CONSTRUCTION &&
-    object.construction.isLocked &&
-    !carriedDelveKey(table.run.inventory, table.run.world.map.id)
-  )
-    grantDelveKey(draft, table.run.world.map.id);
-  return draft.current ?? table.run.inventory;
-}
-
 export function layPortals(worlds: Iterable<ServerWorld>): void {
   for (const { map } of [...worlds].map((world) => withTokensLaidOut(world, 'DRAWN')))
     for (const { coordinates } of map.cells) {
@@ -271,29 +246,18 @@ export function layPortals(worlds: Iterable<ServerWorld>): void {
     }
 }
 
-export function enterPortalAt(run: TravelRun, portal: IHexCoordinates): TravelOutcome {
-  const { map } = run.world;
-  const option = {
-    toolId: toolsOf(run.heroId)[0].id,
-    targetId: tokenIdOn(map, { coordinates: portal })!,
-    action: EHexActionType.ENTER,
-  } as const;
-  return interact(run, option);
-}
-
 function throughPortal(table: JourneyTable, path: string, key: THexobjectKey): JourneyRow {
   layPortals(table.docs.values());
   const portal = standBeside(table.run.world, key);
   const move = moveOf(table, path, 'GATE', key);
-  return landed(table, move, enterPortalAt(table.run, portal));
+  return landed(table, move, enterGateAt(table.run, portal));
 }
 
 export function throughGate(table: JourneyTable, path: string, key: THexobjectKey): JourneyRow {
   if (PORTAL_KINDS.includes(key)) return throughPortal(table, path, key);
   const gate = standBeside(table.run.world, key);
-  table.run.inventory = unlockedFor(table, key, gate);
   const move = moveOf(table, path, 'GATE', key);
-  return landed(table, move, travelWorld(table.run, { kind: 'gate', coordinates: gate }));
+  return landed(table, move, enterGateAt(table.run, gate));
 }
 
 export function throughEntrance(table: JourneyTable, path: string): JourneyRow {
@@ -308,7 +272,7 @@ export function throughEntrance(table: JourneyTable, path: string): JourneyRow {
   )!;
   teleportHero(table.run.world, { ...beside });
   const move = moveOf(table, path, 'ENTRANCE');
-  return landed(table, move, travelWorld(table.run, { kind: 'gate', coordinates: gate }));
+  return landed(table, move, enterGateAt(table.run, gate));
 }
 
 export function acrossEdge(table: JourneyTable, path: string, column: number): JourneyRow {
@@ -317,13 +281,7 @@ export function acrossEdge(table: JourneyTable, path: string, column: number): J
   )!;
   teleportHero(table.run.world, { ...exit.coordinates });
   const move = moveOf(table, path, 'EDGE');
-  return landed(table, move, travelWorld(table.run, { kind: 'exit' }));
-}
-
-export function holdKey(table: JourneyTable): void {
-  const draft = { current: table.run.inventory, events: [] };
-  grantDelveKey(draft, table.run.world.map.id);
-  table.run.inventory = draft.current ?? table.run.inventory;
+  return landed(table, move, travelWorld(table.run));
 }
 
 export function reload(table: JourneyTable, path: string): JourneyRow {

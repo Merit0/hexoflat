@@ -17,14 +17,14 @@ import { moveHero } from './hero-presence';
 import { closedVisitBoards } from './journey';
 import type { WorldEffect } from './server-ports';
 import type { ServerWorld } from './server-world';
-import type { TravelArrival, TravelRefusal, TravelRun, TravelVia } from './travel-types';
+import type { TravelArrival, TravelRefusal, TravelRun } from './travel-types';
 
 interface BoardChange {
   readonly to: LocationKey;
   readonly destination: ServerWorld;
   readonly arrival: IHexCoordinates;
   readonly leftAt: IHexCoordinates;
-  readonly via: TravelVia['kind'] | 'portal';
+  readonly via: 'exit' | 'portal';
   readonly portalId?: string;
   readonly progress: ProgressState;
   readonly inventory: InventoryState;

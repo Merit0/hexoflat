@@ -279,7 +279,6 @@ function handleWorld(envelope: PlayerEnvelope) {
   const payload = command.payload as Parameters<typeof answerEffortStep>[1] & {
     target: Parameters<typeof walkWorld>[1];
     client?: WorldClientHint;
-    via: Parameters<typeof travelWorld>[1];
   };
   const run = {
     ...moverOf(s),
@@ -299,7 +298,7 @@ function handleWorld(envelope: PlayerEnvelope) {
   const boardAction = interaction && isBoardInteraction(interaction) ? interaction : undefined;
   const travel =
     type === 'WORLD_TRAVEL'
-      ? travelWorld(travelRun, payload.via)
+      ? travelWorld(travelRun)
       : interaction?.action === EHexActionType.ENTER
         ? interact(travelRun, { ...interaction, action: interaction.action })
         : undefined;
@@ -338,7 +337,7 @@ function handleWorld(envelope: PlayerEnvelope) {
   }
   let walk = movement?.kind === 'walk' ? movement.walk : undefined;
   if (walk?.stopReason === 'MAP_CONNECTOR') {
-    const crossed = travelWorld({ ...travelRun, ...outcome }, { kind: 'exit' });
+    const crossed = travelWorld({ ...travelRun, ...outcome });
     if (crossed.ok) {
       const response = travelFake(base, run.world, crossed);
       return {

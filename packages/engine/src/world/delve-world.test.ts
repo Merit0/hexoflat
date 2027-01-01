@@ -11,6 +11,7 @@ import {
   NORTH,
   SEED,
   WEST,
+  enterGateAt,
   entrance,
   freeBeside,
   game,
@@ -20,7 +21,7 @@ import {
   types,
 } from './delve-world-test-setup';
 import { worldDropContext } from './server-world';
-import { travelWorld, type TravelRun } from './travel';
+import type { TravelRun } from './travel-types';
 import { actWorld, stepWorld } from './world-commands';
 import { NO_GEAR } from './hero-sight-test-setup';
 import { testGame } from './game-boards-test-setup';
@@ -75,7 +76,7 @@ describe('REQ-DELVE-004 the gate issues the delve commands', () => {
     const { run } = game();
     const { coordinates } = entrance(run.world, NORTH);
     run.progress.knowledge.current = 1;
-    const out = travelWorld(run, { kind: 'gate', coordinates });
+    const out = enterGateAt(run, coordinates);
     expect(out.ok).toBe(false);
     expect(types(out)).not.toContain('DELVE_OPENED');
     expect(run.progress.delves).toBeUndefined();
@@ -117,21 +118,6 @@ describe('REQ-DELVE-004 the way home from a delve', () => {
     const again = travel({ ...run, world: docs.get('silesia-1')! }, gate.coordinates);
     expect(again.removed).toEqual([out.destination.map.id]);
     expect(again.destination.map.id).not.toBe(out.destination.map.id);
-  });
-});
-
-describe('a cave of an older save that no delve holds', () => {
-  function legacy() {
-    const { run } = game();
-    const world = createServerWorld('cave', 'legacy-cave', 'seed', HERO, NO_GEAR, testGame());
-    return { ...run, world };
-  }
-
-  it('is removed when the hero leaves it through its exit', () => {
-    const run = legacy();
-    const left = travel(run, place(run.world, HEXOBJECT_KEYS.CAVE_EXIT));
-    expect(left.destination.locationKey).toBe('silesia');
-    expect(left.removed).toEqual(['legacy-cave']);
   });
 });
 

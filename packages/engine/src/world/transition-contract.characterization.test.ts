@@ -41,7 +41,7 @@ describe('REQ-TR-01 board edge exits', () => {
       const exits = world.map.cells.filter((tile) => tile.mapConnector);
       for (const exit of exits) {
         teleportHero(world, { ...exit.coordinates });
-        const out = travelWorld(runIn(world), { kind: 'exit' });
+        const out = travelWorld(runIn(world));
         crossed[`${key}@${coordinateKey(exit.coordinates)}`] = out.ok ? landing(out) : out.code;
       }
     }

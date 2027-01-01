@@ -26,7 +26,6 @@ import { NO_GEAR } from '../world/hero-sight-test-setup';
 import type { ServerWorld } from '../world/server-world';
 import { boardCellsWithTokens, tokenIdOn } from '../world/token-commands';
 import { withTokensLaidOut } from '../world/token-layout';
-import { travelWorld } from '../world/travel';
 import type { TravelArrival, TravelOutcome, TravelRun } from '../world/travel-types';
 import { interact } from './interact';
 
@@ -269,12 +268,6 @@ describe('REQ-GATE-020 the hero goes through the portals and back', () => {
 
     expect(destination).toBe(silesia);
     expect(game.placedOn(HERO)).toBe(silesia.map.id);
-  });
-
-  it('REQ-GATE-020 the old gate command does not enter the portal', () => {
-    const outcome = travelWorld(travelRun(silesia), { kind: 'gate', coordinates: SILESIA_PORTAL });
-
-    expect(refusal(outcome)).toBe('NOT_A_GATE');
   });
 
   it.each([0, 1, 2, 3, 4, 5, 6, 7])(

@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { THexobject } from '../abstraction/hexobject-abstraction';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey } from '../utils/hex-utils';
-import { freeBeside, game, HERO, inside, standBeside } from './delve-world-test-setup';
+import { enterGateAt, freeBeside, game, HERO, inside, standBeside } from './delve-world-test-setup';
 import { GameBoards } from './game-boards';
 import { heroCellOf } from './hero-presence';
 import { heroTileOn } from './hero-presence-test-setup';
-import { enterPortalAt, layPortals, type HeroLanding } from './journey-matrix-test-setup';
+import { layPortals, type HeroLanding } from './journey-matrix-test-setup';
 import { JOURNEY_SCENARIOS } from './journey-scenarios-test-setup';
 import type { ServerWorld } from './server-world';
 import type { TokenEvent } from './token-events';
@@ -62,7 +62,7 @@ describe('REQ-HERO-01 every board change of the REQ-JR-01 matrix carries the one
     const shared = GameBoards.ofBoard(run.world.map);
     const hero = shared.tokenById(HERO)!;
     expect(shared.placedOn(HERO)).toBe('silesia-1');
-    const out = enterPortalAt(run, standBeside(run.world, HEXOBJECT_KEYS.CAMPING_ENTRANCE));
+    const out = enterGateAt(run, standBeside(run.world, HEXOBJECT_KEYS.CAMPING_ENTRANCE));
     if (!out.ok) throw new Error(out.code);
     expect(shared.placedOn(HERO)).toBe('camping-1');
     expect(shared.tokenById(HERO)).toBe(hero);
@@ -110,7 +110,7 @@ describe('REQ-HERO-05 the hero token moves by player steps and croupier transfer
     const gate = standBeside(run.world, HEXOBJECT_KEYS.CAMPING_ENTRANCE);
     const gateSide = { ...heroCellOf(run.world)! };
     heroEvents(run.world);
-    const out = enterPortalAt(run, gate);
+    const out = enterGateAt(run, gate);
     if (!out.ok) throw new Error(out.code);
     expect(heroMoves(out.destination)).toEqual([
       { type: 'TOKEN_REMOVED', at: gateSide },

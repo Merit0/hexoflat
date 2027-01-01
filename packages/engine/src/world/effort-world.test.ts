@@ -17,7 +17,7 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import type { LocationKey } from '../registry/location-key';
 import { coordinateKey, getHexNeighbors, hexDistance } from '../utils/hex-utils';
 import { answerEffortStep, requestEffortStep, type TEffortRefusal } from './effort-world';
-import { travelWorld } from './travel';
+import { enterGateAt } from './delve-world-test-setup';
 import { actWorld, stepWorld, type WorldOutcome, type WorldRun } from './world-commands';
 import { NO_GEAR } from './hero-sight-test-setup';
 import type { CellGeometry } from '../map/models/hex-tile-model';
@@ -310,7 +310,7 @@ describe('REQ-DELVE-020 the rest of the game at zero Will', () => {
       delveProfileId: DELVE_PROFILES[0].id,
     };
     const run = runOf(world);
-    const out = travelWorld(
+    const out = enterGateAt(
       {
         ...run,
         loadStored: () => null,
@@ -318,7 +318,7 @@ describe('REQ-DELVE-020 the rest of the game at zero Will', () => {
         create: () => world,
         game: testGame(),
       },
-      { kind: 'gate', coordinates: spot },
+      spot,
     );
     if (!out.ok) throw new Error(out.code);
     out.progress.knowledge.current = 0;

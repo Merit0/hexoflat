@@ -4,10 +4,9 @@ import type { DelveOutcome } from '../delves/delve-commands';
 import { currentLevelOf } from '../delves/delve-record';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { DELVE_LOCATION } from '../registry/location-key';
-import { requireArrival } from '../world/board-arrival';
 import { changeBoard, refuse } from '../world/change-board';
 import { createDelveWorld } from '../world/delve-world';
-import { returnHexOf } from '../world/hero-presence';
+import { restingArrivalHex } from '../world/hero-placement';
 import type { ServerWorld } from '../world/server-world';
 import { transitionCrossingRefusal, type AllowedTransition } from '../world/resolve-transition';
 import { passVisit } from '../world/travel';
@@ -41,10 +40,12 @@ export function enterDelve(
   if (!visit.ok) return refuse(visit.code, visit.events);
   const destination = delveWorldOf(run, visit.entered);
   if (!destination) return refuse('NO_WORLD');
+  const arrival = restingArrivalHex(destination);
+  if (!arrival) return refuse('NO_ARRIVAL');
   return changeBoard(run, {
     to: DELVE_LOCATION,
     destination,
-    arrival: requireArrival(returnHexOf(destination), 'TRAVEL', destination),
+    arrival,
     leftAt: heroAt,
     via: 'portal',
     progress: { ...structuredClone(run.progress), delves: visit.delves },

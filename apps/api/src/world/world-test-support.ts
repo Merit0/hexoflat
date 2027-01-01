@@ -10,16 +10,30 @@ import type { ISerializedHexTile } from '@hexoflat/engine/map/models/hex-map-mod
 import { boardFromJson, GameBoards } from '@hexoflat/engine/world/game-boards';
 import { withTokensLaidOut } from '@hexoflat/engine/world/token-layout';
 import { restoreStacks } from '@hexoflat/engine/world/restore-placement';
+import { canEnter, HERO_ARRIVAL } from '@hexoflat/engine/world/cell-entry';
 import { refuseMissingCell, restoreExplored } from '@hexoflat/engine/world/saved-board';
 import { savedBoardOf } from '@hexoflat/engine/world/saved-board-test-setup';
-import { productionGame, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
-import { bottomTokenOn, concealedTokenOn, tokenIdOn } from '@hexoflat/engine/world/token-commands';
+import {
+  productionGame,
+  putTestToken,
+  testGame,
+} from '@hexoflat/engine/world/game-boards-test-setup';
+import {
+  boardCellsWithTokens,
+  bottomTokenOn,
+  concealedTokenOn,
+  tokenIdOn,
+} from '@hexoflat/engine/world/token-commands';
+import { fixtureTokenId } from '@hexoflat/engine/world/token-ids-test-setup';
+import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { presenceOn } from '@hexoflat/engine/world/board-arrival';
 import { exploreCells } from '@hexoflat/engine/world/exploration-test-setup';
 import { moveHero } from '@hexoflat/engine/world/hero-presence';
 import { teleportHero } from '@hexoflat/engine/world/hero-presence-test-setup';
 import { NO_GEAR } from '@hexoflat/engine/world/hero-sight-test-setup';
+import { eq } from 'drizzle-orm';
 import type { Db } from '../db/db.module';
+import { commandJournal, expeditionBlobs, heroAggregates, itemLedger } from '../db/schema';
 import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
 import { readDrawnChanges } from './drawn-token-documents';
 import { readExploredKeys } from './exploration-documents';
@@ -171,6 +185,66 @@ export async function storeHeroOn(
     await saveAggregate(tx, heroId, 'progress', progress.revision, { ...progress.state, presence });
   });
 }
+
+interface StoredHero {
+  heroId: string;
+  expeditionId: string;
+}
+
+export async function storedGameplay(db: Db, { heroId, expeditionId }: StoredHero) {
+  return {
+    documents: await db
+      .select()
+      .from(expeditionBlobs)
+      .where(eq(expeditionBlobs.expeditionId, expeditionId))
+      .orderBy(expeditionBlobs.key),
+    aggregates: await db
+      .select()
+      .from(heroAggregates)
+      .where(eq(heroAggregates.heroId, heroId))
+      .orderBy(heroAggregates.kind),
+    ledger: await db
+      .select()
+      .from(itemLedger)
+      .where(eq(itemLedger.heroId, heroId))
+      .orderBy(itemLedger.id),
+  };
+}
+
+export const journalOf = (db: Db, { heroId }: Pick<StoredHero, 'heroId'>) =>
+  db
+    .select()
+    .from(commandJournal)
+    .where(eq(commandJournal.heroId, heroId))
+    .orderBy(commandJournal.id);
+
+async function blockCells(
+  db: Db,
+  expeditionId: string,
+  mapId: string,
+  cellsOf: (board: ServerWorld) => ServerWorld['map']['cells'],
+): Promise<void> {
+  const held = await readStoredWorld(db, expeditionId, mapId);
+  const tokens = boardCellsWithTokens(held.map);
+  cellsOf(held)
+    .filter((cell) => canEnter(cell, HERO_ARRIVAL, tokens))
+    .forEach((cell) => {
+      const id = fixtureTokenId('boulder', cell.coordinates);
+      putTestToken(held.map, cell, HexObjectFactory.create(id, 'boulder'));
+    });
+  await db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
+}
+
+export const blockAround = (db: Db, expeditionId: string, mapId: string, at: Hex) =>
+  blockCells(db, expeditionId, mapId, ({ map }) =>
+    getHexNeighbors(at).flatMap((near) => map.tileAt(near) ?? []),
+  );
+
+export const blockWholeBoard = (db: Db, expeditionId: string, mapId: string) =>
+  blockCells(db, expeditionId, mapId, (board) => {
+    board.returnHex = null;
+    return board.map.cells;
+  });
 
 export const DESCENT = HEXOBJECT_KEYS.DELVE_DESCENT;
 

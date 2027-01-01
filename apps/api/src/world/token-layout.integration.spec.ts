@@ -26,11 +26,14 @@ import {
 } from '../expedition/expedition-store';
 import { createTestKit, type TestKit } from '../player/player-test-kit';
 import {
+  blockAround,
   findStoredWorld,
+  journalOf,
   onHeldMap,
   placeHeroIn,
   readStoredWorld,
   servedHeroCell,
+  storedGameplay,
   storeHeroOn,
 } from './world-test-support';
 import * as worldDocuments from './world-documents';
@@ -56,6 +59,7 @@ vi.mock('@hexoflat/engine/world/enabled-token-kinds', () => {
 });
 
 type Hex = { columnIndex: number; rowIndex: number };
+type PortalEnd = NonNullable<ProgressState['heroPortal']>['origin'];
 const CAMPING_HASH_BEFORE_REPLACEMENT =
   '9dea754ac0cd128e748653d0c9753cf60e53564122e4cde8c10c8bf2797c9548';
 const CAMP_PORTAL: Hex = { columnIndex: 7, rowIndex: 4 };
@@ -526,6 +530,72 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
     expect((await progressOf(userId, heroId)).state).toMatchObject({ knowledge: { current: 40 } });
   });
 
+  describe('REQ-PM-021 REQ-PM-023 REQ-PM-026 the hero portal without a free arrival cell', () => {
+    async function pairOf(player: Player) {
+      const { progress } = await loadAggregates(kit.db, player.heroId, ['progress']);
+      return progress!.state.heroPortal!;
+    }
+
+    async function expectBlockedCrossing(
+      player: Player,
+      hand: string,
+      from: PortalEnd,
+      to: PortalEnd,
+    ) {
+      const { userId, heroId, expeditionId } = player;
+      const { map } = await readStoredWorld(kit.db, expeditionId, to.mapId);
+      await blockAround(kit.db, expeditionId, to.mapId, tokenCellOf(map, to.tokenId)!.coordinates);
+      const pair = await pairOf(player);
+      const before = await storedGameplay(kit.db, player);
+      const { tokens, boardId } = await served(userId, heroId);
+
+      const refused = await send(player, 'WORLD_INTERACT', {
+        action: 'ENTER',
+        targetId: from.tokenId,
+        toolId: hand,
+      });
+
+      expect(refused).toMatchObject({
+        result: 'rejected',
+        code: 'NO_ARRIVAL',
+        events: [],
+        hero: { mapId: from.mapId },
+      });
+      expect(await storedGameplay(kit.db, player)).toEqual(before);
+      expect(await pairOf(player)).toEqual(pair);
+      for (const { mapId, tokenId } of [from, to]) {
+        const held = await readStoredWorld(kit.db, expeditionId, mapId);
+        expect(tokenCellOf(held.map, tokenId)).not.toBeNull();
+      }
+      const reloaded = (await new WorldService(kit.db, kit.heroes).snapshot(
+        userId,
+        heroId,
+      )) as ClientWorldSnapshot;
+      expect(reloaded).toMatchObject({ boardId, tokens });
+      expect((await journalOf(kit.db, player)).at(-1)).toMatchObject({
+        result: 'rejected',
+        reason: 'NO_ARRIVAL',
+        newRevision: null,
+      });
+    }
+
+    it('REQ-PM-021 REQ-PM-023 REQ-PM-026 the way to the camp is refused and keeps the pair', async () => {
+      const { player, hand } = await openedPortal();
+      const { origin, camp } = await pairOf(player);
+
+      await expectBlockedCrossing(player, hand, origin, camp);
+    });
+
+    it('REQ-PM-021 REQ-PM-023 REQ-PM-026 the way back is refused and keeps the pair', async () => {
+      const { player, hand } = await openedPortal();
+      const { origin, camp } = await pairOf(player);
+      const entry = { action: 'ENTER', targetId: origin.tokenId, toolId: hand };
+      expect(await send(player, 'WORLD_INTERACT', entry)).toMatchObject({ result: 'applied' });
+
+      await expectBlockedCrossing(player, hand, camp, origin);
+    });
+  });
+
   async function storedState({ userId, heroId, expeditionId }: Player) {
     const blobs = await kit.db
       .select({ key: expeditionBlobs.key, data: expeditionBlobs.data })
@@ -903,29 +973,6 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
   });
 
   describe('REQ-CAVE-004 no other command takes the hero into a dungeon', () => {
-    it.each(CAVES)('REQ-CAVE-004 the gate command is refused in $board', async (cave) => {
-      const player = await heroBeside(cave);
-      const before = await storedState(player);
-
-      const refused = await send(player, 'WORLD_TRAVEL', {
-        via: { kind: 'gate', coordinates: cave.at },
-      });
-
-      expect(refused).toMatchObject({ result: 'rejected', code: 'DELVE_DISABLED' });
-      expect(await storedState(player)).toEqual(before);
-    });
-
-    it('REQ-CAVE-004 the gate command under fog says HIDDEN', async () => {
-      const player = await heroBeside(CAVES[0]);
-      whenLoaded(player.boardId, ({ map }) => hideCells(map, CAVES[0].at));
-
-      const refused = await send(player, 'WORLD_TRAVEL', {
-        via: { kind: 'gate', coordinates: CAVES[0].at },
-      });
-
-      expect(refused).toMatchObject({ result: 'rejected', code: 'HIDDEN' });
-    });
-
     it('REQ-CAVE-004 WORLD_ENTER does not open a cave', async () => {
       const player = await heroBeside(CAVES[0]);
       const before = await storedState(player);

@@ -23,7 +23,6 @@ import { NO_GEAR } from '../world/hero-sight-test-setup';
 import type { ServerWorld } from '../world/server-world';
 import { tokenAtHex, tokenCellOf, tokenIdOn, tokensOnBoard } from '../world/token-commands';
 import { withTokensLaidOut } from '../world/token-layout';
-import { travelWorld } from '../world/travel';
 import type { TravelArrival, TravelOutcome, TravelRun } from '../world/travel-types';
 import { interact } from './interact';
 
@@ -221,7 +220,7 @@ describe('REQ-CAVE-014 ENTER on the exit', () => {
   });
 
   it.each(ENTRANCES)(
-    'REQ-RESOURCE-004 WORLD_TRAVEL from the cave of $board lands on a cell without a token',
+    'REQ-RESOURCE-004 the way out of the cave of $board lands on a cell without a token',
     (entrance) => {
       for (let steps = 0; steps < 20; steps += 1) {
         game = productionGame();
@@ -231,7 +230,7 @@ describe('REQ-CAVE-014 ENTER on the exit', () => {
         const exit = exitOf(there.destination);
         exploreCells(there.destination.map, exit);
 
-        const back = arrived(travelWorld(runIn(run, there), { kind: 'gate', coordinates: exit }));
+        const back = arrived(enter(runIn(run, there), exit));
 
         const landing = heroCellOf(back.destination)!;
         expect(hexDistance(landing, entrance.at)).toBe(1);

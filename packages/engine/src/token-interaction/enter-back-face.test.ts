@@ -28,7 +28,6 @@ import type { ServerWorld } from '../world/server-world';
 import { tokenCellOf, tokensOnBoard } from '../world/token-commands';
 import { withTokensLaidOut } from '../world/token-layout';
 import { flipToken } from '../world/token-flip';
-import { travelWorld } from '../world/travel';
 import type { TravelArrival, TravelOutcome } from '../world/travel-types';
 import { TWO_WAY_GATE } from '../world/two-sided-test-setup';
 import {
@@ -208,19 +207,6 @@ describe('REQ-TS-021 TF-F07 the price and the effect come from the shown side', 
     expect(codeOf(enter(run, GATE))).toBe('INVALID_ACTION');
     flipToken(world.map, GATE);
     expect(codeOf(take(run, GATE))).toBe('INVALID_ACTION');
-  });
-
-  it('REQ-TS-021 the older gate travel reads the shown side too', () => {
-    const world = gateBeside();
-    const via = { kind: 'gate', coordinates: parseCoordinateKey(FREE) } as const;
-    expect(codeOf(travelWorld(travelRun(world), via))).toBe('NOT_A_GATE');
-
-    flipToken(world.map, GATE);
-    const run = travelRun(world);
-    const outcome = arrived(travelWorld(run, via));
-
-    expect(outcome.destination.locationKey).toBe('cave');
-    expect(outcome.progress.knowledge.current).toBe(run.progress.knowledge.current - 2);
   });
 });
 

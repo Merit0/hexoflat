@@ -3,8 +3,7 @@ import { openDelve, delveEntranceId } from './delve-record';
 import { isDelveEntranceBlocked } from './delve-access';
 import { projectDelves } from './delve-projection';
 import { LEAVE, PROFILE, SECRET, move } from './delve-test-setup';
-import { HERO, NORTH, entrance, game } from '../world/delve-world-test-setup';
-import { travelWorld } from '../world/travel';
+import { HERO, NORTH, enterGateAt, entrance, game } from '../world/delve-world-test-setup';
 
 vi.mock('../content/delves/delve-access.content', () => ({
   DELVE_ACCESS_JSON: JSON.stringify({
@@ -17,7 +16,7 @@ it('REQ-DELVE-004 blocks ENTER before spending Will or opening a level', () => {
   const { run } = game();
   const { coordinates, id } = entrance(run.world, NORTH);
   const will = run.progress.knowledge.current;
-  const result = travelWorld(run, { kind: 'gate', coordinates });
+  const result = enterGateAt(run, coordinates);
 
   expect(result).toEqual({
     ok: false,
@@ -58,7 +57,7 @@ it('REQ-DELVE-004 opens an entrance once the draft removes its built block', () 
 
   expect(projectDelves(undefined, 1)[id]?.blocked).toBe(true);
   expect(projectDelves(undefined, 1, undefined, {})[id]?.blocked).toBeUndefined();
-  expect(travelWorld({ ...run, delveAccess: {} }, { kind: 'gate', coordinates })).toMatchObject({
+  expect(enterGateAt({ ...run, delveAccess: {} }, coordinates)).toMatchObject({
     ok: true,
     destination: { locationKey: 'cave' },
   });

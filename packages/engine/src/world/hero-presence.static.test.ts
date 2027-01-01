@@ -12,7 +12,8 @@ const RETURN_READS: Record<string, string> = {
   'world/hero-presence.ts returnHexOf': 'where to return: the one accessor',
   'world/open-board.ts withHeroPresent': 'where to return: the arrival cell of an opened board',
   'world/token-layout.ts withTokensLaidOut': 'where to return: moved off a drawn token',
-  'world/travel.ts arrivalHex': 'where to return: a held delve level and the arrival fallback',
+  'world/hero-placement.ts restingArrivalHex':
+    'where to return: a held delve level and the arrival fallback',
   'world/board-world-document.ts writeBoardWorld': 'where to return: written to the document',
   'world/board-world-document.ts readBoardWorld': 'where to return: read from the document',
   'world/static-board-document.ts serializeWorldDocument':

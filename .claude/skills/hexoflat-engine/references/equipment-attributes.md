@@ -31,7 +31,7 @@
 
 The replacement scenario exposed a real defect: inventory/battle hand comparison used keys alone. `HandKeys.tokenIds?` carries the prospective weapon/shield token identities; `set-hands.tokenIds?` carries right/left ids to the engine, which validates ownership/key and distinct ids before spending swap Will. Same-type token changes now count as hand changes, select the exact bag item and synchronize authoritative inventory by token id. `HANDS_SET` records requested ids when supplied. Legacy key-only commands remain valid; no snapshot/version migration. Regression tests: `equipment-tokens.test.ts` (same-type replacement + unowned token refusal), `inventory-moves.test.ts` (same-type replacement reaches the gate before mutation).
 
-Gate return placement (2026-11-19): `findEntryHex` accepts optional `fromLocation`; gate travel supplies the origin so arrival prefers a reciprocal WORLD ENTER gate (cave exit → cave entrance on Silesia). Falls back to the registered entry/board exit when missing. Keep border crossing/portal/respawn semantics independent. Regression: `world/travel.test.ts`, five seeds plus browser dungeon-exit cycles.
+Gate return placement: a gate lands the hero on a free cell beside the gate back or beside the cave entrance (`enter-portal.ts`, `leave-delve.ts`), and answers `NO_ARRIVAL` when there is none. Board edge, hero portal and respawn have their own rules.
 
 ## Smart Step (A04, 2026-11-20)
 

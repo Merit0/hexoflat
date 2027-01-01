@@ -89,13 +89,16 @@ describe.skipIf(!inject('dbAvailable'))(
         columnIndex: gate.columnIndex - 1,
         rowIndex: gate.rowIndex,
       });
-      return { userId, heroId, expeditionId, entered };
+      const gateId = `${mapId}:${gate.columnIndex}:${gate.rowIndex}`;
+      return { userId, heroId, expeditionId, entered, gateId };
     }
 
     it.skip('REQ-TR-02 the hero travels there, gets a FOGGED projection and the board is saved @needs-tokens:drawn', async () => {
-      const { userId, heroId, expeditionId } = await campBesideFixtureGate();
-      const travelled = await send(userId, heroId, 'WORLD_TRAVEL', {
-        via: { kind: 'gate', coordinates: fixtures.FIXTURE_GATE_AT },
+      const { userId, heroId, expeditionId, gateId } = await campBesideFixtureGate();
+      const travelled = await send(userId, heroId, 'WORLD_INTERACT', {
+        toolId: `${heroId}:hand:weapon`,
+        targetId: gateId,
+        action: 'ENTER',
       });
       expect(travelled).toMatchObject({ result: 'applied' });
       expect(travelled.travel?.locationKey).toBe(fixtures.FIXTURE_BOARD);

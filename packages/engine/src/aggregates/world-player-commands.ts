@@ -102,10 +102,7 @@ export const WORLD_COMMAND_SCHEMAS = {
       payload: z
         .object({
           ...onMap,
-          via: z.discriminatedUnion('kind', [
-            z.object({ kind: z.literal('exit') }).strict(),
-            z.object({ kind: z.literal('gate'), coordinates: coordinates.strict() }).strict(),
-          ]),
+          via: z.object({ kind: z.literal('exit') }).strict(),
         })
         .strict(),
     })

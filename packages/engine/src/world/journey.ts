@@ -93,11 +93,6 @@ export function visitExitOf(journey: Journey): JourneyFrame | null {
   return first > 0 ? journey[first - 1] : null;
 }
 
-export function levelUpOf(journey: Journey): JourneyFrame | null {
-  const below = journey[journey.length - 2];
-  return journeyTop(journey).owner === 'VISIT' && below?.owner === 'VISIT' ? below : null;
-}
-
 export function boardAt(finders: WorldFinders, frame: JourneyFrame): ServerWorld | null {
   const held = frame.mapId ? finders.loadById(frame.mapId) : finders.loadStored(frame.board);
   if (held) return held;

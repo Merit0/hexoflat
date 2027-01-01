@@ -13,7 +13,8 @@ import type { HexTileModel } from '../map/models/hex-tile-model';
 import type { LocationKey } from '../registry/location-key';
 import { getHexNeighbors } from '../utils/hex-utils';
 import { worldDropContext, type ServerWorld } from './server-world';
-import { travelWorld, type TravelRun } from './travel';
+import { enterGateAt } from './delve-world-test-setup';
+import type { TravelRun } from './travel-types';
 import { NO_GEAR } from './hero-sight-test-setup';
 import { fixtureTokenId } from './token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
@@ -78,7 +79,7 @@ describe('the tier of an entrance (REQ-DELVE-002)', () => {
     (id, tier) => {
       const { world, gate } = besideEntrance(id);
       const { run, create } = runOf(world);
-      const outcome = travelWorld(run, { kind: 'gate', coordinates: gate.coordinates });
+      const outcome = enterGateAt(run, gate.coordinates);
       if (!outcome.ok) throw new Error(outcome.code);
       expect(create).not.toHaveBeenCalled();
       expect(paramsOf(outcome.destination)).toEqual({ tier });
@@ -88,7 +89,7 @@ describe('the tier of an entrance (REQ-DELVE-002)', () => {
 
   it.skip('REQ-DELVE-002 the tier and its drop context survive a save @needs-tokens:drawn', () => {
     const { world, gate } = besideEntrance('silesia-cave-south');
-    const outcome = travelWorld(runOf(world).run, { kind: 'gate', coordinates: gate.coordinates });
+    const outcome = enterGateAt(runOf(world).run, gate.coordinates);
     if (!outcome.ok) throw new Error(outcome.code);
     const loaded = reloadedWorld(outcome.destination);
     expect(paramsOf(loaded)).toEqual({ tier: 3 });
@@ -136,9 +137,9 @@ describe('the profile on the entrance object', () => {
     );
     const { run, create } = runOf(world);
     const before = structuredClone(run.progress);
-    expect(travelWorld(run, { kind: 'gate', coordinates: gate.coordinates })).toMatchObject({
+    expect(enterGateAt(run, gate.coordinates)).toMatchObject({
       ok: false,
-      code: 'NOT_A_DELVE',
+      code: 'UNKNOWN_DELVE_PROFILE',
     });
     expect(run.progress).toEqual(before);
     expect(create).not.toHaveBeenCalled();

@@ -89,11 +89,12 @@ describe.skipIf(!inject('dbAvailable'))(
         columnIndex: gate.columnIndex - 1,
         rowIndex: gate.rowIndex,
       });
-      return { userId, heroId, expeditionId, entered };
+      const gateId = `${mapId}:${gate.columnIndex}:${gate.rowIndex}`;
+      return { userId, heroId, expeditionId, entered, gateId };
     }
 
     it.skip('REQ-TOK-01 the camp holds the fixture type, the hero enters it and lands on the arrival marker @needs-tokens:drawn', async () => {
-      const { userId, heroId } = await campBesideFixtureGate();
+      const { userId, heroId, gateId } = await campBesideFixtureGate();
       const camp = (await world.ensure(userId, heroId, 'camping')) as {
         cells: { coordinates: { columnIndex: number; rowIndex: number }; kind: string }[];
       };
@@ -102,8 +103,10 @@ describe.skipIf(!inject('dbAvailable'))(
         expect.objectContaining({ coordinates: gate, kind: 'revealed' }),
       );
 
-      const travelled = await send(userId, heroId, 'WORLD_TRAVEL', {
-        via: { kind: 'gate', coordinates: gate },
+      const travelled = await send(userId, heroId, 'WORLD_INTERACT', {
+        toolId: `${heroId}:hand:weapon`,
+        targetId: gateId,
+        action: 'ENTER',
       });
       expect(travelled).toMatchObject({ result: 'applied' });
       expect(travelled.travel?.locationKey).toBe(fixtures.FIXTURE_BOARD);

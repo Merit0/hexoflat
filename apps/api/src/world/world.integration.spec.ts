@@ -147,7 +147,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     );
     exploreCells(loaded.map, tile.coordinates);
     await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, loaded));
-    return { spot, expeditionId, mapId: presence.mapId };
+    return { spot, targetId: fixtureTokenId(key, spot), expeditionId, mapId: presence.mapId };
   }
 
   it('builds the map itself on the first entry, puts the hero at the entry, and gives the same map next time', async () => {
@@ -1135,9 +1135,11 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
   it.skip('walks through a gate on the server: the Will is charged, the presence moves and the map comes back @needs-tokens:drawn', async () => {
     const { userId, heroId } = await kit.newPlayer();
     await arrive(userId, heroId, 'silesia');
-    const { spot } = await placeBesideHero(userId, heroId, HEXOBJECT_KEYS.CAVE_ENTRANCE);
-    const travelled = await send(userId, heroId, 'WORLD_TRAVEL', {
-      via: { kind: 'gate', coordinates: spot },
+    const { targetId } = await placeBesideHero(userId, heroId, HEXOBJECT_KEYS.CAVE_ENTRANCE);
+    const travelled = await send(userId, heroId, 'WORLD_INTERACT', {
+      toolId: `${heroId}:hand:weapon`,
+      targetId,
+      action: 'ENTER',
     });
     expect(travelled.result).toBe('applied');
     expect(travelled.travel?.locationKey).toBe('cave');
@@ -1148,29 +1150,23 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect(travelled.hero).toMatchObject({ locationKey: 'cave' });
   });
 
-  it('refuses to travel by a hex that is no gate, and from nowhere', async () => {
+  it('refuses to travel from nowhere', async () => {
     const lost = await kit.newPlayer();
     expect(
       await send(lost.userId, lost.heroId, 'WORLD_TRAVEL', { via: { kind: 'exit' } }),
     ).toMatchObject({ result: 'rejected', code: 'NO_WORLD' });
-    const { userId, heroId } = await kit.newPlayer();
-    await arrive(userId, heroId, 'silesia');
-    expect(
-      await send(userId, heroId, 'WORLD_TRAVEL', {
-        via: { kind: 'gate', coordinates: { columnIndex: 0, rowIndex: 0 } },
-      }),
-    ).toMatchObject({ result: 'rejected', code: 'HIDDEN' });
-    expect((await presenceOf(userId, heroId)).presence.locationKey).toBe('silesia');
   });
 
   it.skip('leaves a dungeon through its gate: the delve is free, its level is gone and no other is built @needs-tokens:drawn', async () => {
     const { userId, heroId } = await kit.newPlayer();
     const first = await arrive(userId, heroId, 'cave');
     const oldMapId = first.hero!.mapId;
-    const { spot } = await placeBesideHero(userId, heroId, HEXOBJECT_KEYS.CAVE_EXIT);
+    const { targetId } = await placeBesideHero(userId, heroId, HEXOBJECT_KEYS.CAVE_EXIT);
     await placeBesideHero(userId, heroId, HEXOBJECT_KEYS.GRAVE);
-    const travelled = await send(userId, heroId, 'WORLD_TRAVEL', {
-      via: { kind: 'gate', coordinates: spot },
+    const travelled = await send(userId, heroId, 'WORLD_INTERACT', {
+      toolId: `${heroId}:hand:weapon`,
+      targetId,
+      action: 'ENTER',
     });
     expect(travelled.result).toBe('applied');
     expect(travelled.travel).not.toHaveProperty('refreshed');
@@ -1180,10 +1176,6 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect(await readServerDocument(kit.db, expeditionId, `srv-world:${oldMapId}`)).toBeNull();
     const state = await presenceOf(userId, heroId);
     expect(state.presence.locationKey).toBe('silesia');
-    const back = await send(userId, heroId, 'WORLD_TRAVEL', {
-      via: { kind: 'gate', coordinates: { columnIndex: 0, rowIndex: 0 } },
-    });
-    expect(back.result).toBe('rejected');
   });
 
   it('STATIC-BOARD:state stores a played static board as player state and serves the same board after a reload', async () => {

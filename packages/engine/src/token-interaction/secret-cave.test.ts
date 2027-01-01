@@ -13,7 +13,6 @@ import { heroCellOf } from '../world/hero-presence';
 import { teleportHero } from '../world/hero-presence-test-setup';
 import { storedBoardOf } from '../world/saved-board-test-setup';
 import { tokenOnBoard } from '../world/token-commands';
-import { travelWorld } from '../world/travel';
 import {
   besideCell,
   enter,
@@ -101,16 +100,6 @@ describe('REQ-RT-058 a successful return', () => {
 
     expect(idsAt(world, FREE)).toEqual([]);
     expect(idsAt(reload(world), FREE)).toEqual([]);
-  });
-
-  it('REQ-RT-058 the older gate travel consumes the same boulder', () => {
-    const { world, ids, top, mined } = minedCave(3);
-    const { run } = goInside(world, top, mined.progress);
-
-    const home = arrived(travelWorld(run, { kind: 'gate', coordinates: exitOf(run.world).at }));
-
-    expect(consumedIn(home)).toHaveLength(1);
-    expect(idsAt(world, FREE)).toEqual(ids.slice(0, -1));
   });
 
   it.each([false, true])(

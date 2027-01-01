@@ -77,7 +77,6 @@ import {
   type SquadEventProjection,
 } from '@hexoflat/engine/world/client-token-events';
 import { revealedTokensOf } from '@hexoflat/engine/world/client-projection';
-import type { DelveAccessConfig } from '@hexoflat/engine/delves/delve-access';
 import { presenceOn, requireArrival } from '@hexoflat/engine/world/board-arrival';
 import { heroCellOf, moveHero } from '@hexoflat/engine/world/hero-presence';
 import { withTokensLaidOut } from '@hexoflat/engine/world/token-layout';
@@ -282,17 +281,10 @@ function boardInteractionOf(command: WorldPlayerCommand) {
   return command.payload;
 }
 
-function everyDelveBlockedOn(locationKey: LocationKey): DelveAccessConfig {
-  return { [locationKey]: { blocked: true, blockedEntrances: [] } };
-}
-
 function crossingOutcome(run: TravelRun, command: CrossingCommand): TravelOutcome {
   switch (command.type) {
     case 'WORLD_TRAVEL':
-      return travelWorld(
-        { ...run, delveAccess: everyDelveBlockedOn(run.world.locationKey) },
-        command.payload.via,
-      );
+      return travelWorld(run);
     case 'WORLD_INTERACT': {
       const { payload } = command;
       if (payload.action !== EHexActionType.ENTER) throw new Error('INVALID_CROSSING');
@@ -893,7 +885,7 @@ export class WorldService {
         progress: walked.progress,
         inventory: walked.inventory,
       };
-      crossed = trackWorldProgress(walked.progress, travelWorld(crossing, { kind: 'exit' }), now);
+      crossed = trackWorldProgress(walked.progress, travelWorld(crossing), now);
     }
     const travelled =
       crossed?.ok && walked
