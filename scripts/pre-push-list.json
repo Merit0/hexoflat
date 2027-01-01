@@ -116,6 +116,7 @@
         "src/world/world.test.ts"
       ],
       "api": [
+        "src/db/db-connection-loss.integration.spec.ts",
         "src/player/player.gateway.integration.spec.ts",
         "src/world/aurora.integration.spec.ts",
         "src/world/board-cells-formats-migration.integration.spec.ts",
