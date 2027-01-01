@@ -55,7 +55,7 @@ Waiting for the board specifically: the canvas exposes `data-ready` once `onBoar
 
 ## Running
 
-Run a subset with `sh scripts/pre-push-e2e.sh e2e/<group>/<spec>.spec.ts` (own ports 3101/5273; it starts Postgres only if it was not running and stops only what it started). The script and the Playwright webServer build `packages/engine` first; a direct `playwright test` against a reused web server does not.
+Run a subset with `sh scripts/pre-push-e2e.sh e2e/<group>/<spec>.spec.ts` (own ports 3101/5273; its own database `hexoflat_e2e`; it starts Postgres if it is down and never stops it). The script and the Playwright webServer build `packages/engine` first; a direct `playwright test` is refused.
 
 Full regression: `pnpm test:all`. Groups, tags, the two runs, pre-push and CI: `references/running.md`.
 
