@@ -30,6 +30,9 @@
         "src/content/action-price-content.test.ts",
         "src/content/active-token-definitions.test.ts",
         "src/content/item-stacking-content.test.ts",
+        "src/content/collectible.test.ts",
+        "src/inventory/content-only-item.test.ts",
+        "src/inventory/item-admission.test.ts",
         "src/inventory/item-identity.test.ts",
         "src/content/boards/models/delve-level-models.test.ts",
         "src/hero-movement/board-crossing.test.ts",
@@ -121,6 +124,7 @@
       ],
       "api": [
         "src/db/db-connection-loss.integration.spec.ts",
+        "src/player/item-admission.integration.spec.ts",
         "src/player/player.gateway.integration.spec.ts",
         "src/world/aurora.integration.spec.ts",
         "src/world/board-cells-formats-migration.integration.spec.ts",

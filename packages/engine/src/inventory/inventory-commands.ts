@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { EQUIP_SLOTS } from '../abstraction/hexobject-abstraction';
-import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
+import { isItemKey } from '../content/collectible';
 import { BAG_CAPACITY } from './bag-layout';
 import type { TTransferError } from './transfer-types';
 import { STASH_CAPACITY, STASH_MAX_CHESTS } from './stash-constants';
@@ -24,8 +24,6 @@ const itemLocationSchema = z.discriminatedUnion('container', [
   }),
   z.object({ container: z.literal('equip'), slot: z.enum(EQUIP_SLOTS) }),
 ]);
-
-const KNOWN_KEYS: ReadonlySet<string> = new Set(Object.values(HEXOBJECT_KEYS));
 
 const base = {
   heroId: z.string().min(1),
@@ -81,7 +79,7 @@ export type UnlockStashChestCommand = z.infer<typeof UnlockStashChestCommandSche
 
 const stockItem = z
   .string()
-  .refine((key) => key !== 'hand' && KNOWN_KEYS.has(key), 'unknown or unstorable hexobject key');
+  .refine((key) => key !== 'hand' && isItemKey(key), 'unknown or unstorable hexobject key');
 
 export const GrantItemCommandSchema = z.object({
   type: z.literal('GRANT_ITEM'),

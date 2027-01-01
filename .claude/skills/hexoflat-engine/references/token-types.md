@@ -1,6 +1,6 @@
 # Token types from content (T1b, 2026-12-03)
 
-A new token type is one content entry (key, `spritePath`, tags, actions, `enter.transition`), a sprite file under `apps/web/public`, and `content.*` strings in `apps/web/src/locales/{en,uk}/content.json`. A kind that stands on a board also needs one entry in `world/enabled-token-kinds.ts`.
+A new token type is one content entry (key, `spritePath`, tags, actions, `enter.transition`), a sprite file under `apps/web/public`, and `content.*` strings in `apps/web/src/locales/{en,uk}/content.json`. A kind that stands on a board also needs one entry in `world/enabled-token-kinds.ts`. An item needs no `HEXOBJECT_KEYS` entry for the inventory (TM-05B); a loot table still accepts only code keys.
 
 A token type may declare `placement` for `canPlaceToken`: `terrain` accepts a terrain id or `PASSABLE`, and `avoidExit` excludes exits. The query always requires empty TOP.
 

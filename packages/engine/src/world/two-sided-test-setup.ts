@@ -12,6 +12,8 @@ export const EGG = 'test-mystery-egg' as THexobjectKey;
 export const PILE = 'test-one-sided-pile' as THexobjectKey;
 export const CAIRN = 'test-cairn' as THexobjectKey;
 export const FEATHER = 'test-feather' as THexobjectKey;
+export const MOSS = 'test-moss' as THexobjectKey;
+export const MOSSY_ROCK = 'test-mossy-rock' as THexobjectKey;
 export const TWO_WAY_GATE = 'test-two-way-gate' as THexobjectKey;
 
 const back = (hexobjectKey: string) => ({ back: { type: 'TOKEN', hexobjectKey } });
@@ -47,9 +49,26 @@ export function contentWithTwoSides<T extends FixtureSources>(content: T): T {
   };
 }
 
+export function contentWithNonItemBack<T extends FixtureSources>(content: T): T {
+  return {
+    ...contentWithTwoSides(content),
+    [MOSS]: { ...content.boulder, hexobjectKey: MOSS, twoSided: undefined, actions: take(2) },
+    [MOSSY_ROCK]: { ...content.boulder, hexobjectKey: MOSSY_ROCK, twoSided: back(MOSS) },
+  };
+}
+
 export function kindsWithItems<T extends { ENABLED_TOKEN_KINDS: ReadonlySet<THexobjectKey> }>(
   kinds: T,
 ): T {
-  const items: readonly THexobjectKey[] = ['coins', 'sword', EGG, FEATHER, CAIRN, TWO_WAY_GATE];
+  const items: readonly THexobjectKey[] = [
+    'coins',
+    'sword',
+    EGG,
+    FEATHER,
+    CAIRN,
+    MOSS,
+    MOSSY_ROCK,
+    TWO_WAY_GATE,
+  ];
   return { ...kinds, ENABLED_TOKEN_KINDS: new Set([...kinds.ENABLED_TOKEN_KINDS, ...items]) };
 }

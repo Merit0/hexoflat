@@ -22,15 +22,15 @@ import { teleportHero } from '../world/hero-presence-test-setup';
 import type { ServerWorld } from '../world/server-world';
 import { accessibleTokenOf } from '../world/token-commands';
 import { flipToken } from '../world/token-flip';
-import { EGG, FEATHER, CAIRN } from '../world/two-sided-test-setup';
+import { CAIRN, EGG, FEATHER, MOSS, MOSSY_ROCK } from '../world/two-sided-test-setup';
 import type { WorldOutcome, WorldRun } from '../world/world-commands';
 import { runOf } from '../chests/chest-test-setup';
 import { actionsOf, besideCell, HAND, stateOf, take, viewOf } from './back-face-test-setup';
 
 vi.mock('../content/content-map', async (importOriginal) => {
   const original = await importOriginal<typeof ContentMap>();
-  const { contentWithTwoSides } = await import('../world/two-sided-test-setup');
-  return { ...original, CONTENT: contentWithTwoSides(original.CONTENT) };
+  const { contentWithNonItemBack } = await import('../world/two-sided-test-setup');
+  return { ...original, CONTENT: contentWithNonItemBack(original.CONTENT) };
 });
 vi.mock('../world/enabled-token-kinds', async (importOriginal) => {
   const { kindsWithItems } = await import('../world/two-sided-test-setup');
@@ -197,7 +197,7 @@ describe('REQ-TS-031 a refused collection changes nothing', () => {
     ['OVERWEIGHT', 'boulder', light],
     ['BAG_FULL', 'boulder', () => ({ inventory: fullBag() })],
     ['INSUFFICIENT_WILL', 'boulder', poor],
-    ['NOT_AN_ITEM', CAIRN, () => ({})],
+    ['NOT_AN_ITEM', MOSSY_ROCK, () => ({})],
   ];
 
   it.each(CASES)('REQ-TS-031 %s keeps the stack, the bag and the Will', (code, kind, part) => {
@@ -271,8 +271,30 @@ describe('REQ-TS-030 a collectible back over saves', () => {
   });
 });
 
-it('REQ-TS-031 the fixture feather is offered but is no inventory item', () => {
-  put(world, FREE, FEATHER);
+it('REQ-TS-031 REQ-TM-090 a resource with TAKE is offered but is no inventory item', () => {
+  put(world, FREE, MOSS);
   expect(actionsOf(world, FIRST)).toEqual(['TAKE']);
   expect(codeOf(take(runOf(world), FIRST))).toBe('NOT_AN_ITEM');
+});
+
+describe('REQ-TM-074 an item that only the content names', () => {
+  it('REQ-TM-074 REQ-TM-092 a feather on the board goes into the bag for its price', () => {
+    put(world, FREE, FEATHER);
+    const run = runOf(world);
+
+    const outcome = taken(take(run, FIRST));
+
+    expect(heldAmount(outcome.inventory, FEATHER)).toBe(1);
+    expect(outcome.progress.knowledge.current).toBe(run.progress.knowledge.current - 2);
+    expect(idsAt(world, FREE)).toEqual([]);
+  });
+
+  it('REQ-TM-074 REQ-TM-092 the back of a cairn gives a feather and no cairn', () => {
+    const top = turned(CAIRN, 3);
+
+    const { inventory } = taken(take(runOf(world), top));
+
+    expect([FEATHER, CAIRN].map((kind) => heldAmount(inventory, kind))).toEqual([1, 0]);
+    expect(idsAt(world, FREE)).toEqual(played(1, 2));
+  });
 });

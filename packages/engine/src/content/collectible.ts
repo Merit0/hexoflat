@@ -1,18 +1,18 @@
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
-import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
+import type { THexobjectKey } from '../registry/hexobjects-registry';
+import { isContentKey } from './content-keys';
+import { CONTENT } from './content-map';
 
 const ITEM_GROUPS: ReadonlySet<EHexobjectGroup> = new Set([
   EHexobjectGroup.LOOT,
   EHexobjectGroup.TOOL,
   EHexobjectGroup.EQUIPMENT,
 ]);
-const INVENTORY_KEYS: ReadonlySet<THexobjectKey> = new Set(Object.values(HEXOBJECT_KEYS));
 
-interface KindIdentity {
-  readonly groupType: EHexobjectGroup;
-  readonly hexobjectKey: THexobjectKey;
+export function isCollectible({ groupType }: { readonly groupType: EHexobjectGroup }): boolean {
+  return ITEM_GROUPS.has(groupType);
 }
 
-export function isCollectible({ groupType, hexobjectKey }: KindIdentity): boolean {
-  return ITEM_GROUPS.has(groupType) && INVENTORY_KEYS.has(hexobjectKey);
+export function isItemKey(raw: unknown): raw is THexobjectKey {
+  return isContentKey(raw) && isCollectible(CONTENT[raw]);
 }

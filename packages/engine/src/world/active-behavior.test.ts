@@ -33,13 +33,13 @@ import { behaviorOn, boardCellsWithTokens, tokenOnBoard } from './token-commands
 import { flipToken } from './token-flip';
 import { TokenStateRefusedError } from './token-mutation';
 import { savedTokenOf, savedTokenSchema } from './token-state';
-import { CAIRN, EGG, FEATHER, TWO_WAY_GATE } from './two-sided-test-setup';
+import { CAIRN, EGG, FEATHER, MOSS, MOSSY_ROCK, TWO_WAY_GATE } from './two-sided-test-setup';
 import { hydrateToken } from './hydrate-token';
 
 vi.mock('../content/content-map', async (importOriginal) => {
   const original = await importOriginal<typeof ContentMap>();
-  const { contentWithTwoSides } = await import('./two-sided-test-setup');
-  return { ...original, CONTENT: contentWithTwoSides(original.CONTENT) };
+  const { contentWithNonItemBack } = await import('./two-sided-test-setup');
+  return { ...original, CONTENT: contentWithNonItemBack(original.CONTENT) };
 });
 vi.mock('./enabled-token-kinds', async (importOriginal) => {
   const { kindsWithItems } = await import('./two-sided-test-setup');
@@ -235,6 +235,12 @@ describe('REQ-TS-026 a content check of the back', () => {
     ).toEqual([]);
   });
 
+  it('REQ-TS-026 REQ-TM-092 an item that only the content names is a good back', () => {
+    const entries = { [CAIRN]: CONTENT[CAIRN], [FEATHER]: CONTENT[FEATHER] };
+
+    expect(codesOf(entries, [CAIRN, FEATHER])).toEqual([]);
+  });
+
   it.each<[string, Record<string, object>, string[]]>([
     ['BACK_UNKNOWN_KIND', { boulder: front }, []],
     ['BACK_IS_ITSELF', { boulder: { ...boulder, twoSided: back('boulder') } }, []],
@@ -254,7 +260,7 @@ describe('REQ-TS-026 a content check of the back', () => {
       },
       [],
     ],
-    ['BACK_ACTION_UNSUPPORTED', { [CAIRN]: CONTENT[CAIRN], [FEATHER]: CONTENT[FEATHER] }, []],
+    ['BACK_ACTION_UNSUPPORTED', { [MOSSY_ROCK]: CONTENT[MOSSY_ROCK], [MOSS]: CONTENT[MOSS] }, []],
     ['BACK_DISABLED', { boulder: front, coins }, ['boulder']],
     [
       'BACK_FOREIGN_DIMENSION',

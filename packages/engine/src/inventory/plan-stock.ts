@@ -1,4 +1,5 @@
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
+import { isItemKey } from '../content/collectible';
 import { getMeta, getPrototype } from '../content/content-accessors';
 import type { InventoryItem } from '../abstraction/inventory-abstraction';
 import { canFitAdditionalWeight, getItemUnitWeightKg } from '../utils/inventory/traits-resolver';
@@ -17,8 +18,6 @@ export type TGrantResult =
 
 export type TConsumeResult =
   { ok: true; next: IInventoryAggregate } | { ok: false; reason: TConsumeError };
-
-const KNOWN_KEYS: ReadonlySet<string> = new Set(Object.values(HEXOBJECT_KEYS));
 
 function stackRules(key: THexobjectKey) {
   const traits = getMeta(key)?.traits;
@@ -52,7 +51,7 @@ export function planGrant(
   newId: () => string,
   tokenAt?: (piece: number) => ItemToken | undefined,
 ): TGrantResult {
-  if (!KNOWN_KEYS.has(key)) return { ok: false, reason: 'UNKNOWN_ITEM' };
+  if (!isItemKey(key)) return { ok: false, reason: 'UNKNOWN_ITEM' };
   if (key === HEXOBJECT_KEYS.HAND) return { ok: false, reason: 'NOT_STORABLE' };
   const incoming = getItemUnitWeightKg(key) * amount;
   if (!canFitAdditionalWeight(carriedWeightKg(agg), capacityKg, incoming)) {
@@ -118,7 +117,7 @@ export function planConsume(
   amount: number,
   preferredSlot?: TEquipSlot,
 ): TConsumeResult {
-  if (!KNOWN_KEYS.has(key)) return { ok: false, reason: 'UNKNOWN_ITEM' };
+  if (!isItemKey(key)) return { ok: false, reason: 'UNKNOWN_ITEM' };
   if (countItem(agg, key) < amount) return { ok: false, reason: 'NOT_ENOUGH' };
   let left = amount;
   const take = (item: InventoryItem | null): InventoryItem | null => {
