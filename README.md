@@ -13,17 +13,35 @@ This doc is a practical guide to get the project running locally — for develop
 
 ## Prerequisites
 
-- Node.js 20+ (Node 22/24 also fine)
-- [pnpm](https://pnpm.io) — version is pinned in `package.json` (`packageManager: pnpm@11.17.0`); `corepack enable` will pick it up automatically
+- Node.js 24 LTS — the exact version is in `.nvmrc`, and CI reads the same file. Other major versions are not supported (`engines` in `package.json`)
+- [pnpm](https://pnpm.io) 11.17.0 — pinned in `package.json` (`packageManager`)
 - Docker (only needed to run Postgres for the backend — the frontend alone doesn't need it)
 
-## 1. Install dependencies
+## 1. Select the runtime and install dependencies
 
-From the repo root (this installs for every workspace package):
+From the repo root, with [nvm](https://github.com/nvm-sh/nvm):
 
 ```bash
-pnpm install
+nvm install       # once: installs the version from .nvmrc
+nvm use           # in each new terminal
+corepack enable   # once for each Node.js version: makes the pinned pnpm available
+node --version    # the version from .nvmrc
+pnpm --version    # 11.17.0
 ```
+
+Then install the dependencies of every workspace package, without a change of the lockfile:
+
+```bash
+pnpm install --frozen-lockfile
+```
+
+### WebStorm
+
+1. Open **Settings → Languages & Frameworks → Node.js**.
+2. In **Node interpreter**, select the version from `.nvmrc`: `~/.nvm/versions/node/v<version>/bin/node`.
+3. In **Package manager**, select the `pnpm` of the same version.
+4. Open a new terminal tab and run `nvm use`.
+5. In your Run/Debug configurations, set **Node interpreter** to **Project**.
 
 ## 2. Run the backend (`apps/api`)
 
