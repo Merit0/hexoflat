@@ -136,7 +136,7 @@ Read the section of the area you touch. Rules come from the old `CLAUDE.md` (com
 
 - E2E-тести шарові й селектор-вільні. `apps/playwright/e2e/**` викликає **тільки** Feature-класи: ніяких локаторів, ніякого `page`, ніякого `waitForTimeout` (це enforced ESLint-ом, не домовленістю). Локатори живуть виключно в `src/components/*.component.ts`. Стан гри та геометрію гексів тести питають у застосунку через `window.__HEXOFLAT_TEST__` (`apps/web/src/e2e/`, вмикається `VITE_E2E_HOOKS=true` тільки в e2e-збірці) — жодного дублювання логіки `packages/engine` у тестовому коді. Деталі й «чому» — `apps/playwright/README.md` і коментарі в `src/framework/base-component.ts`.
 - A full hero cannot start the Book of Will, so e2e lowers Will with `setWill` first.
-- E2E: run through `sh scripts/pre-push-e2e.sh <spec>`, plain `playwright test` adopts a dev server without hooks.
+- E2E: run through `sh scripts/pre-push-e2e.sh <spec>`, a direct `playwright test` is refused. Each run deletes all data in its own database `hexoflat_e2e` (`E2E_DATABASE_URL` in `apps/api/.env.e2e`), applies the committed migrations and never connects to `hexoflat`.
 - E2E is grouped by feature: a spec in `apps/playwright/e2e/<group>/` has exactly one group tag, `@<group>`. Two local runs: the hook (approved list `scripts/pre-push-list.json`, `E2E_SKIP=1` skips Playwright) and the full regression `pnpm test:all`. Details: `apps/playwright/README.md`.
 - CI (`.github/workflows/ci.yml`) runs audit, lint, typecheck, build, unit, API and migration jobs, then deploys `apps/web` to GitHub Pages when they are green, on every PR and on push to `main`/`game-dev-vite`. It runs no e2e.
 

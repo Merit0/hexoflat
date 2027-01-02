@@ -1,6 +1,11 @@
 import { defineConfig, devices } from '@playwright/test';
-import { WEB_PORT, WEB_URL } from './src/config/env';
+import { BROWSER_API_URL, WEB_PORT, WEB_URL } from './src/config/env';
 import { allureReporterOptions } from './src/config/allure';
+
+const REFUSE_UNPREPARED_DATABASE =
+  process.env.E2E_DATABASE_READY === '1'
+    ? ''
+    : 'echo "The E2E database is not prepared. Run sh scripts/pre-push-e2e.sh instead." >&2; exit 1; ';
 
 export default defineConfig({
   testDir: './e2e',
@@ -66,7 +71,7 @@ export default defineConfig({
 
   // apps/api + Postgres are external dependencies (see global-setup.ts's
   // health check) — only apps/web is a webServer Playwright owns, built +
-  // previewed on the fixed port apps/api's CORS_ORIGIN defaults to.
+  // previewed on the port in apps/api's CORS_ORIGIN.
   webServer: {
     // VITE_E2E_HOOKS=true is what makes the build expose
     // `window.__HEXOFLAT_TEST__` (apps/web/src/e2e/test-hooks.ts). Without
@@ -79,13 +84,15 @@ export default defineConfig({
     // silently falls back to its default port (4173) — `exec` invokes vite
     // directly, no script-argument indirection involved.
     command:
-      'pnpm --filter @hexoflat/engine run build && ' +
+      REFUSE_UNPREPARED_DATABASE +
+      'pnpm -w exec turbo run build --filter=@hexoflat/engine && ' +
       'VITE_E2E_HOOKS=true VITE_SHOP_TRADE_TAB=true VITE_AUTH_HERO_CODE=true VITE_AUTH_PASSKEY=true ' +
       'VITE_AUTH_GUARDIAN_SIGNUP=true VITE_AUTH_PLACEHOLDER_LINKS=true ' +
       'pnpm --filter @hexoflat/web run build && ' +
       `pnpm --filter @hexoflat/web exec vite preview --port ${WEB_PORT} --strictPort`,
     url: WEB_URL,
-    reuseExistingServer: process.env.E2E_PRE_PUSH !== '1',
+    env: { VITE_API_URL: BROWSER_API_URL },
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 });

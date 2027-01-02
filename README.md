@@ -111,8 +111,13 @@ E2E runs only locally; CI runs none. Docker must be running.
 - `pnpm test:all` runs the full regression: engine, API, web, Playwright unit,
   scripts and every e2e. It prints one table and writes its reports to `logs/test-all/`.
 
-Both use their own ports, so the dev servers stay up. PostgreSQL is started when it
-is down. Database data is kept.
+Both use their own ports and their own database `hexoflat_e2e`, so the dev servers
+stay up and the dev database `hexoflat` is not touched. Each run deletes all data in
+`hexoflat_e2e` first. PostgreSQL is started when it is down. Set the address once:
+
+```bash
+grep '^E2E_DATABASE_URL=' apps/api/.env.example > apps/api/.env.e2e
+```
 
 One spec, with any Playwright flag:
 
@@ -127,4 +132,4 @@ Details: [`apps/playwright/README.md`](./apps/playwright/README.md).
 - **API won't start / `/health` unreachable** — check Postgres is up: `docker compose -f docker-compose.dev.yml ps`.
 - **Login/register calls fail from the browser with a CORS error** — `apps/api`'s `CORS_ORIGIN` must match the origin `apps/web` is actually served from (default `http://localhost:5173`).
 - **`pnpm --filter @hexoflat/api db:push` fails to connect** — Postgres takes a few seconds to become healthy after `docker compose up -d`; re-run once `docker compose -f docker-compose.dev.yml ps` shows it as `healthy`.
-- **Playwright can't reach the API** — `global-setup.ts` checks `/health` before anything else and prints exactly which URL it tried; make sure step 2 is done first.
+- **Playwright can't reach the API** — `global-setup.ts` checks `/health` before anything else and prints exactly which URL it tried; run the suite through `sh scripts/pre-push-e2e.sh`.

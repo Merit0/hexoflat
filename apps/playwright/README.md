@@ -9,15 +9,46 @@ This doc is a practical guide: how to run the suite, how to debug a failing test
 Same as the rest of the repo (see the [root README](../../README.md)):
 
 - `pnpm install` from the repo root
-- Docker running: `scripts/pre-push-e2e.sh` starts Postgres, pushes the schema and starts its own `apps/api` with the server fixtures on
+- Docker running: `scripts/pre-push-e2e.sh` starts Postgres if it is down and starts its own `apps/api` with the server fixtures on
+- The address of the E2E database in `apps/api/.env.e2e` (see [E2E database](#e2e-database))
 
-Playwright itself starts and stops `apps/web` for you (see [Building the app under test](#building-the-app-under-test-vite_e2e_hooks) below) — you don't need `pnpm run start:client` running separately, and having one already on port 5173 will actively get in the way (see [Troubleshooting](#troubleshooting)).
+Playwright itself starts and stops `apps/web` for you (see [Building the app under test](#building-the-app-under-test-vite_e2e_hooks) below) — you don't need `pnpm run start:client` running separately. A dev server on port 5173 can stay up; a run never uses it.
 
 Install the browser binaries once:
 
 ```bash
 pnpm --filter @hexoflat/playwright exec playwright install --with-deps chromium
 ```
+
+## E2E database
+
+Three databases, one owner each:
+
+| Database        | Used by                     | Who changes it                                                             |
+| --------------- | --------------------------- | -------------------------------------------------------------------------- |
+| `hexoflat`      | the game in development     | you, with `db:push`. No E2E run connects to it                             |
+| `hexoflat_test` | `pnpm test` in `apps/api`   | the API tests (`TEST_DATABASE_URL`)                                        |
+| `hexoflat_e2e`  | the hook and each local E2E | **each run deletes all data in it**, then applies the committed migrations |
+
+Set it up once. The file is not committed, and the run creates the database when it is missing:
+
+```bash
+grep '^E2E_DATABASE_URL=' apps/api/.env.example > apps/api/.env.e2e
+```
+
+An `E2E_DATABASE_URL` in the shell wins over the file. There is no default value and no fallback to `DATABASE_URL`.
+
+`apps/api/src/cli/with-e2e-database.ts` owns the database of a run:
+
+1. It checks the address (`e2eDatabaseUrl` in `apps/api/src/db/e2e-database.ts` is the only rule): the database is `hexoflat_e2e`, the host is `localhost` or `127.0.0.1`, the user and the port are present, and there are no URL parameters. `DATABASE_URL` and `TEST_DATABASE_URL` must not name the same database. `PG*` variables are ignored.
+2. It prints the database and the host. It never prints the user, the password or the address.
+3. It connects, compares `current_database()` with `hexoflat_e2e`, and takes a lock for the whole run. A second run stops here and changes nothing.
+4. It deletes the schemas `public` and `drizzle` and applies the migrations in `apps/api/drizzle`. So rows of an interrupted run and tables of another branch never stay.
+5. It starts `scripts/e2e-run.sh` (the API, then Playwright) with the same address. When a step before this one fails, the API and Playwright do not start, and the exit code is not 0.
+
+The data of the last run stays in the database until the next run, so you can examine it after a failure.
+
+A schema change without a migration is not visible to E2E: run `pnpm --filter @hexoflat/api db:generate` first.
 
 ## Running the suite
 
@@ -27,6 +58,8 @@ There are two runs, both local. CI runs no e2e.
 | --------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | Hook            | `git push` (`sh .husky/pre-push`) | lint, typecheck and the approved list `scripts/pre-push-list.json`; e2e are chosen by id (`E2E-BOARD-01`) |
 | Full regression | `pnpm test:all`                   | engine, API, web, Playwright unit, scripts, then every e2e with `--retries=0`                             |
+
+Each supported command goes through `scripts/pre-push-e2e.sh`: the hook, `pnpm test:all` and `pnpm --filter @hexoflat/playwright test:e2e`. A direct `playwright test` is refused, because it has no prepared database. The script starts Postgres if it is down and never stops it. It builds the engine with Turbo, which does not rewrite an unchanged `packages/engine/dist`; a changed engine restarts the dev API once, because the dev stack reads the same folder.
 
 `pnpm test:all` starts Postgres if it is down and stops at once if it cannot. A failed level does not stop the next one. At the end it prints the counts per level, the skipped tests per tag and the failed tests with `file:line`. The JSON reports are in `logs/test-all/<date>/`.
 
@@ -244,8 +277,25 @@ Reporting metadata is configured in `src/config/allure.ts`:
 
 ## Troubleshooting
 
-**`window.__HEXOFLAT_TEST__ is missing`** — a plain `playwright test` reused a server on port 5173 that was built without `VITE_E2E_HOOKS=true`. Run through `sh scripts/pre-push-e2e.sh`, which always builds its own.
+**`E2E database refused: …`** — the message names the reason, and nothing was changed.
+
+| Reason                                 | What to do                                                                  |
+| -------------------------------------- | --------------------------------------------------------------------------- |
+| `E2E_DATABASE_URL is not set`          | create `apps/api/.env.e2e` (see [E2E database](#e2e-database))              |
+| `the database must be hexoflat_e2e`    | correct the address; no other database name is accepted                     |
+| `the host must be one of …`            | use the local Postgres of `docker-compose.dev.yml`                          |
+| `has parameters …`                     | delete everything after `?` or `#`                                          |
+| `DATABASE_URL also names hexoflat_e2e` | unset that variable in the shell; the dev API must not use the E2E database |
+| `another E2E run uses hexoflat_e2e`    | wait until the other run ends, or stop it with Ctrl+C                       |
+
+**`The E2E database is not prepared`** — Playwright or `scripts/e2e-run.sh` was started directly. Use `sh scripts/pre-push-e2e.sh`.
+
+**`Failed query: …` with `Cause: …`** — a committed migration failed. The cause is the PostgreSQL error.
+
+**`E2E port … is busy`** — another run is active, or a run was killed with `kill -9` and its API stays up. Find it with `lsof -nP -iTCP:3101 -sTCP:LISTEN`.
+
+**`window.__HEXOFLAT_TEST__ is missing`** — the build has no `VITE_E2E_HOOKS=true`. Run through `sh scripts/pre-push-e2e.sh`, which always builds its own.
 
 **`apps/api is not reachable at .../health`** — `global-setup.ts` fails the whole run fast rather than letting every test time out individually. Run through `sh scripts/pre-push-e2e.sh`, which starts both.
 
-**A test hangs waiting for hero coordinates / board readiness** — check `apps/api`'s logs first; a 500 on `/auth/register` (e.g. Postgres not actually up yet, or `db:push` not run) surfaces here as a timeout, not as the real error, because it happens inside a worker fixture rather than the test body.
+**A test hangs waiting for hero coordinates / board readiness** — check `apps/api`'s logs first; a 500 on `/auth/register` (e.g. a schema change without a migration) surfaces here as a timeout, not as the real error, because it happens inside a worker fixture rather than the test body.
